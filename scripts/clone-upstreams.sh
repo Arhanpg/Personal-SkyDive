@@ -12,6 +12,7 @@ while IFS='|' read -r id repo branch commit; do
   git -C "$dest" checkout --detach "$commit"
   test "$(git -C "$dest" rev-parse HEAD)" = "$commit"
   printf 'Repository: %s\nCommit: %s\nHydrated: %s\n' "$repo" "$commit" "$(date -Is)" > "$dest/PERSONAL_SKYDIVE_SNAPSHOT.txt"
+  rm -rf "$dest/.git"
 done <<'PROJECTS'
 01-opensky|https://github.com/saadkamal/opensky.git|main|34931880a62bea657eedc57275ec522a5c1ab9f1
 02-open-skydive-valen|https://github.com/Valen-Team/open-skydive.git|main|3f4dbd34aea51098aaf75a22dc0d88f8c45a2c00
@@ -24,4 +25,4 @@ done <<'PROJECTS'
 09-opendive-bothari|https://github.com/BOT-HARI-01/opendive.git|main|35aa61da877b022552951b30d9ffcd4a3df2afa8
 10-jiwa|https://github.com/AryaBandhu/jiwa.git|main|ce31c17e8b9f8cadfa18e2dc3d9d85f2bf56798e
 PROJECTS
-echo "Hydration complete."
+echo "Hydration complete. Review the new files, then git add, commit and push them from the parent repository."
