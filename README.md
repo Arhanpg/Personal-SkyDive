@@ -11,6 +11,8 @@ This repository compares ten open-source desktop agents from the ZIP archives su
 - `docs/IMPORT_AUDITED_SOURCES.md` — instructions for importing the audited source bundles.
 - `scripts/push-audited-sources.ps1` — verifies and commits/pushes the imported source snapshots.
 
+**Import status:** the ten full source trees are packaged in the companion audited ZIP downloads and are not yet committed into this GitHub repository. The documentation, provenance manifests, and import script are committed on `main`. Extract all ten project ZIPs plus the index/import ZIP into a local clone, then run the script below to commit/push the full source and audit sidecars.
+
 ## Ranked implementations
 
 | Rank | Project | Files in uploaded ZIP | Windows evidence / qualification |
