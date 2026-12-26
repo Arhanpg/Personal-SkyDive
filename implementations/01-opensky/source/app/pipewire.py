@@ -1,5 +1,10 @@
 """The screen GNOME shares, read straight from PipeWire.
 
+This module implements the subset of PipeWire/SPA needed to consume the GNOME
+ScreenCast portal stream directly. It preserves pointer metadata when no new
+pixels arrive, handles padded video rows and keeps streaming callbacks outside
+the Node/Electron process.
+
 GStreamer's PipeWire plugin loses the pointer. Before 1.6 it never passes the
 position on. Since 1.4 it also drops every update without a picture, and that's all
 GNOME sends when the graphics card draws the pointer over a still screen.
@@ -40,10 +45,12 @@ def value(kind, body):
 
 
 def number(n, kind=INT):
+    """Encode one unsigned integer as a padded SPA value."""
     return value(kind, struct.pack("=I", n))
 
 
 def pair(kind, a, b):
+    """Encode a two-component SPA value such as size or frame rate."""
     return value(kind, struct.pack("=II", a, b))
 
 
@@ -55,6 +62,7 @@ def choice(how, *values):
 
 
 def table(kind, purpose, fields):
+    """Encode a SPA object containing the supplied property/value fields."""
     body = b"".join(struct.pack("=II", key, 0) + v for key, v in fields.items())
     return value(OBJECT, struct.pack("=II", kind, purpose) + body)
 
@@ -77,6 +85,7 @@ def read_table(address):
 
 
 class Cursor(ctypes.Structure):
+    """C layout of SPA_META_Cursor, including its monitor-relative hotspot."""
     _fields_ = [
         ("id", ctypes.c_uint32),
         ("flags", ctypes.c_uint32),
@@ -89,6 +98,7 @@ class Cursor(ctypes.Structure):
 
 
 class Meta(ctypes.Structure):
+    """C layout of one SPA metadata header and its payload pointer."""
     _fields_ = [
         ("type", ctypes.c_uint32),
         ("size", ctypes.c_uint32),
@@ -97,6 +107,7 @@ class Meta(ctypes.Structure):
 
 
 class Chunk(ctypes.Structure):
+    """C layout of one PipeWire data chunk (offset, size, stride and flags)."""
     _fields_ = [
         ("offset", ctypes.c_uint32),
         ("size", ctypes.c_uint32),
@@ -106,6 +117,7 @@ class Chunk(ctypes.Structure):
 
 
 class Data(ctypes.Structure):
+    """C layout of one SPA buffer data plane and its mapped payload."""
     _fields_ = [
         ("type", ctypes.c_uint32),
         ("flags", ctypes.c_uint32),
@@ -118,6 +130,7 @@ class Data(ctypes.Structure):
 
 
 class Contents(ctypes.Structure):
+    """C layout for the metadata/data arrays attached to a PipeWire buffer."""
     _fields_ = [
         ("n_metas", ctypes.c_uint32),
         ("n_datas", ctypes.c_uint32),
@@ -127,6 +140,7 @@ class Contents(ctypes.Structure):
 
 
 class Buffer(ctypes.Structure):
+    """Stable prefix of spa_buffer used by this reader; later fields are unused."""
     # Later fields depend on the version, and Opensky needs none of them.
     _fields_ = [("contents", ctypes.POINTER(Contents))]
 
@@ -139,6 +153,7 @@ PROCESS = ctypes.CFUNCTYPE(None, ctypes.c_void_p)
 
 
 class Events(ctypes.Structure):
+    """PipeWire stream listener function table retained for the stream lifetime."""
     _fields_ = [
         ("version", ctypes.c_uint32),
         ("destroy", ctypes.c_void_p),
@@ -154,6 +169,11 @@ class Events(ctypes.Structure):
 
 
 def library():
+    """
+    Load libpipewire-0.3 and declare the exact C signatures used by the stream.
+    The binding is intentionally narrow: loop/context/stream, connection,
+    parameter negotiation, active state and buffer dequeue/queue operations.
+    """
     pipewire = ctypes.CDLL("libpipewire-0.3.so.0")
     pointer, integer, count = ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32
     text, size, buffer = ctypes.c_char_p, ctypes.c_size_t, ctypes.POINTER(Buffer)
@@ -193,6 +213,7 @@ def library():
 
 
 def pointers(values):
+    """Create a temporary C pointer array and retain all backing buffers on it."""
     """Addresses of some values. They only have to last for one call."""
     kept = [ctypes.create_string_buffer(v, len(v)) for v in values]
     array = (ctypes.c_void_p * len(kept))(*map(ctypes.addressof, kept))
@@ -201,6 +222,11 @@ def pointers(values):
 
 
 def formats():
+    """
+    Advertise accepted raw video formats and size/frame-rate ranges to PipeWire.
+    The preferred path is BGRX/BGRA; dimensions are bounded and frame rate is
+    capped at 30 fps to keep capture payloads manageable.
+    """
     """Pixels Opensky can read, in any size and at most 30 times a second."""
     kinds = (number(n, ID) for n in (BGRX, BGRX, BGRA))
     sizes = ((1920, 1080), (1, 1), (16384, 16384))
@@ -218,6 +244,11 @@ def formats():
 
 
 def needs():
+    """
+    Request readable memory and cursor metadata with each frame.
+    The cursor metadata buffer includes a bounded bitmap allowance so GNOME can
+    report pointer location even when the screen pixels remain unchanged.
+    """
     """Memory Opensky can read, and the pointer's place with each update."""
     memory = choice(FLAGS, number(1 << MEMORY | 1 << MEMORY_FILE))
     # GNOME adds a picture of the pointer. Leave room for it or there's no place.
@@ -232,6 +263,7 @@ def needs():
 
 
 def shows(contents):
+    """Whether a dequeued buffer contains a non-corrupt pixel payload."""
     """Whether an update has a picture, or only says where the pointer is."""
     if not contents.n_datas or not contents.datas[0].data:
         return False
@@ -240,6 +272,7 @@ def shows(contents):
 
 
 def pointed(contents):
+    """Extract the latest valid cursor coordinates, or None when off-screen/absent."""
     """Where the pointer is in the picture, or None if it isn't over this screen."""
     for meta in contents.metas[: contents.n_metas]:
         if meta.type == CURSOR and meta.data and meta.size >= ctypes.sizeof(Cursor):
@@ -249,19 +282,27 @@ def pointed(contents):
 
 
 class Picture:
+    """Copied frame payload passed to the GNOME portal callback."""
+
     def __init__(self, width, height, stride, pixels):
+        """Store negotiated dimensions, row stride and copied BGRA bytes."""
         self.width, self.height = width, height
         self.stride, self.pixels = stride, pixels
 
 
 class Stream:
-    """Calls receive(picture, size, point, time) for each update from GNOME.
+    """
+    Own the PipeWire loop, portal FD connection and screen-capture stream.
+    receive(picture,size,point,time) is called for each image or pointer metadata
+    update; picture may be None when only the cursor moved.
+    """
 
     The picture is None if only the pointer moved. PipeWire calls from a thread of
     its own.
     """
 
     def __init__(self, fd, node, receive, ended, pipewire=None):
+        """Connect the portal FD, negotiate formats/metadata and start streaming."""
         self.receive, self.ended = receive, ended
         self.size = None
         self.streamed = False
@@ -296,12 +337,14 @@ class Stream:
         pw.pw_thread_loop_start(self.loop)
 
     def changed(self, _data, _old, state, _error):
+        """Track connection state and notify the owner on failure/disconnect."""
         if state == STREAMING:
             self.streamed = True
         elif state == FAILED or (state == UNCONNECTED and self.streamed):
             self.ended()
 
     def agreed(self, _data, purpose, address):
+        """Read negotiated video dimensions and request buffer/cursor metadata."""
         if purpose != FORMAT or not address:
             return
         self.size = struct.unpack("=II", read_table(address)[VIDEO_SIZE])
@@ -309,7 +352,11 @@ class Stream:
         self.pipewire.pw_stream_update_params(self.stream, wanted, len(wanted))
 
     def process(self, _data):
-        """Take everything that is waiting, and copy only the newest picture."""
+        """
+        Drain queued PipeWire buffers, retaining only the newest valid image.
+        Pointer metadata is updated even for pointer-only samples; all dequeued
+        buffers are returned to PipeWire before the callback fires.
+        """
         pw, newest, updated, point = self.pipewire, None, False, None
         while True:
             buffer = pw.pw_stream_dequeue_buffer(self.stream)
@@ -329,6 +376,7 @@ class Stream:
             self.receive(picture, self.size, point, time.monotonic())
 
     def copy(self, data):
+        """Copy a bounded data chunk into Python-owned bytes, preserving stride."""
         chunk = data.chunk.contents
         offset = min(chunk.offset, data.maxsize)
         size = min(chunk.size, data.maxsize - offset)
@@ -336,7 +384,7 @@ class Stream:
         return Picture(*self.size, chunk.stride, pixels)
 
     def refresh(self):
-        """Have GNOME draw the whole screen again, with the pointer's place."""
+        """Toggle the stream inactive/active to request a fresh full-screen sample."""
         if not self.loop or not self.streamed:
             return
         pw = self.pipewire
@@ -346,6 +394,7 @@ class Stream:
         pw.pw_thread_loop_unlock(self.loop)
 
     def close(self):
+        """Stop the loop before destroying context/stream resources and callbacks."""
         # Nothing may call back while Python shuts down.
         loop, self.loop = self.loop, None
         self.ended = lambda: None
