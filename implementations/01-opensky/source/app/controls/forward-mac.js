@@ -1,4 +1,13 @@
-// In a Mac window that isn't in use, the first click only brings it forward. The
+/**
+ * macOS pre-activation helper for pointer actions on background windows.
+ *
+ * On standard macOS windows the first click may only activate/raise the window
+ * instead of reaching its control. Opensky raises a verified background window
+ * before dispatching the later, separately guarded click; it does not replay the
+ * click automatically. Small palettes/helpers are left to receive the first
+ * click normally.
+ */
+ // In a Mac window that isn't in use, the first click only brings it forward. The
 // app never hears of it, so a person clicks once more. Opensky never clicks
 // twice. It brings the window forward first instead, as that click would have.
 const { topAt } = require("./window-mac");
@@ -8,6 +17,11 @@ const changed = "Paused · The target changed. Ask again.";
 const ordinary = new Set(["AXStandardWindow", "AXDialog"]);
 
 let library;
+/**
+ * Lazily bind the minimum CoreFoundation/AX APIs needed to inspect and raise a
+ * window. CFString attribute/action keys are cached locally and released with
+ * the per-call objects by open(); the AX element messaging timeout is kept short.
+ */
 function accessibility() {
   const ffi = require("koffi");
   const lib = ffi.load(
@@ -40,6 +54,14 @@ function accessibility() {
 }
 // The ordinary window of this app at a point, or null if it has none there or
 // doesn't say. Close it afterwards.
+/**
+ * Open a scoped AX handle for the ordinary window of pid located at (x,y).
+ * Resolve the system-wide hit-test element, follow AXWindow and require the
+ * window subrole to be AXStandardWindow or AXDialog. Other subroles (menu,
+ * palette, floating helper, etc.) are deliberately not force-raised here.
+ *
+ * The returned close() releases every CF object created during lookup.
+ */
 function open(pid, { x, y }, front = frontApp) {
   const ax = (library ??= accessibility());
   const owned = [];
@@ -62,11 +84,20 @@ function open(pid, { x, y }, front = frontApp) {
   }
   return {
     close,
+    /**
+     * Check whether the target PID is still foreground and its AXFocusedWindow
+     * is the exact window retained at lookup. A different window in the same
+     * process is not treated as the target being restored.
+     */
     inUse() {
       if (front()?.pid !== pid) return false;
       const focused = get(ax.copy, app, ax.key("AXFocusedWindow"));
       return !!focused && !!ax.equal(focused, window);
     },
+    /**
+     * Request AXRaise and AXMain for the retained window. If the app is still
+     * not frontmost, also request AXFrontmost on its application element.
+     */
     raise() {
       ax.perform(window, ax.key("AXRaise"));
       ax.set(window, ax.key("AXMain"), ax.yes);
@@ -76,6 +107,15 @@ function open(pid, { x, y }, front = frontApp) {
 }
 // Resolves to whether something came forward. The caller then checks again that
 // the place still looks the same.
+/**
+ * Raise the ordinary background window under the intended pointer coordinate.
+ *
+ * It refuses when the point does not resolve to a supported external window or
+ * the window is already the foreground target. After raising, poll for exact
+ * foreground/focused-window identity (20 × 25 ms maximum), wait an extra 60 ms
+ * for the app's event loop, then confirm the same topmost window is still under
+ * the point. The caller still performs the actual click through Guard/approval.
+ */
 async function bringForward(
   point,
   { signal, delay, under = topAt, at = open, own = process.pid },
