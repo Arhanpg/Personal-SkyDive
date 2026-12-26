@@ -48,6 +48,11 @@ video.muted = true;
 let size = { width: 240, height: 42 },
   shrink;
 const measure = document.createElement("canvas").getContext("2d");
+/**
+ * Renderer function map: wantedWidth().
+ * updates voice/transcript UI; updates settings/provider presentation; handles user pointer/scroll interactions.
+ * Observed call sites: getComputedStyle, min, max, ceil, measureText.
+ */
 function wantedWidth() {
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
   // Pointing at the bar shows Settings in the field's room. Growing from the
@@ -65,11 +70,21 @@ function wantedWidth() {
     ),
   );
 }
+/**
+ * Renderer function map: resize(width, height).
+ * handles user pointer/scroll interactions.
+ * Observed call sites: send.
+ */
 function resize(width, height) {
   if (width === size.width && height === size.height) return;
   size = { width, height };
   sky.send("resize", width, height);
 }
+/**
+ * Renderer function map: fit().
+ * handles user pointer/scroll interactions.
+ * Observed call sites: setRoom, wantedWidth, resize, max, ResizeObserver, observe.
+ */
 function fit() {
   setRoom();
   const width = wantedWidth();
@@ -83,6 +98,11 @@ function fit() {
 new ResizeObserver(fit).observe(panel);
 // Moving to a shorter display can leave the panel itself unchanged. Fit
 // open pages on a screen change and read the work area when opening one.
+/**
+ * Renderer function map: setRoom().
+ * handles DOM/window events.
+ * Observed call sites: max, setProperty.
+ */
 function setRoom() {
   const room = Math.max(160, (screen.availHeight || 800) - 24);
   panel.style.setProperty("--room", room + "px");
@@ -90,9 +110,19 @@ function setRoom() {
 setRoom();
 screen.addEventListener?.("change", fit);
 
+/**
+ * Renderer function map: announce(text).
+ * Local renderer helper; see the body for its state transformation..
+ * Observed call sites: none obvious.
+ */
 function announce(text) {
   if ($("live").textContent !== text) $("live").textContent = text;
 }
+/**
+ * Renderer function map: refresh().
+ * updates voice/transcript UI; updates settings/provider presentation; updates approval/cancel UI.
+ * Observed call sites: trim, includes, toggle, tr, setAttribute, replaceChildren, draw, start.
+ */
 function refresh() {
   const typed = !!input.value.trim();
   const idle = mode === "idle";
@@ -146,6 +176,11 @@ function refresh() {
   else wave.stop();
   fit();
 }
+/**
+ * Renderer function map: show(next, text = "").
+ * Local renderer helper; see the body for its state transformation..
+ * Observed call sites: includes, closeSheet, announce, tr, refresh.
+ */
 function show(next, text = "") {
   clearTimeout(doneTimer);
   clearInterval(recordTimer);
@@ -157,17 +192,32 @@ function show(next, text = "") {
   refresh();
 }
 let updateRequest;
+/**
+ * Renderer function map: answerUpdate(action = "dismiss").
+ * Local renderer helper; see the body for its state transformation..
+ * Observed call sites: send.
+ */
 function answerUpdate(action = "dismiss") {
   if (updateRequest === undefined) return;
   sky.send("next", action, updateRequest);
   updateRequest = undefined;
 }
+/**
+ * Renderer function map: closeSheet().
+ * Local renderer helper; see the body for its state transformation..
+ * Observed call sites: answerUpdate, replaceChildren.
+ */
 function closeSheet() {
   answerUpdate();
   $("sheet").hidden = true;
   $("sheet").dataset.kind = "";
   $("sheet").replaceChildren();
 }
+/**
+ * Renderer function map: openSheet(kind, ...nodes).
+ * updates settings/provider presentation; handles user pointer/scroll interactions.
+ * Observed call sites: answerUpdate, closeSettings, replaceChildren, filter, refresh.
+ */
 function openSheet(kind, ...nodes) {
   // A replacement can arrive without first closing the old sheet.
   answerUpdate();
@@ -180,6 +230,11 @@ function openSheet(kind, ...nodes) {
 }
 
 // Replies are data. Only bold, lists and web addresses get any formatting.
+/**
+ * Renderer function map: inline(text).
+ * Local renderer helper; see the body for its state transformation..
+ * Observed call sites: split, filter, map, startsWith, endsWith, h, slice, invoke.
+ */
 function inline(text) {
   return text
     .split(/(\*\*[^*\n]+\*\*|https:\/\/[^\s<>"”)\]]+[^\s<>"”)\].,;:!?])/)
@@ -201,6 +256,11 @@ function inline(text) {
           : part,
     );
 }
+/**
+ * Renderer function map: reply(text).
+ * handles user pointer/scroll interactions.
+ * Observed call sites: h, split, exec, append, inline, trim, replace.
+ */
 function reply(text) {
   const node = h(".reply", { tabindex: "0", dir: "auto", lang: input.lang });
   let list;
@@ -225,6 +285,11 @@ function reply(text) {
 }
 // Keep the scroll container and unchanged paragraphs while the answer grows.
 // Replacing the sheet on each update drops keyboard focus and text selection.
+/**
+ * Renderer function map: showReply(text).
+ * updates renderer DOM state; handles user pointer/scroll interactions.
+ * Observed call sites: reply, querySelector, openSheet, contains, append, isEqualNode, replaceWith, remove.
+ */
 function showReply(text) {
   const next = reply(text);
   const current = document.querySelector("#sheet .reply");
@@ -246,6 +311,18 @@ function showReply(text) {
 }
 // A problem or a decision. The main process sends the words and names the
 // action behind each button. Nothing here can approve anything.
+/**
+ * Renderer function map: notice({
+  title,
+  text,
+  left,
+  right,
+  progress,
+  updateRequest: request,
+}).
+ * updates progress/status presentation; updates settings/provider presentation.
+ * Observed call sites: btn, answerUpdate, closeSheet, refresh, openSettings, invoke, send, button.
+ */
 function notice({
   title,
   text,
@@ -286,6 +363,11 @@ function notice({
 let offered,
   closing,
   settled = false;
+/**
+ * Renderer function map: offer(data = offered).
+ * updates voice/transcript UI; updates settings/provider presentation.
+ * Observed call sites: trim, notice, send.
+ */
 function offer(data = offered) {
   offered = data;
   if (!data || !settled) return;
@@ -298,6 +380,11 @@ function offer(data = offered) {
   closing = data.close;
   if (data.seen) sky.send("next", data.seen);
 }
+/**
+ * Renderer function map: fail(e).
+ * Local renderer helper; see the body for its state transformation..
+ * Observed call sites: notice, tr, reason.
+ */
 function fail(e) {
   notice({
     title: tr("That didn’t work"),
@@ -305,6 +392,11 @@ function fail(e) {
     right: { label: tr("OK"), act: "dismiss" },
   });
 }
+/**
+ * Renderer function map: finish({ kind, text, notice: problem }).
+ * updates voice/transcript UI.
+ * Observed call sites: notice, show, announce, refresh, showReply, send, matches.
+ */
 function finish({ kind, text, notice: problem }) {
   clearTimeout(startErrorTimer);
   if (kind === "notice") return notice(problem);
@@ -350,6 +442,11 @@ $("gear").onblur = () => {
   over = panel.matches(":hover");
   refresh();
 };
+/**
+ * Renderer function map: releaseDisplay().
+ * updates approval/cancel UI.
+ * Observed call sites: finish, stop, getTracks, forEach.
+ */
 function releaseDisplay() {
   displayVersion++;
   lastSample = null;
@@ -362,6 +459,11 @@ function releaseDisplay() {
   frameCanvas.width = 0;
   current?.getTracks().forEach((t) => t.stop());
 }
+/**
+ * Renderer function map: reset().
+ * updates voice/transcript UI; updates approval/cancel UI.
+ * Observed call sites: releaseDisplay, close, getTracks, forEach, stop, includes, show, refresh.
+ */
 function reset() {
   version++;
   releaseDisplay();
@@ -374,6 +476,11 @@ function reset() {
   if (!["idle", "done", "paused"].includes(mode)) show("idle");
   refresh();
 }
+/**
+ * Renderer function map: startVoice(automatic, trialId).
+ * updates voice/transcript UI; updates approval/cancel UI.
+ * Observed call sites: invoke, show, getUserMedia, getTracks, forEach, stop, audioFailed, send.
+ */
 async function startVoice(automatic, trialId) {
   const v = version;
   const session = await sky.invoke("voice", automatic, trialId);
@@ -462,6 +569,11 @@ let starting;
 // Stop clears the bar before a startup error shows. Only a new message or
 // request may replace that error.
 let startErrorTimer;
+/**
+ * Renderer function map: beginVoice(automatic = false, trialId).
+ * updates voice/transcript UI; updates progress/status presentation; updates approval/cancel UI.
+ * Observed call sites: closeSheet, startVoice, send, fail.
+ */
 async function beginVoice(automatic = false, trialId) {
   if (lesson || starting === version) return;
   clearTimeout(startErrorTimer);
@@ -484,6 +596,11 @@ async function beginVoice(automatic = false, trialId) {
 let opened = false,
   // From opening until the first words. Typing is still possible then.
   waiting = false;
+/**
+ * Renderer function map: listenOnOpen().
+ * updates voice/transcript UI; updates settings/provider presentation; updates approval/cancel UI.
+ * Observed call sites: includes, beginVoice.
+ */
 async function listenOnOpen() {
   if (!opened || !settled) return;
   opened = false;
@@ -502,6 +619,11 @@ async function listenOnOpen() {
   await beginVoice(true);
 }
 // Typing instead of speaking goes into the bar and stops listening.
+/**
+ * Renderer function map: typeInstead(e).
+ * updates renderer DOM state; updates voice/transcript UI; updates settings/provider presentation; updates approval/cancel UI.
+ * Observed call sites: preventDefault, show, reset, send, refresh, focus, closeSheet, lastBarButton.
+ */
 function typeInstead(e) {
   const paused = mode === "paused";
   if (!waiting && !paused && !(mode === "listening" && !said)) return;
@@ -569,6 +691,11 @@ document.onkeydown = (e) => {
 const screenCancelled = Error("Cancelled");
 const refused =
   "Opensky couldn’t see the screen. Check screen capture in Windows Settings.";
+/**
+ * Renderer function map: capture().
+ * updates renderer DOM state; updates voice/transcript UI; updates approval/cancel UI; handles user pointer/scroll interactions.
+ * Observed call sites: resolve, async, getDisplayMedia, getTracks, forEach, stop, getVideoTracks, send.
+ */
 function capture() {
   if (opening) return opening;
   if (display) return Promise.resolve();
@@ -613,6 +740,11 @@ let lastSample,
 
 // Live samples about once a second. A burst of video frames is a hint
 // that the monitor may still be presenting a scroll when the user asks.
+/**
+ * Renderer function map: noteSample(track, previous).
+ * Local renderer helper; see the body for its state transformation..
+ * Observed call sites: getSettings, getVideoPlaybackQuality, isSafeInteger, now.
+ */
 function noteSample(track, previous) {
   try {
     if (
@@ -638,6 +770,11 @@ function noteSample(track, previous) {
 
 // The first callback can still present the old page. A still desktop
 // might never produce another frame, so bound the wait before drawing.
+/**
+ * Renderer function map: waitForMonitor(track).
+ * updates approval/cancel UI.
+ * Observed call sites: withResolvers, finish, cancelVideoFrameCallback, resolve, next, requestVideoFrameCallback.
+ */
 function waitForMonitor(track) {
   const { promise, resolve } = Promise.withResolvers();
   const wait = { track, promise, finish };
@@ -669,6 +806,11 @@ function waitForMonitor(track) {
   next();
   return wait;
 }
+/**
+ * Renderer function map: media(kind, arg, fresh = false, windowOnly = false).
+ * updates renderer DOM state; updates voice/transcript UI; updates approval/cancel UI.
+ * Observed call sites: releaseDisplay, capture, getVideoTracks, noteSample, now, waitForMonitor, MediaRecorder, push.
+ */
 async function media(kind, arg, fresh = false, windowOnly = false) {
   if (fresh) {
     // Bind every GNOME recording to a new verified source. Leave the voice
@@ -758,6 +900,11 @@ async function media(kind, arg, fresh = false, windowOnly = false) {
   );
   return c.toDataURL();
 }
+/**
+ * Renderer function map: record(seconds).
+ * updates renderer DOM state; updates voice/transcript UI; updates progress/status presentation; updates settings/provider presentation; updates approval/cancel UI.
+ * Observed call sites: now, floor, padStart, tr, clock, min, refresh, show.
+ */
 function record(seconds) {
   const started = performance.now();
   const clock = (s) =>
