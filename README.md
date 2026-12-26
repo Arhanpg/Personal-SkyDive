@@ -38,7 +38,7 @@ The file-by-file source-first workflow has started in rank order. For each liste
 
 | Implementation | Source files imported, then annotated | Detailed audit reports |
 |---|---:|---|
-| 01 Opensky | 59 / 671 | Batches 01–22 |
+| 01 Opensky | 60 / 671 | Batches 01–23 |
 | 02–10 | Not started | Not started |
 
 The six files currently present are under `implementations/01-opensky/source/app/` and `implementations/01-opensky/source/app/headless/`. The other 665 Opensky archive entries and all files from the remaining nine archives are still outstanding. A source-file entry here is not a claim that the whole ZIP has been imported.
