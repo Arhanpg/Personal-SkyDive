@@ -1,5 +1,15 @@
 // GNOME Wayland only lets an app see the screen or send input through the
 // desktop portal. One helper holds that session, so the person approves once.
+/**
+ * GNOME Wayland screen/input adapter backed by the desktop ScreenCast/Input
+ * portal and the bundled Python helper. Wayland does not allow arbitrary
+ * screenshot/input access, so one persistent helper owns the approved portal
+ * session and streams frames/results back to the Electron process.
+ *
+ * The module also decides when Electron must relaunch with the X11 overlay
+ * backend, maps GNOME-selected logical monitor geometry into Electron units,
+ * and exposes the portal as a runner-compatible screen/input driver.
+ */
 const { spawn: start } = require("node:child_process");
 const path = require("node:path");
 
@@ -27,6 +37,11 @@ const symbols = {
   meta: 0xffeb,
 };
 
+/**
+ * Identify GNOME on a real Wayland session.
+ * HYPRLAND_INSTANCE_SIGNATURE takes precedence so a Hyprland compositor whose
+ * desktop name happens to include GNOME is not routed through the GNOME portal.
+ */
 function isGnomeWayland(env) {
   return Boolean(
     env.WAYLAND_DISPLAY &&
@@ -36,6 +51,11 @@ function isGnomeWayland(env) {
 }
 
 // GNOME and Hyprland both position Opensky's windows through XWayland.
+/**
+ * Tell Electron whether its own bar/overlay must use the X11 backend.
+ * GNOME and Hyprland still use Wayland for desktop input; this is only the
+ * windowing backend needed to position the Opensky surfaces correctly.
+ */
 function usesX11Overlay(env, platform = process.platform) {
   return (
     platform === "linux" &&
@@ -43,6 +63,11 @@ function usesX11Overlay(env, platform = process.platform) {
   );
 }
 
+/**
+ * Decide whether this launch needs one Ozone-X11 relaunch.
+ * Explicit --stop and an existing --ozone-platform option are left untouched
+ * so Stop/relaunch cycles cannot repeatedly restart the app.
+ */
 function needsX11Relaunch(env, argv, platform = process.platform) {
   return (
     usesX11Overlay(env, platform) &&
@@ -51,6 +76,12 @@ function needsX11Relaunch(env, argv, platform = process.platform) {
   );
 }
 
+/**
+ * Relaunch Electron with --ozone-platform=x11 when GNOME/Hyprland needs the
+ * XWayland overlay backend. A normal installation uses app.relaunch(); a
+ * packaged AppImage is started directly from its outer path before the
+ * temporary mounted runtime exits, preserving access to the executable.
+ */
 function relaunchX11(
   app,
   {
@@ -91,6 +122,12 @@ function relaunchX11(
 // With larger text, Electron divides the rectangle by the text scale and rounds
 // it outward. Its scale factor is the text scale times the whole number GNOME
 // draws X11 windows at. Compare with what it would report, give or take one.
+/**
+ * Match the GNOME portal's selected logical monitor to exactly one Electron
+ * display. It supports exact geometry and GNOME text-scale/whole-number
+ * scaling where Electron rounds the divided rectangle outward by one pixel.
+ * Unpositioned, malformed, unmatched or ambiguous selections return null.
+ */
 function portalDisplay(displays, selected) {
   if (!selected || selected.positioned === false) return null;
   const { x, y, width, height } = selected;
@@ -121,6 +158,10 @@ function portalDisplay(displays, selected) {
   return matches.length === 1 ? matches[0] : null;
 }
 // Where the portal's pointer is in Electron's units.
+/**
+ * Convert the portal's pointer point in selected-monitor units into Electron
+ * screen coordinates using the uniquely matched display bounds.
+ */
 function portalPoint(point, selected, display) {
   if (!point || !selected || !display) return null;
   const { bounds } = display;
@@ -130,6 +171,11 @@ function portalPoint(point, selected, display) {
   };
 }
 
+/**
+ * Resolve the PipeWire/portal source only when it uniquely belongs to the
+ * selected Electron display. Duplicate, negative, missing or ambiguous display
+ * IDs are refused rather than choosing the first available stream.
+ */
 function portalSource(sources, displays, selected) {
   const display = portalDisplay(displays, selected);
   if (!display || !Number.isSafeInteger(display.id) || display.id < 0)
@@ -138,6 +184,16 @@ function portalSource(sources, displays, selected) {
   return matches.length === 1 ? matches[0] : null;
 }
 
+/**
+ * Owns one persistent GNOME desktop-portal connection.
+ *
+ * The Portal process handles permission, monitor selection, PipeWire frame
+ * streaming and input injection. The class correlates newline JSON messages
+ * and binary frame payloads, caches the selected monitor, stores a reusable
+ * permission token, and shuts down after 90 seconds of inactivity or Stop.
+ * Its allowed/turn identity guards prevent late replies from resurrecting a
+ * stopped session.
+ */
 class Portal {
   constructor({ spawn = start, silent = SILENT } = {}) {
     this.spawn = spawn;
@@ -154,10 +210,18 @@ class Portal {
     // Called if sharing ends without Opensky asking for it.
     this.ended = () => {};
   }
+  /**
+   * Explicitly authorize this Portal instance to open/resume a GNOME session.
+   * This is the only operation that sets allowed=true; Stop resets it.
+   */
   open() {
     this.allowed = true;
     return this.resume();
   }
+  /**
+   * Reuse an in-flight connection or start one. An unsolicited late failure
+   * closes only the still-current opening promise, never a replacement turn.
+   */
   resume() {
     if (!this.allowed) return Promise.reject(Error(ENDED));
     if (this.opening) return this.opening;
@@ -168,6 +232,15 @@ class Portal {
     }));
     return opening;
   }
+  /**
+   * Start the isolated Python portal helper and establish a new session turn.
+   *
+   * It waits for the previous helper to exit before requesting the replacement
+   * GNOME permission, launches /usr/bin/python3 -I -B with an allowlisted
+   * desktop-only environment, then parses a ready handshake and the first
+   * selected monitor response. Provider/API keys and arbitrary AppImage
+   * LD_LIBRARY_PATH overrides are not inherited by the helper.
+   */
   async connect() {
     const turn = (this.turn = {});
     const current = () => this.turn === turn;
@@ -177,6 +250,7 @@ class Portal {
     if (!current()) throw Error(ENDED);
     // Use the system libraries and desktop session. Provider keys and the
     // AppImage's library overrides have no place in the Python helper.
+    // Child environment is deliberately allowlisted; do not spread process.env.
     const env = { PATH: "/usr/bin:/bin" };
     for (const [name, value] of Object.entries(process.env)) {
       if (
@@ -206,6 +280,8 @@ class Portal {
       size = 0,
       header,
       failure;
+    // A helper disconnect ends this turn once, closes pending requests and reports
+    // the reason without letting an obsolete turn terminate a newer session.
     const ended = (message) => {
       if (!current()) return;
       // The reason usually arrives together with the disconnect.
@@ -227,6 +303,14 @@ class Portal {
           : ENDED,
       ),
     );
+    /**
+     * Parse a mixed JSON-line/binary-frame stream.
+     * Ordinary messages end at newline; a frame header declares width/height/
+     * byte length, after which exactly that many BGRA bytes are collected.
+     * Dimensions and byte count are validated and capped at 256 MiB before
+     * passing the image to the pending request. Split/coalesced pipe chunks are
+     * handled by the chunks/size/header state.
+     */
     child.stdout.on("data", (chunk) => {
       // Frames are several megabytes. Join them once, when they are complete.
       chunks.push(chunk);
@@ -306,11 +390,21 @@ class Portal {
   }
   // Stop sharing when Opensky has nothing to do. A voice session that is still
   // listening can resume with its next request.
+  /**
+   * Start the 90-second idle timer after the last portal operation.
+   * An idle session is disconnected to release the shared screen/keyboard
+   * permission; the app can reopen it for its next explicit action.
+   */
   rest() {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.disconnect(ENDED), this.silent);
     this.timer.unref?.();
   }
+  /**
+   * Resolve/reject the request matching one portal message ID.
+   * Unknown keyboard layout is normalized into a user-facing pause; every
+   * completed request is removed from the pending Map exactly once.
+   */
   settle(message, image) {
     const request = this.requests.get(message.id);
     if (!request) return;
@@ -322,6 +416,11 @@ class Portal {
     else if (message.error) request.reject(Error(message.error));
     else request.resolve(image ? { ...message, image } : message);
   }
+  /**
+   * Send one newline-delimited JSON operation and register its reply resolver.
+   * The ID is generated locally and paired with the operation; binary frame
+   * payloads are attached by connect() before settle() resolves the promise.
+   */
   send(op, values) {
     return new Promise((resolve, reject) => {
       if (!this.child) throw Error(ENDED);
@@ -330,6 +429,11 @@ class Portal {
       this.child.stdin.write(JSON.stringify({ ...values, id, op }) + "\n");
     });
   }
+  /**
+   * Public request wrapper: ensure the explicitly allowed session is connected,
+   * confirm this same opening promise is still current, reset the idle timer
+   * and issue one portal operation.
+   */
   async call(op, values) {
     const opening = this.resume();
     await opening;
@@ -341,6 +445,12 @@ class Portal {
     this.allowed = false;
     this.disconnect(message);
   }
+  /**
+   * End the current portal session and reject all outstanding requests.
+   * A contacted helper receives stdin EOF and a three-second SIGKILL fallback;
+   * an uncontacted helper is killed immediately. Turn identity and allowed
+   * flags are cleared before teardown so late output cannot revive sharing.
+   */
   disconnect(message) {
     clearTimeout(this.timer);
     const child = this.child;
@@ -360,6 +470,11 @@ class Portal {
   }
 }
 
+/**
+ * Adapt Portal into the same runner-facing interface used by the other Linux
+ * drivers. Screen pixels remain raw BGRA, pointer state comes from the portal,
+ * and every input operation is a correlated Portal.call() request.
+ */
 function gnome(options) {
   const portal = new Portal(options);
   return {
@@ -379,6 +494,8 @@ function gnome(options) {
       await portal.call("settle");
     },
     reviewed: () => portal.call("settle", { reviewed: true }),
+    // Update touched from the portal's physical-input state before returning
+    // coordinates; the runner uses it to distinguish user movement from ours.
     async cursor() {
       const { x, y, active } = await portal.call("pointer");
       portal.touched = active;
@@ -390,6 +507,8 @@ function gnome(options) {
     },
     // Opensky hides its bar right after this. The next picture waits until the
     // bar has left it. Never start sharing for this.
+    // Notify the helper that the bar is leaving a screen region so it can
+    // discard a final frame that still contains the overlay.
     leaving(area) {
       if (portal.bounds) portal.send("leaving", { area }).catch(() => {});
     },
