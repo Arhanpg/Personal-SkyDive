@@ -54,6 +54,8 @@ V = GLib.Variant
 
 
 class Names(ctypes.Structure):
+    """ctypes layout matching libxkbcommon's xkb_rule_names structure."""
+
     _fields_ = [
         (name, ctypes.c_char_p)
         for name in ("rules", "model", "layout", "variant", "options")
@@ -61,7 +63,13 @@ class Names(ctypes.Structure):
 
 
 def layout_keys(layout, variant=""):
-    """Map each character a layout types, with or without Shift, to its key."""
+    """
+    Build a character-to-key-symbol map from one XKB layout/variant.
+
+    libxkbcommon supplies level-0 and Shift-level keysyms. Keypad symbols are
+    excluded, and XKB keycodes are translated to X11 keycodes by subtracting 8.
+    A failed keymap returns an empty mapping.
+    """
     xkb = ctypes.CDLL("libxkbcommon.so.0")
     pointer, number = ctypes.c_void_p, ctypes.c_uint32
     for name, result, *args in (
@@ -109,7 +117,13 @@ def layout_keys(layout, variant=""):
 
 
 class Keyboard:
-    """GNOME ignores a key that the active layout doesn't have, without an error."""
+    """
+    Validate text and shortcut keys against GNOME's current input source.
+
+    GNOME portal injection can silently ignore symbols absent from the active
+    layout. This class checks GSettings and libxkbcommon before sending input;
+    it never reads field values or application text.
+    """
 
     def __init__(self):
         # GSettings aborts the helper if the schema or a requested key is missing.
@@ -121,11 +135,18 @@ class Keyboard:
         self.layouts = {}
 
     def layout(self, name):
+        """Cache the XKB mapping for one layout+variant name."""
         if name not in self.layouts:
             self.layouts[name] = layout_keys(*name.split("+", 1))
         return self.layouts[name]
 
     def active(self):
+        """
+        Resolve the unambiguous active GNOME keyboard source.
+        When several sources are configured, the MRU entry must identify one.
+        Text-transforming input methods (for example IBus) return an empty map;
+        unknown/empty XKB layouts raise LAYOUT_ERROR.
+        """
         if self.settings is None:
             raise RuntimeError(LAYOUT_ERROR)
         recent = self.settings.get_value("mru-sources").unpack()
@@ -150,7 +171,12 @@ class Keyboard:
         return keys
 
     def text(self, value):
-        """Return the keys for this text, or None if it has to be pasted."""
+        """
+        Resolve every character to a key symbol for portal typing.
+        Newline/tab use fixed control symbols. Unsupported control characters
+        are rejected; a printable character absent from the layout returns None
+        so the caller can choose the explicit paste path.
+        """
         keys = self.active()
         codes = []
         for char in value:
@@ -165,7 +191,11 @@ class Keyboard:
         return codes
 
     def shortcut(self, char):
-        """Return a key symbol, or a keycode if the layout has no such letter."""
+        """
+        Resolve one shortcut character against the active layout.
+        If a Latin symbol is absent, use the US positional keycode and mark it
+        positional so the portal sends a keycode rather than a keysym.
+        """
         keys = self.active()
         if char in keys:
             return keys[char][0], False
@@ -174,7 +204,14 @@ class Keyboard:
 
 
 class Activity:
-    """Tell the person's input apart from ours.
+    """
+    Attribute physical keyboard activity using Mutter's idle-time counter.
+
+    Synthetic input and an explicit quiet/settle interval are excluded. Pointer
+    movement is handled separately because Mutter's input timestamp alone does
+    not include the screen-frame pointer metadata needed to tell a mouse move
+    from a key stroke.
+    """
 
     GNOME reports how long ago any input arrived, including input we sent. If
     the newest input is later than our own, the person did it. Pointer movement
@@ -193,14 +230,21 @@ class Activity:
         self.pending = None
 
     def settle(self, now, seconds):
+        """Ignore input activity until the requested quiet-period deadline."""
         self.quiet = now + seconds
         self.pending = None
         self.touched = -1.0
 
     def pointer(self, now):
+        """Record a pointer-movement timestamp for keyboard-activity filtering."""
         self.moved = now
 
     def update(self, now, idle):
+        """
+        Compare Mutter's latest-input time with synthetic/quiet timestamps.
+        Delay attribution briefly until pointer metadata arrives; a recent
+        pointer movement is not counted as a physical key press.
+        """
         latest = now - idle
         if latest > self.sent + self.MARGIN and latest > self.quiet:
             if self.pending is None and latest > self.touched + self.MARGIN:
@@ -211,11 +255,16 @@ class Activity:
             self.pending = None
 
     def active(self, now):
+        """Whether a human-input event was attributed within the recent window."""
         return self.touched > 0 and now - self.touched < self.RECENT
 
 
 def can_share(results):
-    """Only remember a choice that supplies both devices and one usable monitor."""
+    """
+    Validate the portal Start response before persisting a restore token.
+    Both keyboard and pointer devices are required, with exactly one stream and
+    valid integer node/position/positive monitor size.
+    """
     devices = results.get("devices", 0)
     if not isinstance(devices, int) or devices & REQUIRED_DEVICES != REQUIRED_DEVICES:
         return False
@@ -233,7 +282,17 @@ def can_share(results):
 
 
 class Desktop:
+    """
+    Own the GNOME D-Bus ScreenCast/RemoteDesktop session and PipeWire stream.
+
+    Portal requests arrive asynchronously through D-Bus Request signals. This
+    class sequences consent/session setup, streams BGRA frames, sends input only
+    through RemoteDesktop.Notify* calls, attributes physical activity and
+    services the JSON-lines protocol consumed by the Node Portal class.
+    """
+
     def __init__(self, loop, emit):
+        """Initialize portal bus, keyboard/activity state and frame/input lifecycle."""
         self.loop = loop
         self.emit = emit
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
@@ -247,6 +306,7 @@ class Desktop:
         self.stopping = False
 
     def call(self, interface, method, args, fds=False):
+        """Make one bounded synchronous portal D-Bus call, optionally returning Unix FDs."""
         if fds:
             return self.bus.call_with_unix_fd_list_sync(
                 PORTAL, PATH, interface, method, args, None, 0, 5000, None, None
@@ -256,7 +316,12 @@ class Desktop:
         )
 
     def request(self, interface, method, signature, args, options, done, fail):
-        """Send a portal request. The reply arrives later as a signal."""
+        """
+        Issue one asynchronous portal request and subscribe to its Response.
+        Each request gets a locally generated token/path; completion unsubscribes
+        the signal handler and distinguishes grant, decline, incomplete grant,
+        Stop and service/portal errors.
+        """
         self.count += 1
         token = "opensky%d_%d" % (os.getpid(), self.count)
         sender = self.bus.get_unique_name()[1:].replace(".", "_")
