@@ -36,12 +36,12 @@ The source-first process has two separate measures: (1) source files actually im
 
 | Implementation | Source files imported into GitHub | ZIP catalogue size | Review checkpoint |
 |---|---:|---:|---|
-| 01 Opensky | 60 / 671 | 671 | Batch 66 |
+| 01 Opensky | 63 / 671 | 671 | Batch 66 |
 | 02–10 | Not yet imported as complete source trees | 3,731 combined | Pending detailed source-first review |
 
 The current GitHub source import remains limited to the Opensky files previously committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count.
 
-**Latest detailed checkpoint:** [Opensky batch 66](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_66.md) upgrades the earlier function-map-only placeholder with semantic walkthroughs, findings, test recommendations and SHA-256 comparisons against the original ZIP catalogue for `app/ai.js`, `app/audio.js`, `app/bar-bounds.js` and `app/browser-commands.js`. These source files were inspected from the companion ZIP; this report does not claim that their source payloads were imported into the GitHub `source/` tree.
+**Latest detailed checkpoint:** [Opensky batch 66](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_66.md) upgrades the earlier function-map-only placeholder with semantic walkthroughs, findings, test recommendations and SHA-256 comparisons against the original ZIP catalogue for `app/ai.js`, `app/audio.js`, `app/bar-bounds.js` and `app/browser-commands.js`. This batch also imports the three previously missing annotated source files (`ai.js`, `audio.js`, `browser-commands.js`) into GitHub. The existing `bar-bounds.js` is retained unchanged. The total tracked Opensky source import is now 63 of 671 files; the remaining source files in all projects are still pending.
 
 Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–65. The latest report distinguishes static review from runtime verification and records which checks were not run.
 
