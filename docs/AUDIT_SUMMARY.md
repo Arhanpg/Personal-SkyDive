@@ -4,7 +4,7 @@ This report describes the ten ZIP archives uploaded for Personal-SkyDive. Each a
 
 | Rank | Project | Files | Commented source/config files | Declarations inventoried | Main stack / focus | Important qualification |
 |---:|---|---:|---:|---:|---|---|
-| 1 | Opensky | 671 | 347 | 2,553 | Electron/JavaScript desktop assistant | Windows x64 installer documented; local and hosted AI modes |
+| 1 | Opensky | 671 | 347 | 2,407 | Electron/JavaScript desktop assistant | Windows x64 installer documented; local and hosted AI modes |
 | 2 | Open Skydive (Valen) | 461 | 338 | 3,117 | Electron/MJS, voice/screen agent, MCP | Windows installer documented but unsigned |
 | 3 | Windows Skydive | 64 | 32 | 246 | Rust/Tauri, Windows accessibility and MCP | Native Windows control server, not a full standalone voice/model assistant |
 | 4 | openSkydive (ThinkFlowLab) | 1,017 | 805 | 15,898 | Tauri/Rust, TypeScript UI, Python bridge | Windows installer documented; separate bridge/UI/build layers |
