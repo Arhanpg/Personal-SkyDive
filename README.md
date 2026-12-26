@@ -1,17 +1,17 @@
 # Personal SkyDive — Windows-first Skydive alternative research
 
-This repository compares ten open-source desktop agents from the ZIP archives supplied for the project. Each project is preserved in its own ranked directory, with a copy of its original README extended by a Personal-SkyDive feature summary, a project audit and a file/function catalogue.
+This repository compares ten open-source desktop agents from the ZIP archives supplied for the project. Each project is preserved in its own ranked directory, with its original README, project-level research, and file/function catalogues retained in the companion audited source bundles.
 
 ## Current repository structure
 
-- `implementations/` — ten ranked implementation directories; the complete uploaded code trees are imported under each `source/` directory when the audited ZIP bundles are extracted.
+- `implementations/` — ten ranked implementation directories. The complete uploaded code trees remain in the companion audited ZIP bundles; only the source files explicitly imported so far are committed under the GitHub implementation folders.
 - `docs/OPENAI_SKYDIVE_FEATURES.md` — the 20-point OpenAI Skydive capability benchmark.
 - `docs/RESEARCH_NOTES.md` — repository research and ranking history.
 - `docs/TEST_PLAN.md` — safe Windows test plan.
 - `docs/IMPORT_AUDITED_SOURCES.md` — instructions for importing the audited source bundles.
 - `scripts/push-audited-sources.ps1` — verifies and commits/pushes the imported source snapshots.
 
-**Import status:** the ten full source trees are packaged in the companion audited ZIP downloads and are not yet committed into this GitHub repository. The documentation, provenance manifests, and import script are committed on `main`. Extract all ten project ZIPs plus the index/import ZIP into a local clone, then run the script below to commit/push the full source and audit sidecars.
+**Import status:** the ten full source trees are packaged in the companion audited ZIP downloads and are not yet fully committed into this GitHub repository. The documentation, provenance manifests, and import script are committed on `main`. Extract all ten project ZIPs plus the index/import ZIP into a local clone, then run the script below to commit/push the full source and audit sidecars.
 
 ## Ranked implementations
 
@@ -28,22 +28,22 @@ This repository compares ten open-source desktop agents from the ZIP archives su
 | 9 | Opendive (BOT-HARI-01) | 234 | GNOME Wayland is validated; Windows/macOS are experimental |
 | 10 | Jiwa | 389 | Windows/macOS voice assistant; Hindi/English/Hinglish |
 
-Detailed review notes are available for the first two snapshots: [Opensky](implementations/01-opensky/DETAILED_REVIEW.md) and [Open Skydive (Valen Team)](implementations/02-open-skydive-valen/DETAILED_REVIEW.md). These notes distinguish directly inspected modules from the remaining file-by-file semantic review.
-
 All counts and platform notes were checked against the uploaded archives and their own README/manifests. The ranking is a research priority, not a runtime quality score.
 
 ## Source-first audit progress
 
-The file-by-file source-first workflow has started in rank order. For each listed file, the unmodified source content was committed first; the same file was then updated with implementation-specific comments, and a separate file-level audit report was added.
+The source-first process has two separate measures: (1) source files actually imported into GitHub, and (2) numbered review reports. A numbered batch is a review checkpoint, **not** the number of files imported or a claim that every file in a ZIP is complete.
 
-| Implementation | Source files imported, then annotated | Detailed audit reports |
-|---|---:|---|
-| 01 Opensky | 60 / 671 | Batches 01–23 |
-| 02–10 | Not started | Not started |
+| Implementation | Source files imported into GitHub | ZIP catalogue size | Review checkpoint |
+|---|---:|---:|---|
+| 01 Opensky | 60 / 671 | 671 | Batch 66 |
+| 02–10 | Not yet imported as complete source trees | 3,731 combined | Pending detailed source-first review |
 
-The six files currently present are under `implementations/01-opensky/source/app/` and `implementations/01-opensky/source/app/headless/`. The other 665 Opensky archive entries and all files from the remaining nine archives are still outstanding. A source-file entry here is not a claim that the whole ZIP has been imported.
+The current GitHub source import remains limited to the Opensky files previously committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count.
 
-See [Opensky batch 01](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_01.md), [batch 02](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_02.md), [batch 03](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_03.md), [batch 04](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_04.md), [batch 05](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_05.md), [batch 06](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_06.md), [batch 07](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_07.md), [batch 08](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_08.md), [batch 09](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_09.md), [batch 10](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_10.md), [batch 11](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_11.md), [batch 12](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_12.md), [batch 13](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_13.md), [batch 14](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_14.md), [batch 15](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_15.md), [batch 16](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_16.md), [batch 17](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_17.md), [batch 18](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_18.md), [batch 19](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_19.md), [batch 20](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_20.md), [batch 21](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_21.md) and [batch 22](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_22.md) for per-file implementation details, test-source references, review observations and limitations.
+**Latest detailed checkpoint:** [Opensky batch 66](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_66.md) upgrades the earlier function-map-only placeholder with semantic walkthroughs, findings, test recommendations and SHA-256 comparisons against the original ZIP catalogue for `app/ai.js`, `app/audio.js`, `app/bar-bounds.js` and `app/browser-commands.js`. These source files were inspected from the companion ZIP; this report does not claim that their source payloads were imported into the GitHub `source/` tree.
+
+Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–65. The latest report distinguishes static review from runtime verification and records which checks were not run.
 
 ## Import the ten audited source trees
 
@@ -58,11 +58,12 @@ The script validates the project folders and file-size limit, stages the ten imp
 
 ## Audit status
 
-- 4,402 files catalogued across the uploaded ZIPs.
-- 3,093 readable source/config files received module-level audit comment headers.
-- Each project contains `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv` and `FUNCTION_AUDIT.csv`.
-- Python and JavaScript syntax checks were performed after annotation; no applications or tests were executed.
+- 4,402 files catalogued across the ten uploaded ZIPs.
+- 3,093 readable source/config files received static audit comment headers in the packaged bundle.
+- Each project bundle contains `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv` and `FUNCTION_AUDIT.csv`.
+- The aggregate package reports Python AST parsing and JavaScript syntax checks after annotation. Those are syntax checks only, not runtime or security certification.
 - Binary assets, JSON/JSONL, lockfiles and generated/vendored outputs were catalogued but not modified.
+- No application was launched or end-to-end test suite executed during batch 66.
 
 ## Licensing and safety
 
