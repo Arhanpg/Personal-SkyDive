@@ -23,6 +23,15 @@ To hydrate only one:
 
 Requirements: Git for Windows and PowerShell 5.1+ or PowerShell 7+. The script shallow clones each upstream, checks out the exact recorded commit in detached mode, verifies the SHA, and removes the temporary nested Git metadata. Existing non-empty source directories are skipped unless `-Force` is supplied. After reviewing the downloaded code and licenses, add and push the snapshots:
 
+```powershell
+git status --short
+git add implementations/
+git commit -m "Vendor ranked desktop agent source snapshots"
+git push origin main
+```
+
+Review the total size before pushing. GitHub rejects individual files larger than 100 MB; use Git LFS or omit large non-source assets only after checking each upstream license and references.
+
 ## Ranked top ten
 
 | Rank | Implementation | Stars | Forks | License | Why it is included |
