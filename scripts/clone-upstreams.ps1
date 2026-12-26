@@ -38,4 +38,7 @@ foreach ($p in $projects) {
     Write-Host ("Verified " + $p.Id + " at " + $actual) -ForegroundColor Green
   } finally { Pop-Location }
 }
+    # Remove nested Git metadata so these files can be committed as ordinary vendored snapshots
+    Remove-Item -Recurse -Force (Join-Path $dest ".git")
+    Write-Host "Removed nested Git metadata; source files are ready to be tracked by Personal-SkyDive." -ForegroundColor DarkGray
 Write-Host "Hydration complete. Source is under implementations/<id>/source." -ForegroundColor Green
