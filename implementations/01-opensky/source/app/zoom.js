@@ -162,7 +162,7 @@ class View {
       : outdated
         ? outdatedPrompt
         : this.region
-          : fullPrompt
+          ? fullPrompt
           : "";
     this.region = region;
     // Full-screen control hints belong only with full-screen pictures.
