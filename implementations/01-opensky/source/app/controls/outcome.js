@@ -1,3 +1,16 @@
+/**
+ * Pixel-local scroll outcome detector.
+ *
+ * This module compares two RGBA screenshots only around the requested wheel
+ * location, looking for image fragments that moved vertically in the requested
+ * direction. It deliberately rejects arbitrary frame changes (clock/caret/
+ * hover/redraw) and keeps the pixels in memory; no image is sent to a model.
+ *
+ * The algorithm samples narrow columns, suppresses blank/low-information row
+ * fragments, accumulates translation votes, estimates the scrolled pane's
+ * vertical limits, and requires a directional consensus across multiple
+ * columns/row bands before returning true.
+ */
 // Compare vertical motion near the wheel, not the whole desktop. A clock,
 // caret, hover or redraw can change a frame without scrolling the pane.
 // Pixels stay local and are only sampled while checking this one action.
@@ -18,6 +31,17 @@ const still = 2; // This many pieces that stayed are where a pane ends.
 // `mouse` is where the person's own rests, if that isn't where Opensky scrolled.
 const cursor = { left: 12, right: 24, above: 16, below: 28 };
 
+/**
+ * Decide whether the requested scroll caused a real vertical image translation.
+ *
+ * a/b must be decoded RGBA frames with matching dimensions and exact
+ * width*height*4 byte buffers. x/y are normalized pointer coordinates, dy sets
+ * the expected direction, and optional mouse is the person's physical cursor
+ * location so the stationary pointer/caret can be excluded from evidence.
+ *
+ * Returns false for malformed/mismatched frames, invalid coordinates, zero
+ * delta, insufficient directional evidence or an ambiguous/opposite movement.
+ */
 function scrollMoved(a, b, { x, y, dy, mouse }) {
   if (!a || !b || !(x >= 0 && y >= 0 && x <= 1000 && y <= 1000) || !dy)
     return false;
@@ -31,6 +55,7 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
     b.bytes.length !== a.bytes.length
   )
     return false;
+  // Convert normalized 0..1000 coordinates to integer image pixels.
   const pixel = (at) => [
     Math.round((at.x * (width - 1)) / 1000),
     Math.round((at.y * (height - 1)) / 1000),
@@ -43,6 +68,11 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
   // Neighboring points use another color, so a red and a green picture differ.
   // Rows are blurred a little, because text in a picture that was made smaller
   // can move by half a pixel.
+  /**
+   * Sample one narrow vertical strip into a grayscale row signature.
+   * Adjacent points use different RGBA channels to avoid color aliasing; a
+   * three-row weighted blur tolerates subpixel/resize interpolation changes.
+   */
   const column = ({ bytes }, left) => {
     const rows = new Uint8Array(height * points);
     for (let p = 0; p < points; p++) {
@@ -55,6 +85,7 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
     }
     return rows;
   };
+  // Sum absolute row-signature error, stopping once the matching threshold fails.
   const difference = (from, row, to, other, limit) => {
     let sum = 0;
     for (let p = 0; p < points && sum <= limit; p++)
@@ -62,6 +93,7 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
     return sum;
   };
   // One color all along, such as a line between two rows of a list.
+  // Identify near-uniform separators/blank rows that would match almost anywhere.
   const flat = (from, row) => {
     for (let p = row * points + 3; p < (row + 1) * points; p++)
       if (Math.abs(from[p] - from[p - 3]) > 6) return false;
@@ -86,6 +118,12 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
     high = 0;
   let total = 0;
   // Where else in the pane a piece of a row fits. Too many places say nothing.
+  /**
+   * Find candidate vertical offsets where one row signature matches another.
+   * High-change rows use a proportional tolerance; flat rows are not allowed
+   * to vote from too-close offsets. More than common matches is ambiguous and
+   * returns null so repeated/blank patterns cannot dominate the result.
+   */
   function places(from, to, row, change) {
     const moved = change >= points * 2.2;
     const limit = Math.max(points * 1.3, moved ? change * 0.4 : 0);
@@ -103,10 +141,17 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
     return fits.length > common ? null : fits;
   }
   // Lines between rows all look alike. Many of them must not outvote the text.
+  // Weight non-flat rows more and divide repeated patterns across their candidate matches.
   const worth = (from, row, fits) =>
     (flat(from, row) ? 0.1 : 1) / Math.max(1, fits.length);
   // Compare one column, up and down from the pointer. Until something moved, each
   // one can show that the pane is less high. Returns whether it stayed.
+  /**
+   * Analyze one vertical strip around the wheel/cursor.
+   * First locate where the pane appears to end (rows that stayed still), then
+   * collect offsets for rows that changed. Each accepted offset votes for a
+   * direction, column identity and vertical band of the original content.
+   */
   function look(left, bit) {
     const before = column(a, left),
       after = column(b, left);
@@ -180,6 +225,7 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
   }
   // Start at the pointer and look outward, also across blank space. Whatever
   // stayed belongs to another pane, or to one that didn't scroll. Stop there.
+  // Begin with the strip centered on the requested wheel location.
   const start = Math.min(width - wide, Math.max(0, cx - (wide >> 1)));
   if (look(start, 1)) return false;
   const open = [true, true];
@@ -201,6 +247,7 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
   // Close to where the search ended, it could still go on after a blank line.
   if (low < cy - radius * 0.7) low = top;
   if (high > cy + radius * 0.7) high = bottom;
+  // Require evidence from a minimum number of distinct columns/bands.
   const several = (bits, least) => {
     for (; bits && least; least--) bits &= bits - 1;
     return !least;
@@ -213,6 +260,12 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
   };
   // Text and images must reappear together in several parts and columns. Two
   // neighbors share the votes when something moved by half a pixel.
+  /**
+   * Score candidate offsets in one direction, including the adjacent offset to
+   * tolerate a half-pixel shift. Require multi-column and multi-band evidence,
+   * then normalize by the amount of original/new content still available to
+   * compare near the detected pane edges.
+   */
   function best(direction) {
     let score = 0,
       distance = 0;
@@ -245,6 +298,12 @@ function scrollMoved(a, b, { x, y, dy, mouse }) {
     forward.score * forward.share > back.score * back.share * 3
   );
 }
+/**
+ * Adapt Electron's NativeImage API to scrollMoved().
+ * Decode each data URL to pixel dimensions and bitmap bytes; empty images become
+ * null. The returned callback is the interface injected into Guard's
+ * scrollChanged dependency.
+ */
 function scrollCheck(nativeImage) {
   function decode(frame) {
     const image = nativeImage.createFromDataURL(frame);
