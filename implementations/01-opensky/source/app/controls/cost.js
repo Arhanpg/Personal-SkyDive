@@ -1,13 +1,29 @@
-// Decides whether a mistake would cost something. Local facts come first: the
+/**
+ * Classifies the possible consequence of a desktop action before execution.
+ *
+ * This is a policy classifier, not an authorization engine. It combines a
+ * model-declared effect with local evidence from the visible control name,
+ * foreground application and keyboard chord. Local evidence can add a risk
+ * classification; a model cannot downgrade a risky local classification.
+ */
+ // Decides whether a mistake would cost something. Local facts come first: the
 // control's own name, the app in front and the key. A model can say that a step
 // pays, sends or deletes, and that only ever adds a question. It can't remove one.
+// Effects that the model tool is allowed to declare. "record" is a derived
+// classification below, not a model-declarable effect.
 const declared = ["pay", "delete", "run", "send", "move", "agree"];
 // The first match wins, so the most expensive reading is the one we ask about.
+// Highest-priority risk wins when a step matches more than one category.
 const order = ["pay", "delete", "run", "send", "record", "move", "agree"];
 const effects = ["none", ...declared];
 
 // Words on buttons. Latin words need a boundary, so “Bookmarks” isn’t “Book”.
 // Scripts without spaces match anywhere in the name.
+/**
+ * Localized button/control-name vocabulary for Latin-script languages.
+ * Each phrase becomes part of a Unicode-aware regex with letter/number
+ * boundaries, reducing partial-word matches such as "Book" in "Bookmarks".
+ */
 const latin = {
   pay: [
     "pay(?:ment)?",
@@ -108,6 +124,11 @@ const latin = {
     "i agree",
   ],
 };
+/**
+ * CJK/Korean/Arabic/Devanagari phrases without whitespace word boundaries.
+ * These patterns are checked independently because a Latin-style boundary
+ * would not reliably separate words in scripts without spaces.
+ */
 const unspaced = {
   pay: /支付|付款|购买|購買|下单|下單|订购|訂購|結帳|结账|結賬|購入|注文|支払|予約する|결제|구매|주문|지불|ادفع|شراء|دفع|भुगतान|खरीद/u,
   delete:
@@ -117,6 +138,7 @@ const unspaced = {
   agree:
     /授权|授權|允许|允許|批准|安装|安裝|許可|承認|インストール|허용|승인|설치/u,
 };
+// Compile the local vocabulary once at module load, not on every action.
 const patterns = Object.entries(latin).map(([kind, words]) => [
   kind,
   RegExp(
@@ -127,6 +149,11 @@ const patterns = Object.entries(latin).map(([kind, words]) => [
 // These look expensive but only open a page or sort a list.
 const harmless =
   /^(?:orders|order (?:by|history)|posts$|bookings$|payments?$|shared|move (?:up|down))/i;
+/**
+ * Infer a risk category from a visible control name.
+ * Known harmless labels are excluded first; otherwise the first matching
+ * category in the declared table order wins. Missing/harmless names return null.
+ */
 function named(name) {
   if (!name || harmless.test(name)) return null;
   for (const [kind, pattern] of patterns)
@@ -135,6 +162,10 @@ function named(name) {
 }
 
 // Matched against a Mac bundle ID or a Windows program name.
+/**
+ * Foreground application classifiers. These patterns consume an app/window
+ * identity supplied by the caller, not a model-provided app name.
+ */
 const terminals =
   /terminal|iterm|warp|ghostty|kitty|alacritty|wezterm|hyper|tabby|rio\\b|^(?:cmd|powershell|pwsh|conhost|wsl|bash|putty|mintty|openconsole)(?:\\.exe)?$|vscode|^code(?: - insiders)?(?:\\.exe)?$|cursor|todesktop|windsurf|vscodium|zed|jetbrains|idea64|pycharm|webstorm/i;
 const messengers =
@@ -148,12 +179,26 @@ const commands =
   /^(?:primary|ctrl|alt|shift)(?:\\+(?:primary|ctrl|alt|shift))?\\+(?:tab|left|right|up|down|home|end|pageup|pagedown|[a-z0-9,./=[\\]-])$/i;
 
 // Return and Space press whatever is focused, so they need to know where.
+/**
+ * Classify Enter/Space/newline effects based on the active application.
+ * Without a known app the effect is unknown. Terminal Enter may run a command;
+ * messenger Enter may send a message; other apps are unknown unless the model
+ * explicitly declared effect:none.
+ */
 function submits(step, app) {
   if (!app) return "unknown";
   if (terminals.test(app.id)) return "run";
   if (messengers.test(app.id)) return "send";
   return step.effect === "none" ? null : "unknown";
 }
+/**
+ * Infer the consequence of one normalized keyboard chord.
+ *
+ * Enter/Space, Enter-modified chords, deletion keys, mail archive/send chord,
+ * cut/move-like chord, and terminal paste receive special handling. Ordinary
+ * editing/navigation shortcuts return null. Chords outside the known grammar
+ * are marked unknown so the caller can request a human review.
+ */
 function key(step, app, platform) {
   const chord = step.text.toLowerCase();
   if (chord === "enter" || chord === "space") return submits(step, app);
@@ -197,9 +242,22 @@ function key(step, app, platform) {
 
 // The name of a file, a message or another entry in a list is content. It says
 // nothing about what a click does.
+/**
+ * Treat a list item's accessible name as content rather than an action label.
+ * A message/file/list entry named "Delete" does not prove that clicking it
+ * deletes something; other roles can still provide control-name evidence.
+ */
 const command = (item) => (item?.role === "listitem" ? null : item);
 
 // Returns why this step could cost something, or null if it couldn't.
+/**
+ * Return the strongest risk category implied by one action, or null.
+ *
+ * record is classified directly. A model-declared effect is added to local
+ * findings, but cannot suppress them. Clicks consult the visible control name;
+ * unnamed/unavailable click targets can become unknown. Press and newline-type
+ * actions are classified using the app-specific key/submission rules.
+ */
 function cost(step, { item: target, app, platform = process.platform } = {}) {
   const found = [];
   const item = command(target);
@@ -223,6 +281,13 @@ function cost(step, { item: target, app, platform = process.platform } = {}) {
 
 // A video playing on this computer could say “Allow”. Money, deletion and
 // terminal commands need a hand, and so does a click nobody can name.
+/**
+ * Decide whether the action should require the user's physical confirmation.
+ * Payment/deletion/command/unknown classifications always require a hand;
+ * a click on an item that is not a recognized control also requires a hand.
+ * This does not decide every review case—the higher-level Guard also considers
+ * visible target identity, mode, and whether an action is reversible.
+ */
 function needsHand(step, kind, item) {
   return (
     ["pay", "delete", "run", "unknown"].includes(kind) ||
