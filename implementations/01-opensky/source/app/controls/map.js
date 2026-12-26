@@ -1,3 +1,11 @@
+/**
+ * Converts private native accessibility snapshots into a constrained,
+ * privacy-filtered control map for the model and local hit-testing helpers.
+ *
+ * Native window/control IDs remain in the local target records only. The
+ * model-facing hint string contains sanitized labels, normalized centers and
+ * one-use random refs; it does not contain native IDs or field contents.
+ */
 const { randomBytes } = require("node:crypto");
 // The area around a click used for both visual comparison and deciding
 // when to finish a slow approach without hovering over the target first.
@@ -15,6 +23,12 @@ const roles = new Set([
   "switch",
   "listitem",
 ]);
+/**
+ * Sanitize an accessible name before it can be exposed in model hints.
+ * Rejects long labels, Unicode control/format characters, common credential
+ * prefixes, URLs/emails, long token-like strings and six-digit code patterns;
+ * otherwise trims and collapses whitespace. A rejected label becomes empty.
+ */
 const cleanName = (name) =>
   typeof name === "string" &&
   name.length <= 96 &&
@@ -28,6 +42,13 @@ const cleanName = (name) =>
 
 // Where keys go, as a helper reported it. Anything odd means unknown. An odd
 // control is dropped, so that its whole window has to look the same.
+/**
+ * Validate/sanitize a native focus record.
+ * Window and field IDs must pass the injected token validator; all supplied
+ * rectangles must be finite, positive-sized and bounded to ±1,000,000 pixels.
+ * Returns only opaque IDs plus validated geometry, or null when identity is
+ * not trustworthy.
+ */
 function focusData(value, token) {
   const box = (from) => {
     if (!from) return null;
@@ -50,6 +71,18 @@ function focusData(value, token) {
   };
 }
 
+/**
+ * Project an accessibility snapshot into public normalized control entries.
+ *
+ * Accepts only a known role, non-empty private ID and sanitized name. Rejects
+ * geometry outside the active display or controls smaller than 3 pixels.
+ * Ordinary maps cap the scan at 128 controls; named-label searches reject
+ * truncated snapshots and snapshots above 512 controls instead of claiming
+ * uniqueness from incomplete data.
+ *
+ * Each result retains its native target locally for later matches()/press()
+ * verification, while the separate hint serializer omits those native values.
+ */
 function controlMap(snapshot, bounds, named = false) {
   const items = [];
   if (
@@ -102,10 +135,23 @@ function controlMap(snapshot, bounds, named = false) {
 
 // Round only for the label sent to the model. On a wide display, rounding a
 // small control's center to thousandths can put it outside that control.
+/**
+ * Return the unrounded normalized center of a mapped control.
+ * The model-facing x/y label is rounded, but native hit testing uses this
+ * precise center so a small control does not become unclickable after rounding.
+ */
 const center = (item) => ({
   x: item.left + item.w / 2,
   y: item.top + item.h / 2,
 });
+/**
+ * Serialize eligible controls as untrusted model hints and bind one-use refs.
+ *
+ * Controls are filtered for supported button-only scopes, unique labels/IDs
+ * and unambiguous center hit-tests. A fresh six-byte random prefix is generated
+ * for each image; at most 48 refs are emitted. The local refs Map retains the
+ * actual target while the returned text contains only role/name/center/ref.
+ */
 function hints(items, refs = new Map(), { buttonsOnly = false } = {}) {
   if (!items.length) return "";
   const rows = [];
@@ -143,11 +189,19 @@ function hints(items, refs = new Map(), { buttonsOnly = false } = {}) {
 
 // An entry in a list can have buttons of its own, and share its name with one.
 // It only counts where there's nothing else.
+/**
+ * Resolve a hit only when it is unique. When a list row and its nested control
+ * overlap, prefer non-listitem controls; if ambiguity remains, return null.
+ */
 function only(matches) {
   if (matches.length > 1)
     matches = matches.filter((c) => c.role !== "listitem");
   return matches.length === 1 ? matches[0] : null;
 }
+/**
+ * Hit-test a normalized point against mapped rectangles and apply only()'s
+ * ambiguity rule. A point in overlapping controls is not guessed.
+ */
 function hit(items, x, y) {
   return only(
     items.filter(
@@ -156,6 +210,12 @@ function hit(items, x, y) {
   );
 }
 
+/**
+ * Parse a narrow spoken/manual "point to/highlight" command into one label.
+ * English form is exact; Chinese button form is enabled only for auto/Chinese
+ * language modes and rejects compound punctuation/instructions. Long labels
+ * are rejected before an accessibility lookup is attempted.
+ */
 function pointTarget(text, language = "auto", limit = 96) {
   if (typeof text !== "string") return;
   const command = text.trim();
@@ -176,6 +236,11 @@ function pointTarget(text, language = "auto", limit = 96) {
     return;
   return { label: button + match[2], button };
 }
+/**
+ * Resolve a parsed label only by exact case-insensitive name/role match.
+ * Chinese button queries require role=button. Ambiguous matches return null
+ * rather than choosing the first control with that name.
+ */
 function findLabel(items, { label, button }) {
   const query = label.toLowerCase().trim();
   const shortName = button?.toLowerCase();
