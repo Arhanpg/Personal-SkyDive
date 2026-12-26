@@ -1,6 +1,22 @@
+/**
+ * Platform permission/readiness helpers for desktop input, screen capture and
+ * microphone access. This module reports or requests OS permissions; it does
+ * not itself implement mouse/keyboard control or screen capture.
+ *
+ * Platform APIs and process/file helpers are injected where practical, which
+ * allows permission decisions and the macOS reset behavior to be tested
+ * without granting real operating-system permissions.
+ */
 const { execFile } = require("node:child_process");
 const { accessSync, constants, readFileSync } = require("node:fs");
 const path = require("node:path");
+
+/**
+ * Return whether an executable name can be found in PATH and is executable.
+ * Each PATH directory is checked independently; inaccessible/missing entries
+ * are treated as unavailable. This X_OK-based check is intended for Unix-like
+ * command helpers and is not a general Windows executable resolver.
+ */
 function available(file) {
   return (process.env.PATH || "").split(path.delimiter).some((dir) => {
     if (!dir) return false;
@@ -12,6 +28,21 @@ function available(file) {
     }
   });
 }
+
+/**
+ * Build the app's permission/readiness view for the current desktop session.
+ *
+ * macOS asks Electron for Accessibility, Screen Recording and microphone
+ * status. Windows treats input as available but marks screen and mic for a
+ * runtime test, and warns that elevated windows are protected. GNOME uses
+ * Python availability as a prerequisite for its remote-interaction path.
+ * Other Linux sessions distinguish Hyprland tools from X11/xdotool and flag
+ * unsupported Wayland sessions. The injected `env` and `has` functions make
+ * platform/tool detection deterministic in tests.
+ *
+ * The returned strings (ready/allow/settings/restricted/test/help) are UI
+ * states, not proof that an action or capture will succeed in the live OS.
+ */
 function permissions(
   platform,
   system,
@@ -75,8 +106,16 @@ function permissions(
       hypr && !has("grim") ? "Install grim to capture your display." : null,
   };
 }
-// macOS shows the native prompt once per app identity. After a denial
-// only the user can change the switch in Privacy & Security.
+
+/**
+ * Ensure macOS microphone access is granted.
+ *
+ * Already-granted access returns immediately. A system policy restriction
+ * fails with a specific error. A not-yet-decided permission triggers Apple's
+ * native prompt; a previously denied permission optionally opens Settings,
+ * because the app cannot programmatically reverse that denial. All remaining
+ * unsuccessful cases throw the user-facing remediation message.
+ */
 async function requestMicrophone(system, openSettings) {
   const status = system.getMediaAccessStatus("microphone");
   if (status === "granted") return;
@@ -89,20 +128,39 @@ async function requestMicrophone(system, openSettings) {
     "Turn on Opensky in System Settings → Privacy & Security → Microphone. Then quit and reopen Opensky.",
   );
 }
-// macOS ties a permission to an app's ID and its signature. If another build
-// with the same ID was allowed before, System Settings shows Opensky switched
-// on, but macOS still refuses this one. Remove that old entry before asking.
+
+// Maps the app's internal permission categories to macOS TCC service names.
+// Keeping this map explicit prevents a caller from supplying an arbitrary
+// tccutil service/category.
 const lists = {
   input: "Accessibility",
   screen: "ScreenCapture",
   mic: "Microphone",
 };
+
+/**
+ * Reset a stale macOS TCC permission belonging to this app's bundle ID.
+ *
+ * This helper is for an app build whose bundle identity changed while macOS
+ * retained an old permission record. It reads CFBundleIdentifier from the
+ * supplied Info.plist and passes that ID to tccutil; it deliberately refuses
+ * to run a broad reset when a well-formed app identifier cannot be obtained.
+ * The injected command runner and plist reader keep the class testable.
+ */
 class OldAccess {
   constructor(plist, run = execFile, read = readFileSync) {
     Object.assign(this, { plist, run, read, done: new Set() });
   }
-  // At most once each time Opensky runs. macOS can report new screen access
-  // only after a restart, so a second reset could remove a fresh permission.
+
+  /**
+   * Attempt one scoped TCC reset per permission kind for this app run.
+   *
+   * Unknown kinds and already-attempted kinds return false. The kind is marked
+   * attempted before filesystem/command work, so a failed reset is not retried
+   * during the same process. tccutil is invoked with a fixed executable,
+   * fixed service name and parsed bundle ID (never a shell command string);
+   * errors, malformed plists and command timeouts fail closed as false.
+   */
   async clear(kind) {
     if (!Object.hasOwn(lists, kind) || this.done.has(kind)) return false;
     this.done.add(kind);
