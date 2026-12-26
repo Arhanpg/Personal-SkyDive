@@ -1,6 +1,7 @@
-Repository: elreco/opendive
-Branch: main
-Commit: d7f420d75bf1b73687406d8bf7558ca70d29a88b
-Snapshot date: 2026-12-26
-Stars: 158
-Forks: 23
+Upstream: elreco/opendive
+Source version: 1.11.6
+Uploaded ZIP: opendive-main.zip
+Uploaded ZIP SHA-256: 01ecd4a919a33f6e4eb84821f389ec34d9e48f9d32450788129d8f43fcd48fdb
+Commit SHA: NOT RECOVERABLE FROM ZIP EXPORT (no .git metadata)
+Files catalogued: 592
+Audit comment headers: 312
