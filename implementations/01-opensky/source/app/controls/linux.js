@@ -1,9 +1,25 @@
+/**
+ * Linux AT-SPI accessibility adapter for X11 sessions.
+ *
+ * The native accessibility query runs in a short-lived isolated Python helper
+ * using D-Bus AT-SPI and Xlib. It returns opaque owner/path IDs and a filtered
+ * set of visible controls; it never asks for field values, text contents or
+ * window titles. Wayland/Hyprland are intentionally handled by other modules.
+ */
 const { execFile } = require("node:child_process");
 const { focusData } = require("./map");
 
 // Optional system bindings (python3-dbus and python3-xlib). Use the AT-SPI
 // wire protocol directly so an object is identified by its unique bus owner
 // and path across calls. Never request the text, value, or title of a window.
+/**
+ * Self-contained Python helper passed to python3 -I -B -c.
+ *
+ * It identifies the active X11 owner/window, connects to the session AT-SPI
+ * bus, traverses accessible children, checks visibility/enabled/geometry and
+ * re-identifies target controls before activation. The JSON request is sent
+ * through stdin rather than interpolated into this source string.
+ */
 const helper = String.raw`
 import dbus, hashlib, json, os, re, sys, time
 from collections import deque
@@ -33,6 +49,7 @@ EXCLUDED = DEAD | EDITABLE
 PRIVATE = re.compile(r'@|://|www\.|(?:\d[ -]?){6}|[\w+=/-]{24}|\b(?:sk-|gh[pousr]_|xox[baprs]-)|'
                      r'\b(?:bearer|otp|password|passcode|secret|token|api[ _-]?key|verification code)\b', re.I)
 
+# Hash the D-Bus unique owner and object path; native paths never leave helper.
 def identity(*parts):
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:32]
 
@@ -40,6 +57,7 @@ def xproperty(win, name, kind):
     prop = win.get_property(x.intern_atom(name, only_if_exists=True), kind, 0, 1)
     return prop.value[0]
 
+# Require X11's active window to own actual input focus and exclude Opensky.
 def focused():
     wid = xproperty(root, '_NET_ACTIVE_WINDOW', Xatom.WINDOW)
     win = x.create_resource_object('window', wid)
@@ -55,6 +73,7 @@ def focused():
         focus = focus.query_tree().parent
     return None
 
+# Ask X11's stacking tree whether the target center is still visible/on top.
 def unobstructed(wid, cx, cy):
     # Ask X which stacked window contains this point. Descend through
     # window-manager decorations without moving or sampling the pointer.
@@ -67,23 +86,31 @@ def unobstructed(wid, cx, cy):
             return True
     return False
 
+# Bound each AT-SPI D-Bus call to 150 ms so an unresponsive app cannot hang us.
 def call(obj, method, signature='', *args, interface=ACCESSIBLE):
     return bus.call_blocking(*obj, interface, method, signature, args, timeout=0.15)
 
 def prop(obj, name, interface=ACCESSIBLE):
     return call(obj, 'Get', 'ss', interface, name, interface='org.freedesktop.DBus.Properties')
 
+# Return only visible, non-defunct, non-editable nodes.
 def state(obj):
     low, high = call(obj, 'GetState')
     bits = int(low) | (int(high) << 32)
     return bits if bits & VISIBLE == VISIBLE and not bits & EXCLUDED else 0
 
+# Reject pathological child arrays before traversing accessibility objects.
 def children(obj):
     items = call(obj, 'GetChildren')
     if len(items) > 512:
         raise ValueError()
     return items
 
+/**
+ * The active AT-SPI top-level window belonging to the focused X11 process.
+ * Resolve D-Bus unique owners to PIDs, exclude Opensky itself, and accept only
+ * one active dialog/frame/window. Ambiguity returns None.
+ */
 def active_window(pid):
     windows = []
     for app in children(REGISTRY):
@@ -104,6 +131,11 @@ def active_window(pid):
 def extents(obj):
     return call(obj, 'GetExtents', 'u', 0, interface=COMPONENT)
 
+/**
+ * Re-resolve a target using its center in the live accessible hierarchy.
+ * Never feed the caller's opaque path into D-Bus and never fall back to an X11
+ * coordinate click. Walk at most 32 nested accessible descendants.
+ */
 def hit(win, target):
     # Resolve the current hit independently. Never send a caller-provided
     # object path to D-Bus, and never use a coordinate click as a fallback.
@@ -121,6 +153,12 @@ def hit(win, target):
         obj = child
     return None
 
+/**
+ * Turn an eligible native node into a safe control record.
+ * Requires an allowlisted role, enabled/sensitive state, bounds inside the
+ * active visible frame and unobstructed center. Names are filtered by PRIVATE;
+ * only state booleans for selected control roles are returned.
+ */
 def describe(obj, role, bits, frame, wid):
     if role not in ROLES or bits & ENABLED != ENABLED:
         return None
@@ -146,6 +184,13 @@ def describe(obj, role, bits, frame, wid):
             control['state'] = bool(bits & EXPANDED)
     return control
 
+/**
+ * Breadth-first traversal of the current window's visible accessible tree.
+ * Ordinary snapshots stop after 64 mapped controls; named walks may inspect
+ * more nodes but are capped at 256 visited/pending objects and depth 32.
+ * Every candidate must be the unique live hit at its reported center.
+ * A named walk that exceeds a traversal bound returns an empty truncated view.
+ */
 def snapshot(win, frame, wid, named):
     controls = []
     pending = deque([(win, 0)])
@@ -173,6 +218,12 @@ def snapshot(win, frame, wid, named):
                 pending.append((child, depth + 1))
     return controls, bool(pending)
 
+/**
+ * Revalidate the original control before answering matches/press.
+ * Re-hit-tests its center, requires matching role/name/geometry/state, checks
+ * the window is still active and owns input focus, and for press only allows a
+ * button with exactly one supported click/press/activate action.
+ */
 def verify(win, frame, owner, target, press):
     obj = hit(win, target)
     if not obj:
@@ -191,6 +242,12 @@ def verify(win, frame, owner, target, press):
         return False
     return not press or bool(call(obj, 'DoAction', 'i', 0, interface=ACTION))
 
+/**
+ * Identify the focused keyboard recipient without reading its name or value.
+ * Search for one focused descendant within 400 ms/400 nodes; refuse ambiguity,
+ * stale/invisible nodes or invalid geometry, and never descend into editable
+ * text or password controls.
+ */
 def keyboard(win):
     # The control that gets the keys, as an opaque ID and a place. Never ask for
     # its name or text. The outermost match also covers what is inside it.
@@ -225,6 +282,13 @@ def keyboard(win):
                 pending.append(child)
     return field if time.monotonic() <= until else None
 
+/**
+ * Process one JSON request against the currently focused X11 window.
+ * Establish X11/session D-Bus/AT-SPI context, identify one active owner/window,
+ * derive its opaque identity, then execute snapshot/focus/matches/press.
+ * Snapshot/focus are rechecked before returning so a window switch during the
+ * accessibility query cannot bind the response to a stale observation.
+ */
 def main(request):
     global x, root, screen, bus
     x = display.Display()
@@ -265,6 +329,12 @@ print(json.dumps(main(json.load(sys.stdin))))
 const token = (value) =>
   typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 
+/**
+ * Build the Node wrapper for the isolated Linux Python helper.
+ * It supports only a local X11 session with DISPLAY and a session bus; Wayland
+ * and Hyprland are rejected here. Each call uses python3 -I -B, a minimized
+ * environment, one-second timeout, SIGKILL, bounded output and AbortSignal.
+ */
 function createAdapter({
   platform = process.platform,
   env = process.env,
@@ -285,6 +355,11 @@ function createAdapter({
     !env.HYPRLAND_INSTANCE_SIGNATURE &&
     (!env.XDG_SESSION_TYPE || env.XDG_SESSION_TYPE === "x11");
 
+  /**
+   * Execute one helper request and parse its JSON response.
+   * Aborted/unsupported/error/malformed results become null. A successful
+   * snapshot must at least contain a 32-hex window ID and controls array.
+   */
   async function run(request, signal) {
     if (!supported || signal?.aborted) return null;
     try {
@@ -324,6 +399,11 @@ function createAdapter({
     }
   }
 
+  /**
+   * Validate an observed control locally before sending it to the helper.
+   * Press is restricted to role=button. Only the fields the helper needs are
+   * sent, with an optional boolean state, never a user-supplied D-Bus path.
+   */
   async function check(op, target) {
     const { window, control, signal } = target ?? {};
     if (!control || !token(window)) return false;
@@ -344,6 +424,11 @@ function createAdapter({
     return (await run({ op, window, control: expected }, signal)) === true;
   }
 
+  /**
+   * Ask the helper for opaque focus/window/frame metadata and validate it with
+   * the shared focusData sanitizer. Convert the numeric X11 source ID to string
+   * so it matches the cross-platform Guard identity contract.
+   */
   async function focus({ signal } = {}) {
     const reply = await run({ op: "focus" }, signal);
     const result = focusData(reply, token);
