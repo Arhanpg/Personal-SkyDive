@@ -1,8 +1,21 @@
-// Words for an approval. They come from what this computer can see: the action,
+/**
+ * Constructs the human-readable approval question shown for a guarded action.
+ *
+ * It uses the action, locally observed control name, foreground app and exact
+ * text to be typed. It deliberately does not display the model's explanation
+ * of what it intends to do. Translation is injected through tr().
+ */
+ // Words for an approval. They come from what this computer can see: the action,
 // the control's own name, the app in front and the exact text. The AI's own
 // account of its plan never appears here.
 
 // Show line breaks and hidden characters, so nothing in the text is invisible.
+/**
+ * Make invisible/control characters explicit in approval copy.
+ * Line breaks/tabs get visible markers; Unicode control/format/separator
+ * characters become [U+XXXX]. Emoji joiners are retained when they occur
+ * inside an Extended_Pictographic sequence so valid emoji are not broken apart.
+ */
 function visible(text) {
   return String(text)
     .replace(/\r\n?|\n/g, "↵\n")
@@ -38,6 +51,11 @@ const otherKeys = {
   pageup: "Page Up",
   pagedown: "Page Down",
 };
+/**
+ * Convert canonical shortcut tokens into the key names shown to a person.
+ * macOS uses Command/Control/Option glyphs and Return/Delete terminology;
+ * Windows uses Ctrl/Win/Enter; Linux labels Meta as Super.
+ */
 function keyNames(chord, platform = process.platform) {
   const mac = platform === "darwin";
   const names = mac
@@ -51,11 +69,21 @@ function keyNames(chord, platform = process.platform) {
     .join(mac ? " " : " + ");
 }
 
+// Localized title templates for ordinary click variants with a readable target.
 const verbs = {
   click: "Click “{name}”?",
   double_click: "Double-click “{name}”?",
   right_click: "Right-click “{name}”?",
 };
+/**
+ * Build the approval title, details, refusal label and response instructions.
+ *
+ * kind selects the consequential category (pay/delete/send/run/move/agree);
+ * browser mode adds element scope and safe text context; hand disables voice
+ * approval; voice enables a spoken Allow/refusal prompt; keys describes the
+ * physical keyboard alternative. Returns presentation data only—it does not
+ * collect the answer or execute the action.
+ */
 function question(
   { step, item, kind, app, words = "", hand, browser },
   tr,
@@ -71,6 +99,7 @@ function question(
   let title;
   let details = "";
   let no = "Cancel";
+  // Describe the exact chord and foreground application, if known.
   const pressing = () =>
     tr(
       where
@@ -81,6 +110,7 @@ function question(
         app: where,
       },
     );
+  // Describe the locally observed control and application, if known.
   const clicking = () =>
     tr(
       where
@@ -89,6 +119,11 @@ function question(
       { name, app: where },
     );
   // What the click, key or text does, in the plainest terms we have.
+  /**
+   * Summarize what the proposed action itself will do.
+   * For typing it displays the exact visible text, for press it describes the
+   * key, and for unnamed controls it tells the user to inspect the picture.
+   */
   const effect = () => {
     if (action === "type") return "“" + visible(step.text) + "”";
     if (action === "press") return pressing();
@@ -97,6 +132,7 @@ function question(
       "Opensky can’t read what this button does. Check the picture first.",
     );
   };
+  // Browser text/select operations identify the element before showing text.
   if (browser && (action === "type" || action === "select")) {
     title =
       action === "select"
@@ -152,6 +188,7 @@ function question(
     title = tr("Click here?");
     details = effect();
   }
+  // Browser agreement prompts additionally name the page and element scope.
   if (browser && kind === "agree")
     details += "\n" + tr("In {app}.", { app: where });
   if (browser && item?.scope)
@@ -159,6 +196,7 @@ function question(
   if (browser && (action === "type" || action === "select"))
     details += "\n“" + visible(step.text) + "”";
   no = tr(no);
+  // Any physical-hand requirement suppresses voice as an approval channel.
   const spoken = voice && !hand;
   const how = hand
     ? keys
