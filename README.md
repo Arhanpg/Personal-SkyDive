@@ -38,12 +38,12 @@ The file-by-file source-first workflow has started in rank order. For each liste
 
 | Implementation | Source files imported, then annotated | Detailed audit reports |
 |---|---:|---|
-| 01 Opensky | 11 / 671 | Batches 01–06 |
+| 01 Opensky | 12 / 671 | Batches 01–07 |
 | 02–10 | Not started | Not started |
 
 The six files currently present are under `implementations/01-opensky/source/app/` and `implementations/01-opensky/source/app/headless/`. The other 665 Opensky archive entries and all files from the remaining nine archives are still outstanding. A source-file entry here is not a claim that the whole ZIP has been imported.
 
-See [Opensky batch 01](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_01.md), [batch 02](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_02.md), [batch 03](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_03.md), [batch 04](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_04.md), [batch 05](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_05.md) and [batch 06](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_06.md) for per-file implementation details, test-source references, review observations and limitations.
+See [Opensky batch 01](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_01.md), [batch 02](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_02.md), [batch 03](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_03.md), [batch 04](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_04.md), [batch 05](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_05.md), [batch 06](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_06.md) and [batch 07](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_07.md) for per-file implementation details, test-source references, review observations and limitations.
 
 ## Import the ten audited source trees
 
