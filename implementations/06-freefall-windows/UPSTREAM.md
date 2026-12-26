@@ -1,18 +1,12 @@
-# 06-freefall-windows — voyager67/freefall-windows
+# Uploaded source snapshot — voyager67/freefall-windows
 
-- Rank: 6 of 10
-- Upstream: https://github.com/voyager67/freefall-windows
-- Branch: main
-- Pinned commit: `dd696ddb946320d49cd5db0d38ac40375ae1521e`
-- Stars on 2026-12-26: 28; forks: 2
-- License: MIT
-- Recursive Git tree file entries: 468
-- Inclusion rationale: Windows 10/11 derivative using Rust/Tauri and Python; VAD voice, UIA, queues and stop/takeover controls.
+- Upstream repository: https://github.com/voyager67/freefall-windows
+- Uploaded ZIP: freefall-windows-main(1).zip
+- ZIP SHA-256: `904155275a918352e6ad03cd3c4826e5f63f63047a2c69226d8930d47f07f930`
+- Version identified inside archive: 0.5.0-beta.1
+- License observed: MIT
+- Files catalogued: 468
+- Source/config files annotated in audited bundle: 414
+- Exact Git commit SHA: **not recoverable from uploaded ZIP** (archive has no `.git` metadata).
 
-## Source code
-
-Run `scripts/clone-upstreams.ps1 -Only 06-freefall-windows` from the repository root to clone the actual upstream source into this directory's `source/` folder at the pinned commit. The collection uses pinned checkouts rather than copied blobs or a fake submodule.
-
-## Attribution
-
-The checkout preserves upstream history, copyright notices and its own LICENSE file. The top-level collection license does not replace the upstream license. Inspect security/build docs before execution.
+The uploaded ZIP is the source of truth for this collection. Extract its audited bundle into this directory's `source/` folder to restore the complete source tree. The bundle preserves upstream LICENSE/copyright files and adds project/file/function audit documents beside it.
