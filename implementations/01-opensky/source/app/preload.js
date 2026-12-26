@@ -1,4 +1,11 @@
 /**
+ * Isolated preload bridge for the main desktop renderer.
+ *
+ * Exposes a finite, purpose-specific API through contextBridge. Node globals,
+ * generic IPC channel selection and ipcRenderer itself remain private. Renderer
+ * input is still untrusted and the main process must validate every operation.
+ */
+/**
  * Electron preload boundary for the renderer.
  *
  * Exposes only the small `window.sky` API through contextBridge; it does not
@@ -8,6 +15,7 @@
  * payloads in its IPC handlers.
  */
 const { contextBridge, ipcRenderer: ipc } = require("electron");
+// Fixed renderer API "sky": expose only named methods, never generic IPC access.
 contextBridge.exposeInMainWorld("sky", {
   /**
    * Subscribe to the renderer-facing UI event channels.
