@@ -1,5 +1,15 @@
+/**
+ * Shared pixel-space crop and JPEG encoding helpers for Electron and Linux.
+ * Region edges are rounded inward so a close-up never includes pixels outside
+ * the normalized area that was authorized for the model.
+ */
 // Both Electron's video frame and the Linux compositor supply native pixels.
 // Keep the two edges inside the requested rectangle and return what we drew.
+/**
+ * Convert a normalized 0..1000 crop request to an integer pixel rectangle.
+ * Left/top use ceil and right/bottom use floor; invalid, empty or out-of-frame
+ * regions throw. Returns pixel geometry and its exact normalized equivalent.
+ */
 function detailRect(width, height, { x, y, w, h }) {
   const left = Math.ceil((width * x) / 1000);
   const top = Math.ceil((height * y) / 1000);
@@ -25,6 +35,11 @@ function detailRect(width, height, { x, y, w, h }) {
   };
 }
 
+/**
+ * Draw the selected source rectangle to a capped canvas and encode JPEG.
+ * The longest output edge is at most 1440 pixels; overview quality is 0.78 and
+ * close-up detail quality is 0.92. Source pixels are cropped before resizing.
+ */
 function drawScreen(canvas, source, rect, detail = false) {
   const { x, y, width, height } = rect;
   const scale = Math.min(1, 1440 / Math.max(width, height));
@@ -38,6 +53,11 @@ function drawScreen(canvas, source, rect, detail = false) {
 
 // Freeze just this frame while encoding both images. Only the close-up goes
 // to the model. The overview stays local for focus and later click checks.
+/**
+ * Freeze one VideoFrame while generating both a full overview and a close-up.
+ * The overview remains local for focus/target verification; the crop is the
+ * image intended for model inspection. VideoFrame is always closed in finally.
+ */
 function detailSample(canvas, video, box) {
   const sample = new VideoFrame(video, { timestamp: 0 });
   try {
