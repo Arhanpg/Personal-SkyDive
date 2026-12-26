@@ -1,18 +1,12 @@
-# 02-open-skydive-valen — Valen-Team/open-skydive
+# Uploaded source snapshot — Valen-Team/open-skydive
 
-- Rank: 2 of 10
-- Upstream: https://github.com/Valen-Team/open-skydive
-- Branch: main
-- Pinned commit: `3f4dbd34aea51098aaf75a22dc0d88f8c45a2c00`
-- Stars on 2026-12-26: 739; forks: 187
-- License: Apache-2.0
-- Recursive Git tree file entries: 461
-- Inclusion rationale: Windows installer, screen-region selection, voice/text, local ASR/OCR, approvals and MCP.
+- Upstream repository: https://github.com/Valen-Team/open-skydive
+- Uploaded ZIP: open-skydive-main.zip
+- ZIP SHA-256: `91fc199a0b84f8fddf75cd315c2bc7c07f933a9a956ed3c22c8ce928f253ab61`
+- Version identified inside archive: 0.6.5
+- License observed: Apache-2.0
+- Files catalogued: 461
+- Source/config files annotated in audited bundle: 338
+- Exact Git commit SHA: **not recoverable from uploaded ZIP** (archive has no `.git` metadata).
 
-## Source code
-
-Run `scripts/clone-upstreams.ps1 -Only 02-open-skydive-valen` from the repository root to clone the actual upstream source into this directory's `source/` folder at the pinned commit. The collection uses pinned checkouts rather than copied blobs or a fake submodule.
-
-## Attribution
-
-The checkout preserves upstream history, copyright notices and its own LICENSE file. The top-level collection license does not replace the upstream license. Inspect security/build docs before execution.
+The uploaded ZIP is the source of truth for this collection. Extract its audited bundle into this directory's `source/` folder to restore the complete source tree. The bundle preserves upstream LICENSE/copyright files and adds project/file/function audit documents beside it.
