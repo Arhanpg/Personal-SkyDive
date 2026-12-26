@@ -116,7 +116,7 @@ This verifies the four underlying source payloads against the archive's recorded
 
 ## Batch conclusion
 
-- Four existing modules received a semantic static walkthrough, issue-oriented review notes and test recommendations.
+- Four modules received a semantic static walkthrough, issue-oriented review notes and test recommendations. Three previously untracked source files (`ai.js`, `audio.js`, `browser-commands.js`) were imported into GitHub; the already tracked `bar-bounds.js` was preserved without overwrite.
 - Raw source bytes for all four files were independently checked against the packaged OpenSky audit catalogue by SHA-256 after removing only the generated header.
 - No dependencies were installed and no tests, build, application launch, browser session, microphone, screen capture, provider request, native helper or desktop input operation was executed.
 - These are static findings, not runtime safety certification. Model IDs and provider labels in the upstream source were not checked for current availability.
