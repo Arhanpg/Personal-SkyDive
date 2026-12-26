@@ -1,8 +1,18 @@
+/**
+ * Coordinates the floating bar's visibility and focus handoff so it does not
+ * steal the user's keyboard from the application being controlled.
+ */
 const sameWindow = (a, b) => a?.pid === b.pid && a.address === b.address;
 
 // Hyprland can give the bar the keyboard although it was asked to show it
 // without. Remember the foreground just before showing it. A blur by itself is
 // not proof that the compositor returned the keyboard to that window.
+/**
+ * Start one Hyprland focus-handoff attempt for a newly shown inactive bar.
+ * It remembers the previously active window, listens for bar focus/blur and
+ * real input, asks the driver to restore the original app only when necessary,
+ * and resolves true only after both release and blur are observed.
+ */
 function remap(win, driver) {
   const controller = new AbortController();
   const { signal } = controller;
@@ -16,6 +26,7 @@ function remap(win, driver) {
     cancel: () => finish(false),
   };
   let target, timer, focused, released, blurred, quiet;
+  // Settle the handoff once and remove every listener/timer owned by this attempt.
   function finish(result) {
     if (signal.aborted) return;
     controller.abort();
@@ -44,6 +55,11 @@ function remap(win, driver) {
     blurred = true;
     if (released) finish(target);
   }
+  /**
+   * Restore the last active app only after the bar has released the keyboard.
+   * Abort, physical input, a changed active window or a focused bar cancels the
+   * attempt rather than treating the focus handoff as permission to type.
+   */
   async function focus() {
     if (focused || !target || target.pid === process.pid) return finish(false);
     focused = true;
@@ -98,6 +114,11 @@ function remap(win, driver) {
 }
 
 // Only restore a window we parked ourselves. User-initiated hides take priority.
+/**
+ * Main bar visibility controller.
+ * Tracks whether the bar was parked by Opensky, performs verified focus
+ * handoff on Hyprland, and coordinates visibility with screenshot/AX readers.
+ */
 class Visibility {
   // `leaving` hears about it right before the bar hides, and whether the bar
   // has been there long enough to be in the latest picture.
@@ -107,25 +128,40 @@ class Visibility {
     this.leaving = leaving;
     this.shown = -Infinity;
   }
+  /**
+   * Hide the bar and notify the capture reader when its last visible position
+   * may still be present in a recent screenshot.
+   */
   hide() {
     if (this.win.isVisible())
       this.leaving(performance.now() - this.shown > 150);
     this.win.hide();
   }
+  // Show without activating so the user's application keeps the keyboard.
   show() {
     this.shown = performance.now();
     this.win.showInactive();
   }
+  // Cancel any outstanding compositor focus handoff and retain its parked state.
   cancelFocus() {
     if (this.handoff?.hidden) this.parked = true;
     this.handoff?.cancel();
     this.handoff = null;
   }
+  /**
+   * Reveal normally outside Hyprland; on Hyprland, use the verified remap
+   * sequence to return focus to the prior app instead of activating the bar.
+   */
   reveal() {
     if (!this.hypr) return this.show();
     this.cancelFocus();
     this.handoff = remap(this.win, this.hypr);
   }
+  /**
+   * Await the current focus-handoff result and recheck the foreground target.
+   * A stale attempt, AbortSignal, destroyed/focused bar or changed app returns
+   * false, never a positive "safe to type" result.
+   */
   async returned(signal, expected) {
     const attempt = this.handoff;
     const result = attempt ? await attempt.promise : true;
@@ -147,11 +183,20 @@ class Visibility {
     return target;
   }
   // Automatic listening can hand focus back before the first paint on Windows.
+  /**
+   * Avoid a Windows automatic-listen race where activation precedes first paint.
+   * Other platforms can activate immediately; Windows shows inactive first.
+   */
   showOnReady(activate, listening, platform = process.platform) {
     if (platform !== "win32" || !listening) return activate();
     if (!this.parked && !this.win.isDestroyed() && !this.win.isVisible())
       this.win.showInactive();
   }
+  /**
+   * Park only a visible, unfocused bar and optionally only when the supplied
+   * point lies inside its current bounds. User-initiated hides/focus are left
+   * alone; a successful park marks the bar as application-managed.
+   */
   park(point) {
     if (this.handoff?.hidden) this.cancelFocus();
     if (this.win.isDestroyed() || !this.win.isVisible() || this.win.isFocused())
@@ -172,12 +217,20 @@ class Visibility {
   }
   // Temporarily reveal a bar we hid for capture. Hide it again before
   // rechecking the target, unless the user has taken focus.
+  /**
+   * Temporarily reveal a bar hidden for capture/review, or re-hide it before
+   * target verification. If the user acquired focus, do not steal it back.
+   */
   review(visible) {
     if (!this.parked || this.win.isDestroyed()) return;
     if (visible) this.reveal();
     else if (this.handoff?.hidden) this.cancelFocus();
     else if (!this.win.isFocused()) this.hide();
   }
+  /**
+   * Restore a bar parked by Opensky. recover chooses verified focus handoff
+   * versus a non-activating show; user-initiated hides remain untouched.
+   */
   restore(recover = true) {
     if (!this.parked) return;
     this.parked = false;
@@ -187,6 +240,10 @@ class Visibility {
 }
 
 // The part of a display that a window covers, from 0 to 1.
+/**
+ * Return the normalized 0..1 rectangle where a window overlaps one display.
+ * Null means no visible intersection with that display.
+ */
 function coverage(window, { bounds }) {
   const part = (start, size, from, length) => {
     const low = Math.max(0, (start - from) / length),
@@ -200,6 +257,10 @@ function coverage(window, { bounds }) {
 
 // The pointer lives in a display-sized window. Keep it out of Mac AX hit
 // tests until the last scan finishes, respecting any intervening clear.
+/**
+ * Hide the mark/annotation overlay while macOS AX hit-testing runs so it cannot
+ * obscure the target. Concurrent reads share one hidden interval.
+ */
 class MarkVisibility {
   constructor(window) {
     this.window = window;
@@ -214,6 +275,11 @@ class MarkVisibility {
     this.deferred = false;
     this.window().hide();
   }
+  /**
+   * Execute an AX read with the overlay hidden. Nested reads increment the
+   * counter; the last completion restores it unless an explicit show/hide
+   * operation has superseded the deferred restoration.
+   */
   async behind(read) {
     this.reading++;
     try {
@@ -237,6 +303,10 @@ class MarkVisibility {
 // On every desktop and over full-screen apps. By default this also turns a Mac
 // app into one without a Dock icon, each time. Opensky's windows are panels,
 // which macOS shows over full-screen apps either way.
+/**
+ * Place an app-owned Electron window on every workspace and above full-screen
+ * surfaces, without forcing a transform into a background-app process type.
+ */
 function everywhere(win) {
   win.setVisibleOnAllWorkspaces(true, {
     visibleOnFullScreen: true,
@@ -246,10 +316,18 @@ function everywhere(win) {
 
 // Above other windows. Windows puts the usual level right behind the taskbar,
 // which a full-screen window pushes down, and Opensky would go down with it.
+/**
+ * Set the overlay above ordinary windows. Windows uses the popup-menu level
+ * because its normal floating level may remain behind the taskbar/full-screen app.
+ */
 function onTop(win, platform = process.platform) {
   win.setAlwaysOnTop(true, platform === "win32" ? "pop-up-menu" : "floating");
 }
 
+/**
+ * Poll whether the bar has lost focus and notify the caller while the window
+ * remains alive. The interval is unreferenced so it cannot keep Node alive alone.
+ */
 function watchActiveWindow(win, onActive, intervalMs = 200) {
   const timer = setInterval(() => {
     if (win.isDestroyed()) {
@@ -264,6 +342,11 @@ function watchActiveWindow(win, onActive, intervalMs = 200) {
 
 // Give the keyboard back to the window people came from. Windows can leave the
 // bar focused after both steps, and Opensky would take that for a takeover.
+/**
+ * Release keyboard ownership from the bar and optionally refocus the previously
+ * observed target. Windows may require a hide/showInactive cycle to clear
+ * Electron's stale focused state.
+ */
 function letGo(win, target, focus, platform = process.platform) {
   win.blur();
   if (target) focus?.(target);
@@ -278,6 +361,11 @@ function letGo(win, target, focus, platform = process.platform) {
 // Windows can refuse to give the bar the keyboard, such as while Start is open.
 // Electron says it has it all the same. Nobody can type in it then, so it's no
 // takeover. Without any window in front, it's too early to say.
+/**
+ * Wrap Electron isFocused() on Windows with the actual foreground HWND.
+ * When Start/another protected surface owns input, Electron can still report
+ * focus; unknown/no front handle remains a non-takeover state.
+ */
 function trueFocus(win, active) {
   const handle = win.getNativeWindowHandle().readBigUInt64LE();
   const says = win.isFocused.bind(win);
@@ -290,6 +378,11 @@ function trueFocus(win, active) {
 
 // A window can be painted, and shown, before its scripts run. What the app says
 // until then waits here, or it would be lost.
+/**
+ * Buffer main-to-renderer messages until did-finish-load, then flush in order.
+ * This prevents early UI state/events being lost before page scripts/listeners
+ * have been initialized.
+ */
 function mail(page) {
   let waiting = [];
   page.once("did-finish-load", () => {
