@@ -1,0 +1,32 @@
+<!doctype html>
+<!--
+  PERSONAL SKYDIVE — SOURCE-FIRST FILE AUDIT
+  Batch 82 | source commit 5 of 41
+  File: app/overlay.html
+  Purpose: Minimal transparent overlay document that hosts pointer-label and overlay scripts.
+  ZIP original SHA-256: b637f89f41200863a790da9677fbb3cfde9e4c982a4ae09d435b7ff8da729510
+  File-specific analysis is in FILE_LEVEL_AUDIT_BATCH_82.md.
+  Executable/source body is unchanged from the verified ZIP snapshot.
+-->
+<html>
+  <head>
+    <title>Opensky Overlay</title>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="label.css" />
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <script src="label.js"></script>
+    <script src="overlay.js"></script>
+  </body>
+</html>
