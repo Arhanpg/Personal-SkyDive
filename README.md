@@ -38,14 +38,14 @@ The source-first process has two separate measures: (1) source files actually im
 
 | Implementation | Source files imported into GitHub | ZIP catalogue size | Review checkpoint |
 |---|---:|---:|---|
-| 01 Opensky | 65 / 671 | 671 | Batch 68 |
+| 01 Opensky | 69 / 671 | 671 | Batch 69 |
 | 02–10 | Not yet imported as complete source trees | 3,731 combined | Pending detailed source-first review |
 
-The current GitHub source import remains limited to the Opensky files explicitly committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count. A recursive Git tree recount after batch 67 verified 61 Opensky source paths; the four batch-68 imports bring the tracked count to 65 of 671. Two batch-68 files (`codex.js` and `complete.js`) use a clearly labelled upstream snapshot that is not byte-identical to the archived ZIP copy; see the batch report for the exact provenance boundary.
+The current GitHub source import remains limited to the Opensky files explicitly committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count. A recursive Git tree recount after batch 68 verified 65 Opensky source paths; the four batch-69 imports bring the tracked count to 69 of 671. All four batch-69 source bodies match both the ZIP manifest hashes and upstream commit `6fb9c873135217752efc7925e1d62931d80c469e` exactly.
 
-**Latest detailed checkpoint:** [Opensky batch 68](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_68.md) reviews `app/chat-stream.js`, `app/coach.js`, `app/codex.js` and `app/complete.js`, with source walkthroughs, provenance notes, findings and test results. The batch report distinguishes the two ZIP-equivalent imports from the two imports sourced from upstream commit `6fb9c873135217752efc7925e1d62931d80c469e`. The previous [batch 67 report](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_67.md) remains available. The tracked Opensky source import is now 65 of 671 paths; 606 Opensky paths and all other project files remain pending.
+**Latest detailed checkpoint:** [Opensky batch 69](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_69.md) reviews `app/connections.js`, `app/connector.js`, `app/conversation.js` and `app/deepseek.js`, including source hash verification, detailed trust-boundary findings and focused test results. All four source bodies match the ZIP manifest and upstream commit `6fb9c873135217752efc7925e1d62931d80c469e`; only non-executable audit headers were added. The previous [batch 68 report](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_68.md) remains available. The tracked Opensky source import is now 69 of 671 paths; 602 Opensky paths and all other project files remain pending.
 
-Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–67. Batch 68 ran focused mocked unit tests, but no full desktop application build, live provider session or end-to-end desktop test.
+Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–68. Batch 69 ran 52 focused mocked unit tests covering provider connections, settings races, conversation routing, DeepSeek streaming and connector installation. No full desktop application build, live provider session or end-to-end desktop test was run.
 
 ## Import the ten audited source trees
 
@@ -65,7 +65,7 @@ The script validates the project folders and file-size limit, stages the ten imp
 - Each project bundle contains `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv` and `FUNCTION_AUDIT.csv`.
 - The aggregate package reports Python AST parsing and JavaScript syntax checks after annotation. Those are syntax checks only, not runtime or security certification.
 - Binary assets, JSON/JSONL, lockfiles and generated/vendored outputs were catalogued but not modified.
-- Batch 68 ran 79 focused unit tests across streaming, early transcription and Codex command/protocol/environment suites. An inert test-only WebSocket stub was used; no live socket, Codex CLI, provider, browser or desktop input was exercised.
+- Batch 69 ran 52 focused unit tests across connections, connection saving, conversation routing, DeepSeek streaming and connector extraction/installation. An inert test-only WebSocket stub and mocked provider/download transports were used; no live socket, Codex CLI, provider, browser or desktop input was exercised.
 
 ## Licensing and safety
 
