@@ -2496,7 +2496,7 @@ function barLeaves(seen) {
 let requestId = 0;
 const requests = new Map();
 // Renderer-to-main event channels are privileged IPC boundaries; do not trust page-supplied payloads.
-// IPC channel result (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "result" — window/bar/focus; validate sender, payload and active request before privileged side effects.
 ipcMain.on("result", (event, id, value, error) => {
   if (fromBar(event)) requests.get(id)?.(value, error);
 });
@@ -3950,7 +3950,7 @@ function connect() {
     arm,
   }));
 }
-// IPC channel settings (handle): main-process boundary; validate caller and current request before side effects.
+// IPC handle "settings" — general application IPC; validate sender, payload and active request before privileged side effects.
 ipcMain.handle("settings", (event) => {
   if (ours(event)) return settings();
 });
@@ -3968,7 +3968,7 @@ const links = {
 handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
 });
-// IPC channel resize (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "resize" — browser/web automation, workflow/numbered controls, window/bar/focus; validate sender, payload and active request before privileged side effects.
 ipcMain.on("resize", (event, width, height) => {
   if (
     !bar ||
@@ -3980,23 +3980,23 @@ ipcMain.on("resize", (event, width, height) => {
     return;
   position({ width, height });
 });
-// IPC channel stop (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "stop" — microphone/audio, browser/web automation, window/bar/focus; validate sender, payload and active request before privileged side effects.
 ipcMain.on("stop", (event, reason) => {
   if (setup?.trial) return setup.failedTrial();
   if (event.sender === bar?.webContents && reason === "microphone")
     return stop("Voice stopped. Check your microphone and try again.");
   stop();
 });
-// IPC channel quit (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "quit" — browser/web automation, window/bar/focus; validate sender, payload and active request before privileged side effects.
 ipcMain.on("quit", (event) => {
   if (event.sender === bar?.webContents) app.quit();
 });
-// IPC channel hide (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "hide" — window/bar/focus; validate sender, payload and active request before privileged side effects.
 ipcMain.on("hide", () => {
   stop();
   if (!bar.isDestroyed()) hideBar();
 });
-// IPC channel audio (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "audio" — microphone/audio, approval/review; validate sender, payload and active request before privileged side effects.
 ipcMain.on("audio", (_, bytes) => {
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
@@ -4004,7 +4004,7 @@ ipcMain.on("audio", (_, bytes) => {
   if (reviewing()) answer?.audio(bytes);
   else live?.audio(bytes);
 });
-// IPC channel voice (handle): main-process boundary; validate caller and current request before side effects.
+// IPC handle "voice" — screen/display capture, microphone/audio, approval/review, browser/web automation, window/bar/focus; validate sender, payload and active request before privileged side effects.
 ipcMain.handle("voice", async (event, automatic = false, trialId) => {
   if (event.sender !== bar?.webContents) return;
   // A delayed trial request must never open a regular voice session.
@@ -4118,7 +4118,7 @@ async function startListening(requested, automatic) {
   return { capture: !compositor, rate: client.rate || 24000 };
 }
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
-// IPC channel warm (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "warm" — microphone/audio, provider/configuration; validate sender, payload and active request before privileged side effects.
 ipcMain.on("warm", () => {
   if (lesson || waylandOnly) return;
   // Stop ended the reader that tells where keys go. Starting it reads nothing.
@@ -4487,7 +4487,7 @@ async function computerCommand(task) {
     }
   }
 }
-// IPC channel command (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "command" — browser/web automation, workflow/numbered controls, window/bar/focus, desktop input/actions; validate sender, payload and active request before privileged side effects.
 ipcMain.on("command", (event, input, editor) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim()) return;
@@ -4510,7 +4510,7 @@ ipcMain.on("command", (event, input, editor) => {
 // Buttons in the bar only name a step. They never carry a request or approve.
 let confirmUpdate;
 let updateSequence = 0;
-// IPC channel next (on): main-process boundary; validate caller and current request before side effects.
+// IPC on "next" — screen/display capture, microphone/audio, approval/review, browser/web automation, workflow/numbered controls, window/bar/focus, desktop input/actions; validate sender, payload and active request before privileged side effects.
 ipcMain.on("next", (event, act, updateRequest) => {
   if (event.sender !== bar?.webContents || typeof act !== "string") return;
   if (act === "update" || act === "dismiss") {
