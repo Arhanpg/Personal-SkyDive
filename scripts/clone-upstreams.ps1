@@ -35,10 +35,8 @@ foreach ($p in $projects) {
     $actual = (git rev-parse HEAD).Trim()
     if ($actual -ne $p.Commit) { throw ("SHA verification failed for " + $p.Id + ": " + $actual) }
     ("Repository: " + $p.Repo + "`nCommit: " + $actual + "`nHydrated: " + (Get-Date -Format o)) | Set-Content -Encoding UTF8 (Join-Path $dest "PERSONAL_SKYDIVE_SNAPSHOT.txt")
-    Write-Host ("Verified " + $p.Id + " at " + $actual) -ForegroundColor Green
+    Remove-Item -Recurse -Force (Join-Path $dest ".git")
+    Write-Host ("Verified and prepared " + $p.Id + " at " + $actual) -ForegroundColor Green
   } finally { Pop-Location }
 }
-    # Remove nested Git metadata so these files can be committed as ordinary vendored snapshots
-    Remove-Item -Recurse -Force (Join-Path $dest ".git")
-    Write-Host "Removed nested Git metadata; source files are ready to be tracked by Personal-SkyDive." -ForegroundColor DarkGray
-Write-Host "Hydration complete. Source is under implementations/<id>/source." -ForegroundColor Green
+Write-Host "Hydration complete. Review the new files, then git add, commit and push them from the parent repository." -ForegroundColor Green
