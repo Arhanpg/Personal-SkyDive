@@ -28,6 +28,8 @@ This repository compares ten open-source desktop agents from the ZIP archives su
 | 9 | Opendive (BOT-HARI-01) | 234 | GNOME Wayland is validated; Windows/macOS are experimental |
 | 10 | Jiwa | 389 | Windows/macOS voice assistant; Hindi/English/Hinglish |
 
+Detailed review notes are available for the first two snapshots: [Opensky](implementations/01-opensky/DETAILED_REVIEW.md) and [Open Skydive (Valen Team)](implementations/02-open-skydive-valen/DETAILED_REVIEW.md). These notes distinguish directly inspected modules from the remaining file-by-file semantic review.
+
 All counts and platform notes were checked against the uploaded archives and their own README/manifests. The ranking is a research priority, not a runtime quality score.
 
 ## Import the ten audited source trees
