@@ -1,14 +1,32 @@
+/**
+ * Cross-platform input/takeover guards shared by the desktop and headless CLI.
+ *
+ * This module does not issue OS input itself. It measures physical pointer/key
+ * activity, normalizes platform behavior and exposes helpers that the action
+ * runners must call before dispatching mouse/keyboard events.
+ */
 // Distances use the logical screen coordinates reported by the desktop.
 const limits = { sensitive: 5, standard: 10, controller: 16 };
+/**
+ * Resolve one of the three pointer-tolerance policies.
+ * Explicit known values win; otherwise Windows defaults to standard and other
+ * platforms default to sensitive. The returned mode is used for thresholds.
+ */
 function pointerMode(value, platform = process.platform) {
   if (typeof value === "string" && Object.hasOwn(limits, value)) return value;
   return platform === "win32" ? "standard" : "sensitive";
 }
 
+// Euclidean distance in the logical coordinate space used by the driver.
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // While executing, always measure from the intended position. An accepted
 // offset must never let the next step drift farther from its target.
+/**
+ * Report cursor takeover relative to the intended action point.
+ * This deliberately never advances its expected point, so repeated small
+ * offsets cannot accumulate and make later actions drift away from target.
+ */
 function movedDuringAction(mode, expected, current) {
   return distance(expected, current) > limits[pointerMode(mode)];
 }
@@ -16,6 +34,14 @@ function movedDuringAction(mode, expected, current) {
 // Start fresh for each model wait. Only Controller follows gradual drift.
 // Compare before following, and cap both the per-sample and total allowance
 // so a long event-loop stall or a series of small moves can't hide a takeover.
+/**
+ * Create a stateful pointer-movement detector for one model-decision interval.
+ *
+ * The first sample establishes the origin/anchor. Sensitive and standard modes
+ * reject movement beyond their policy threshold. Controller mode follows only
+ * gradual drift, with a per-sample time allowance and a hard 64-pixel total
+ * displacement ceiling. A caller should create a fresh watcher for each wait.
+ */
 function watchMovement(mode) {
   const limit = Math.max(6, limits[pointerMode(mode)]);
   let origin, anchor, previous;
@@ -44,6 +70,11 @@ function watchMovement(mode) {
 
 // Windows sends a click wherever the cursor is. Use the user's tolerance to
 // decide whether to retry a drifting pointer, never to accept a nearby click.
+/**
+ * Align the physical Windows cursor exactly with a requested click coordinate.
+ * A retry is allowed only when the discrepancy is within the caller's
+ * takeover tolerance; a nearby point is never accepted as a successful click.
+ */
 function alignWindowsPointer(target, current, screen, move, mode) {
   const atTarget = (p) => p.x === target.x && p.y === target.y;
   if (atTarget(current)) return;
@@ -58,6 +89,11 @@ function alignWindowsPointer(target, current, screen, move, mode) {
   throw Error("Paused · The pointer moved off target");
 }
 
+/**
+ * Virtual-key codes treated as stale/idle when already held before a request.
+ * Includes lock/input-method keys, extended function keys and selected device
+ * keys; this is a baseline exception, not a blanket exemption for new presses.
+ */
 // Held down, these neither type, move nor change what another key does: locks,
 // input method keys, F13 to F24, controller navigation, browser, volume, media
 // and app keys, and codes without a meaning.
@@ -70,6 +106,14 @@ const idleKeys = [
 // An input method, a media driver or a macro pad can leave one of them reported
 // down indefinitely. Only discount a state that predates the request. The first
 // release or fresh press ends the exception.
+/**
+ * Wrap a Windows GetAsyncKeyState-style reader with a baseline latch.
+ *
+ * begin() samples selected idle keys before action so stuck input-method/media
+ * keys do not immediately look like fresh user takeover. Their exception ends
+ * on release/fresh state. stuck() separately reports keys that were already
+ * down at request start and remain capable of changing typed input.
+ */
 function windowsKeyboard(read) {
   const latched = new Set();
   let before = new Set();
@@ -93,6 +137,10 @@ function windowsKeyboard(read) {
   return held;
 }
 
+/**
+ * Iterate currently held keyboard virtual keys, excluding the controller
+ * navigation range. A keyboard-mapped key still counts as user typing.
+ */
 function* windowsKeys(held) {
   for (let vk = 8; vk < 223; vk++) {
     // VK_GAMEPAD_A through VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT are controller
@@ -101,6 +149,7 @@ function* windowsKeys(held) {
     if (held(vk) < 0) yield vk;
   }
 }
+// Fast boolean form of windowsKeys(): true when any qualifying key is down.
 function windowsTyping(held) {
   return !windowsKeys(held).next().done;
 }
@@ -108,6 +157,16 @@ function windowsTyping(held) {
 // MOUSEINPUT records: one that places the pointer, then each press and release.
 // Windows counts positions across all displays in 65,536 steps. Rounding up
 // lands on the same pixel when Windows rounds down.
+/**
+ * Construct the raw Windows INPUT/MOUSEINPUT byte buffer for one pointer move
+ * and a requested number of button down/up pairs.
+ *
+ * Coordinates are converted into the 0..65535 absolute virtual-desktop range.
+ * The conversion is rejected unless Windows' reverse mapping lands on the
+ * exact intended pixel, preventing display changes/rounding from shifting a
+ * click onto a neighboring pixel. The 40-byte records match the x64 INPUT
+ * layout used by the native helper.
+ */
 function windowsClick({ x, y }, [left, top, width, height], flag, count) {
   const step = (value, size) => {
     const encoded = Math.ceil((value * 65536) / size);
@@ -136,6 +195,11 @@ function windowsClick({ x, y }, [left, top, width, height], flag, count) {
 
 // Counts how often a mouse button went down, whoever asks about it. Windows says
 // once if a button was pressed since the last look, even if it's up again.
+/**
+ * Track mouse-button down edges from a Windows key-state reader.
+ * Buttons include left/right/middle and X buttons. clicks() samples all of them
+ * and returns a cumulative edge count, including a press released before poll.
+ */
 function countPresses(read) {
   const buttons = [1, 2, 4, 5, 6];
   const down = new Set();
@@ -160,6 +224,11 @@ function countPresses(read) {
 const modifiers = new Set([
   16, 17, 18, 91, 92, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5,
 ]);
+/**
+ * Count newly pressed non-modifier Windows keyboard keys.
+ * Modifier-only changes do not count as typing takeover; the current down-set
+ * is retained so a held key increments once rather than on every poll.
+ */
 function countStrokes(held) {
   let down = new Set(),
     count = 0;
@@ -177,6 +246,12 @@ function countStrokes(held) {
 // until a window is back, and the caller decides if it's the right one. `check`
 // runs after every pause and throws if someone takes over meanwhile. `passing`
 // tells which windows only pass through, unless it's the `expected` one.
+/**
+ * Wait briefly for Windows foreground focus to settle after a window switch.
+ * Transient/taskbar windows can be ignored through passing(), except for the
+ * explicitly expected window. check() runs after each 5-ms wait so takeover or
+ * cancellation is still observed while focus is settling.
+ */
 async function foreground(
   active,
   check,
@@ -199,6 +274,11 @@ async function foreground(
 // Notepad can repeat the last VK_PACKET character in a burst. Give the
 // receiving window time to process each code point, including surrogate pairs.
 // The caller must supply the window selected before any approval wait.
+/**
+ * Type text into the exact Windows foreground window captured before approval.
+ * CRLF/CR normalize to LF; iteration uses Unicode code points, checking
+ * cancellation/takeover/focus before each character and pacing VK_PACKET input.
+ */
 async function typeWindowsText(text, driver, check, delay, target) {
   for (const character of text.replace(/\r\n?/g, "\n")) {
     await check();
@@ -221,6 +301,12 @@ async function typeWindowsText(text, driver, check, delay, target) {
 // neighbors. So does a space: macOS turns two quick ones into a full stop, and
 // can take a single one for the second. Emoji, accents and joined letters are
 // never cut, unless one is longer than the 20 code units that macOS accepts.
+/**
+ * Split text into macOS keyboard-event chunks without casually breaking user
+ * grapheme clusters. Newlines/tabs and spaces are kept with neighbors to avoid
+ * activating buttons or macOS double-space punctuation; chunks stay within
+ * the event's size constraints except that extremely long graphemes are split.
+ */
 function* macText(text) {
   const segments = new Intl.Segmenter("und", { granularity: "grapheme" });
   const pieces = [...segments.segment(text)].flatMap(({ segment }) =>
@@ -256,6 +342,12 @@ function* macText(text) {
 
 // Windows fires on key down. Only keys held at the first sample may
 // remain down, and each loses its exception as soon as it's released.
+/**
+ * Wait for the keyboard/mouse state associated with a prompt to be released.
+ * Only keys in the initial allowed set may remain held; new keys, mouse-button
+ * presses, explicit interruption, abort or a 600-ms deadline produce takeover.
+ * ready() can add a caller-specific readiness condition after all keys are up.
+ */
 async function waitForRelease(
   held,
   allowed,
@@ -285,6 +377,10 @@ async function waitForRelease(
   }
 }
 
+/**
+ * Approval-specific release gate: permits Enter plus Shift/Ctrl variants from
+ * the approval shortcut, but requires them all to be released before resuming.
+ */
 function waitForApprovalRelease(held, options) {
   // Ctrl+Shift+Enter including the left and right modifier variants.
   return waitForRelease(held, [13, 16, 17, 0xa0, 0xa1, 0xa2, 0xa3], options);
@@ -292,6 +388,10 @@ function waitForApprovalRelease(held, options) {
 
 // People who type fast press Enter before the last letter is up. `keys` are the
 // ones that were down when they sent the command. All of them have to lift.
+/**
+ * Command-entry release gate. Callers pass the keys that were down when Enter
+ * submitted the command; all of those keys must lift before model execution.
+ */
 function waitForEnterRelease(held, { keys = [13], ...options }) {
   return waitForRelease(held, keys, options);
 }
