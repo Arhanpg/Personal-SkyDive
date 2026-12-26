@@ -1,6 +1,7 @@
-Repository: Valen-Team/open-skydive
-Branch: main
-Commit: 3f4dbd34aea51098aaf75a22dc0d88f8c45a2c00
-Snapshot date: 2026-12-26
-Stars: 739
-Forks: 187
+Upstream: Valen-Team/open-skydive
+Source version: 0.6.5
+Uploaded ZIP: open-skydive-main.zip
+Uploaded ZIP SHA-256: 91fc199a0b84f8fddf75cd315c2bc7c07f933a9a956ed3c22c8ce928f253ab61
+Commit SHA: NOT RECOVERABLE FROM ZIP EXPORT (no .git metadata)
+Files catalogued: 461
+Audit comment headers: 338
