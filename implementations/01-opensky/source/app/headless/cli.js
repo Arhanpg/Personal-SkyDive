@@ -1,3 +1,12 @@
+/**
+ * Command-line entry and orchestration layer for the Electron-free Opensky CLI.
+ *
+ * This module parses CLI flags, selects a configured model/provider, exposes a
+ * session callback contract to model clients, coordinates local commands and
+ * model-generated action batches, and manages stdin/SIGINT/session cleanup.
+ * It wires together capture, target binding, approval and the headless runner;
+ * it does not implement native pointer/keyboard operations itself.
+ */
 const { parseArgs } = require("node:util");
 const { createInterface } = require("node:readline");
 const { defaults, takeProviderEnvironment } = require("../providers");
@@ -15,6 +24,12 @@ const { terminalApprover, printable } = require("./approve");
 
 // Detected in this order. `env` both selects a provider and must be set to use
 // it. Providers without `env` run only when chosen with --provider.
+/**
+ * Provider registry used by --provider and automatic environment detection.
+ * Entries with env require the named credential; local/subscription providers
+ * without env must be selected explicitly. Client constructors are lazy-loaded
+ * so selecting local commands does not eagerly import every provider SDK.
+ */
 const providers = {
   openrouter: {
     env: "OPENROUTER_API_KEY",
@@ -36,6 +51,10 @@ const providers = {
 
 const usageError = (message) => Object.assign(Error(message), { exit: 2 });
 
+/**
+ * Render CLI help from the active provider registry.
+ * The same function supports injected provider tables in tests/embedders.
+ */
 function usage(table = providers) {
   return `Usage: opensky-cli [--provider <id>] [--model <id>] [--json] [--slow] [request…]
 
@@ -52,6 +71,11 @@ Ctrl+C cancels the current request. Press it again to exit.
 `;
 }
 
+/**
+ * Parse process arguments into flags plus one normalized positional request.
+ * Node's parseArgs validates option types; failures are wrapped with exit=2
+ * so main() can print usage guidance and return a command-line error code.
+ */
 function parse(argv) {
   let parsed;
   try {
@@ -75,6 +99,15 @@ function parse(argv) {
   };
 }
 
+/**
+ * Select an explicit provider or the first configured env-backed provider.
+ *
+ * Validates provider IDs and required environment credentials, resolves the
+ * model from CLI override/provider/default tables, and returns the client
+ * constructor, credential and provider-specific options. When no provider is
+ * configured, marks the error as unconfigured so deterministic local commands
+ * can still run without an API key.
+ */
 function selectProvider(options, env = process.env, table = providers) {
   const id =
     options.provider ??
@@ -123,12 +156,18 @@ function selectProvider(options, env = process.env, table = providers) {
   };
 }
 
+// Load the native OS input adapter only for the current platform.
 function defaultDriver(platform = process.platform) {
   return platform === "linux"
     ? require("../linux").linux()
     : require("../native");
 }
 
+/**
+ * Convert structured session events into concise human-readable progress text.
+ * Action events list action types; marks include label text/coordinates; other
+ * event types display their text field.
+ */
 function describe(event) {
   if (event.type === "action")
     return "Acting: " + event.steps.map((s) => s.action).join(", ");
@@ -147,6 +186,13 @@ function describe(event) {
 
 // Answers go to stdout, everything else to stderr. Streamed replies arrive as
 // growing status text, so only the first fragment of a stream is printed.
+/**
+ * Create the session-event output handler.
+ * In plain mode, final answers go to stdout and status/error/action output to
+ * stderr. In JSON mode every event is emitted as newline-delimited JSON to
+ * stdout. Growing status strings are de-duplicated to avoid printing the full
+ * stream on each update; terminal control characters are escaped via printable.
+ */
 function reporter({ json, stdout, stderr }) {
   let previous = "";
   // Status, marks and replies carry model text, so escape what a terminal
@@ -170,6 +216,15 @@ function reporter({ json, stdout, stderr }) {
   };
 }
 
+/**
+ * Create one stateful CLI session around a provider, screen adapter and driver.
+ *
+ * It serializes requests, tracks in-flight captures for cleanup, watches
+ * physical pointer/typing takeover while the model is deciding, exposes the
+ * callback API expected by provider clients, executes local commands directly,
+ * and routes model actions through validation, target binding and approval.
+ * Driver/screen/runner/approval/timing dependencies are injectable for tests.
+ */
 function createSession({
   provider,
   emit,
@@ -208,10 +263,16 @@ function createSession({
   // The batch of a cancelled request still unwinds. The next one waits for it.
   let acting;
 
+  // Stop the periodic pointer-takeover monitor for the current model wait.
   function disarm() {
     clearInterval(monitor);
     monitor = null;
   }
+  /**
+   * Complete only the currently active request.
+   * Clear monitor/current state, abort outstanding request work, emit one final
+   * done/error event and resolve the request promise. Stale requests are ignored.
+   */
   function settle(request, result) {
     if (!request || request !== current) return;
     current = null;
@@ -224,6 +285,10 @@ function createSession({
     );
     request.resolve(result);
   }
+  /**
+   * Interrupt the provider's active inference and settle the current request.
+   * The provider client is interrupted before the AbortController is settled.
+   */
   function halt(message, cancelled = false) {
     const request = current;
     if (!request) return;
@@ -232,6 +297,11 @@ function createSession({
   }
   // Only watch physical input while the model decides. The runner checks it
   // during actions.
+  /**
+   * Monitor cursor movement and physical typing only while the model is thinking.
+   * The runner performs its own checks during input actions. The reading flag
+   * prevents overlapping async cursor polls from the interval timer.
+   */
   function arm() {
     disarm();
     if (!current) return;
@@ -251,6 +321,11 @@ function createSession({
       }
     }, interval));
   }
+  /**
+   * Contract passed into provider clients: status/model selection, screenshots,
+   * action execution, cancellation and completion/error callbacks. Provider
+   * clients call these instead of importing the CLI's internal session state.
+   */
   const callbacks = {
     provider: provider.id,
     model: provider.model,
@@ -267,6 +342,11 @@ function createSession({
       if (current && text) emit({ type: "status", text });
     },
     selected: (model) => callbacks.status("Model: " + model),
+    /**
+     * Capture the current screen for this request only.
+     * A late screenshot from an aborted/replaced request is discarded; only a
+     * still-current request receives the image data URL.
+     */
     async frame() {
       const request = current;
       if (!request) return "";
@@ -293,6 +373,14 @@ function createSession({
       settle(current, { ok: false, message });
     },
   };
+  /**
+   * Execute one ordered action batch.
+   * Local deterministic commands bypass model approval. Model batches are
+   * validated, classified for review, optionally bound to focus/target state,
+   * approved, waited back onto the reviewed screen, then passed to runner.act.
+   * A post-click target change can return a retarget step; the remaining suffix
+   * is re-bound and approved as a new segment before it is executed.
+   */
   async function perform(steps, localOnly) {
     const request = current;
     if (!request) throw Error("Cancelled");
@@ -345,6 +433,13 @@ function createSession({
       }
     }
   }
+  /**
+   * Route one user request to a local command or the selected provider.
+   * Local desktop/browser/workflow/numbered-control commands are explicitly
+   * rejected here because those functions require the full desktop app. A
+   * recognized local step executes without a model; other text is sent to a
+   * lazily constructed/reused provider client. Stale ask() failures are ignored.
+   */
   async function start(request, input) {
     // Match before trimming so the built-in type command keeps its payload.
     const step = shortcuts.match(input, language);
@@ -384,6 +479,11 @@ function createSession({
     get busy() {
       return !!current;
     },
+    /**
+     * Queue a request behind the previous action's unwind.
+     * Each request gets its own AbortController and resolver; identity checks
+     * prevent a stale completion/failure from settling a newer request.
+     */
     run(text) {
       return new Promise((resolve) => {
         const request = (current = {
@@ -398,6 +498,10 @@ function createSession({
       });
     },
     cancel: () => halt("Cancelled", true),
+    /**
+     * Cancel the current request, close the provider client and wait for tracked
+     * frame/crop operations to settle so temporary capture files can be removed.
+     */
     close() {
       halt("Cancelled", true);
       client?.close();
@@ -407,6 +511,15 @@ function createSession({
   };
 }
 
+/**
+ * Public CLI process entry point with injectable streams, signal emitter,
+ * provider table and session dependencies.
+ *
+ * Handles help/parse/provider errors, chooses one-shot versus line-oriented
+ * stdin mode, pauses stdin while the TTY approval prompt is active, maps the
+ * first SIGINT to cancellation and a second to process exit, then always closes
+ * the session and unregisters the signal listener.
+ */
 async function main({
   argv = process.argv.slice(2),
   env = process.env,
