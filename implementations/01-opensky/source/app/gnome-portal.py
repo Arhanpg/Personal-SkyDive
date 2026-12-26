@@ -371,11 +371,10 @@ class Desktop:
             raise
 
     def stop(self):
-        """Close the session before exiting.
-
-        Exiting while GNOME is still setting a session up can leave it open and
-        use up the saved permission, so give it a moment to reply. No reply means
-        GNOME is asking the person. Withdraw the question.
+        """
+        Stop the portal session without abandoning an in-flight consent request.
+        If GNOME is still showing a dialog, wait 500 ms for its response before
+        withdrawing it and closing the session.
         """
         if self.stopping:
             return
@@ -386,6 +385,7 @@ class Desktop:
             self.finish()
 
     def finish(self):
+        """Close pending portal Request/Session handles and quit the GLib loop."""
         for path, kind in ((self.waiting, "Request"), (self.session, "Session")):
             if path:
                 try:
@@ -407,7 +407,15 @@ class Desktop:
         return False
 
     def start(self, restore, done, fail):
+        """
+        Sequence CreateSession -> SelectDevices -> SelectSources -> Start.
+        Requests keyboard+pointer control, one monitor stream and cursor
+        metadata. Reuses a saved portal restore token only when supplied by the
+        caller, validates the grant and waits for the first complete PipeWire
+        frame before reporting selected monitor geometry.
+        """
         def created(results):
+            """Remember the session handle and subscribe to its Closed signal."""
             self.session = results["session_handle"]
             self.bus.signal_subscribe(
                 PORTAL,
@@ -435,6 +443,7 @@ class Desktop:
             )
 
         def devices(_results):
+            """After device consent, request one monitor stream with cursor metadata."""
             self.request(
                 CAST,
                 "SelectSources",
@@ -450,11 +459,13 @@ class Desktop:
             )
 
         def sources(_results):
+            """After source selection, request RemoteDesktop.Start."""
             self.request(
                 REMOTE, "Start", "(osa{sv})", (self.session, ""), {}, started, fail
             )
 
         def started(results):
+            """Validate the grant, initialize PipeWire and wait for the first frame."""
             if not can_share(results):
                 raise RuntimeError(
                     "Turn on “Allow Remote Interaction” and choose a display "
@@ -483,6 +494,7 @@ class Desktop:
         )
 
     def monitor(self):
+        """Return the selected portal monitor's logical position and size."""
         return {
             "positioned": self.positioned,
             "x": self.origin[0],
@@ -492,6 +504,7 @@ class Desktop:
         }
 
     def play(self):
+        """Open the PipeWire remote FD and bind the stream's frame/close callbacks."""
         reply, fds = self.call(
             CAST, "OpenPipeWireRemote", V("(oa{sv})", (self.session, {})), fds=True
         )
@@ -503,6 +516,13 @@ class Desktop:
         )
 
     def update(self, picture, size, point, received):
+        """
+        Apply one PipeWire sample in timestamp order.
+        Pixel frames replace the last image; pointer-only metadata does not.
+        Repeated unchanged pointer metadata can request a new frame. Coordinates
+        are scaled from PipeWire pixels into the selected monitor's logical space,
+        and Opensky's own target movement is excluded from physical-input flags.
+        """
         if received < self.observed:
             return False
         # An update that only moves the pointer must not replace the last picture.
@@ -539,6 +559,7 @@ class Desktop:
         return False
 
     def first_frame(self, deadline, done, fail):
+        """Wait for the first frame, refreshing at AGAIN intervals until deadline."""
         again = time.monotonic() + AGAIN
 
         def ready():
@@ -559,6 +580,7 @@ class Desktop:
         GLib.timeout_add(15, ready)
 
     def idle(self):
+        """Read Mutter's idle time in milliseconds and convert it to seconds."""
         reply = self.bus.call_sync(
             IDLE,
             "/org/gnome/Mutter/IdleMonitor/Core",
@@ -573,28 +595,31 @@ class Desktop:
         return reply.unpack()[0] / 1000
 
     def poll(self):
+        """Periodic GLib callback that updates the human-input attribution state."""
         idle = self.idle()
         self.activity.update(time.monotonic(), idle)
         return True
 
     def closed(self):
+        """Handle an external portal/session close; do not report our own Stop as unexpected."""
         if not self.stopping:
             self.emit({"event": "closed"})
             self.session = None
             self.stop()
 
     def notify(self, method, signature, *args):
+        """Send one RemoteDesktop.Notify* event and record its send time for activity filtering."""
         self.call(REMOTE, method, V(signature, (self.session, {}, *args)))
         self.activity.sent = time.monotonic()
 
     # Commands
 
     def leaving(self, message):
-        """Opensky is about to hide its bar, which covers this part of the display.
-
-        GNOME sends a picture only when something changed, and at most 30 a second.
-        The newest one can still show the bar after it's gone, so remember what is
-        there now. Without a place, only wait for a moment.
+        """
+        Remember the pixels where Opensky's bar is about to disappear.
+        GNOME provides change-driven frames at a limited rate, so a short
+        comparison period avoids accepting a screenshot that still contains the
+        old bar.
         """
         area = message.get("area")
         self.bar = (
@@ -604,7 +629,7 @@ class Desktop:
         )
 
     def spots(self, area):
-        """Colors from the middle of an area, spread over a few rows."""
+        """Sample representative RGB pixels across five rows and 24 columns of a region."""
         x, y, width, height = area
         shown = self.shown
         spots = (
@@ -616,7 +641,8 @@ class Desktop:
         return [shown.pixels[at : at + 3] for at in spots]
 
     def bar_shows(self):
-        """Whether the newest picture can still have the hidden bar in it."""
+        """Return true while the newest frame may still contain the hidden bar."""
+
         if not self.bar:
             return False
         area, before, until = self.bar
@@ -634,7 +660,7 @@ class Desktop:
         return False
 
     def picture(self, done, fail):
-        """Send the newest picture, once Opensky's bar has left it."""
+        """Wait until the stale bar pixels disappear, then deliver the latest BGRA frame."""
 
         def ready():
             if self.stopping:
@@ -652,6 +678,7 @@ class Desktop:
             GLib.timeout_add(8, ready)
 
     def frame(self, _message):
+        """Validate BGRA stride/length and strip row padding before protocol output."""
         shown = self.shown
         width, height, stride = shown.width, shown.height, shown.stride
         payload = shown.pixels
@@ -664,6 +691,7 @@ class Desktop:
         return {"width": width, "height": height, "format": "BGRA"}, payload
 
     def pointer(self, _message):
+        """Return latest monitor-relative pointer coordinates and recent human activity."""
         now = time.monotonic()
         point = self.cursor or self.origin
         return {
