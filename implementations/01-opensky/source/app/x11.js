@@ -1,8 +1,12 @@
 /**
- * Small serialized X11 protocol client for operations not exposed conveniently
- * by Electron/xdotool. It connects only to the local UNIX display socket,
- * optionally authenticates with the current user's MIT-MAGIC-COOKIE-1 entry,
- * and supports one bounded request/reply at a time.
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: app/x11.js
+ * Role: Minimal authenticated local X11 protocol client for screen saver idle state and keyboard map helpers.
+ * Declarations: padded, cookieName, displayOf, cookieFor, x11, start, failed, look, ask, answer.
+ * Imports/dependencies: node:net, node:os, node:path, node:fs/promises readFile and Buffer.
+ * Trust boundary: Only accepts local Unix-style DISPLAY names and connects to /tmp/.X11-unix/Xn; reads the user's Xauthority cookie, performs one outstanding protocol request at a time and imposes a short per-request deadline.
+ * Provenance: exact uploaded ZIP payload SHA-256 f2fd205ec6e4dd331196e4154623ebf6f0a9fbd41091ba9a2424fa60939edd0c; upstream Git blob body 30aeb6c0d35eec81fdff4d2c1950be12a66b1d47 from saadkamal/opensky@6fb9c873135217752efc7925e1d62931d80c469e; raw ZIP Git blob parity independently confirmed.
+ * Review: FILE_LEVEL_AUDIT_BATCH_80.md
  */
 const net = require("node:net");
 const os = require("node:os");
@@ -11,25 +15,14 @@ const { readFile } = require("node:fs/promises");
 
 // A small connection to this computer's X server, for the few things that
 // neither Electron nor xdotool can do.
-// X11 setup fields are four-byte aligned; pad auth name/data to protocol boundaries.
 const padded = (buffer) =>
   Buffer.concat([buffer, Buffer.alloc((4 - (buffer.length % 4)) % 4)]);
 const cookieName = "MIT-MAGIC-COOKIE-1";
 
 // Only a server on this computer.
-/**
- * Extract the display number only from a local :N or unix:N display name.
- * TCP/remote display forms are rejected so this helper never opens a remote
- * X server connection.
- */
 const displayOf = (name) => /^(?:unix)?:(\d+)(?:\.\d+)?$/.exec(name ?? "")?.[1];
 
 // The proof that this user may talk to that display, as xdotool uses it.
-/**
- * Parse an Xauthority binary file and select the matching MIT cookie.
- * Prefer the wildcard family or exact local hostname/display record; retain a
- * local-family fallback only when no exact/wildcard record was found.
- */
 function cookieFor(file, display, host) {
   let at = 0,
     found = null;
@@ -52,29 +45,13 @@ function cookieFor(file, display, host) {
   return found;
 }
 
-/**
- * Create a lazy local X11 socket client.
- *
- * It negotiates the core protocol handshake, parses server setup data (root
- * window and keycode range), then serializes callers through one Promise chain.
- * A single request may be outstanding on the socket. Timeouts/error/close
- * destroy the connection and return null so callers treat missing X11 evidence
- * as unknown instead of a successful match.
- */
 function x11({
-
   env = process.env,
   connect = (display) => net.connect("/tmp/.X11-unix/X" + display),
   limit = 250,
 } = {}) {
   const display = displayOf(env.DISPLAY);
   let open;
-  /**
-   * Open /tmp/.X11-unix/XN and complete the X11 setup handshake.
-   * Read Xauthority from XAUTHORITY or ~/.Xauthority; servers that do not need
-   * a cookie may accept the empty-auth attempt. The returned connection keeps
-   * its root window and min/max keycodes for subsequent protocol requests.
-   */
   async function start() {
     const file = env.XAUTHORITY || path.join(os.homedir(), ".Xauthority");
     let cookie = null;
@@ -87,19 +64,12 @@ function x11({
     socket.unref?.();
     let data = Buffer.alloc(0),
       waiting = null;
-    // One socket failure invalidates the cached connection and the pending reply.
     const failed = (error) => {
       open = null;
       socket.destroy();
       waiting?.reject(error ?? Error("The X server closed the connection."));
       waiting = null;
     };
-    /**
-     * Incrementally parse data from the X socket.
-     * Unsolicited X11 events are discarded while waiting for a reply; reply
-     * size is determined by the request's parser callback. A completed reply
-     * consumes only its bytes so a following reply remains buffered.
-     */
     const look = () => {
       // Events go to everyone. They aren't the answer.
       while (waiting?.events && data[0] > 1 && data.length >= 32)
@@ -118,7 +88,6 @@ function x11({
     });
     socket.on("error", failed);
     socket.on("close", () => failed());
-    // Write one protocol request and wait for its matching reply-size condition.
     const ask = (request, size, events) =>
       new Promise((resolve, reject) => {
         waiting = { resolve, reject, size, events };
@@ -126,10 +95,6 @@ function x11({
         look();
       });
     // An answer has 32 bytes, and says how much more there is.
-    /**
-     * Send a request expecting a normal X11 reply (response type 1).
-     * Variable-length reply data is derived from the length field in 4-byte units.
-     */
     const answer = async (request) => {
       const reply = await ask(
         request,
@@ -167,11 +132,6 @@ function x11({
       throw error;
     }
   }
-  /**
-   * Serialize every high-level X11 query and place a 250-ms default deadline
-   * around connection setup plus the reply. Null means no reliable answer;
-   * timeout closes the connection so a late response cannot be reused.
-   */
   // One question at a time. Null means that nobody knows.
   let last = Promise.resolve();
   const ask = async (question) => {

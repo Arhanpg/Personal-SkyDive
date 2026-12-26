@@ -1,18 +1,18 @@
 /**
- * Read-only X11 inactivity sampler using the MIT-SCREEN-SAVER extension.
- * It asks only for the server's idle duration; it does not subscribe to raw
- * key/mouse events or inspect the content of any input.
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: app/x11-idle.js
+ * Role: Read-only XScreenSaver extension query for local X11 idle milliseconds.
+ * Declarations: saver, x11Idle.
+ * Imports/dependencies: ./x11 local Unix-domain X-server transport and Node Buffer.
+ * Trust boundary: Queries only the local X server through app/x11.js; returns the idle duration but no key pressed or cursor coordinates. Invalid display/auth/query or timeout results become null.
+ * Provenance: exact uploaded ZIP payload SHA-256 e1fd43791f025bdc17d7ba2f9fdb40f31f5d08d677aaf465d88644c9ed93b5bd; upstream Git blob body 0e9e857bff4fb5101842fcdd86e59638fac8a83e from saadkamal/opensky@6fb9c873135217752efc7925e1d62931d80c469e; raw ZIP Git blob parity independently confirmed.
+ * Review: FILE_LEVEL_AUDIT_BATCH_80.md
  */
 const { x11 } = require("./x11");
 
 // Asks the X server how many milliseconds ago anyone last used the mouse or
 // keyboard. Electron only tells whole seconds. The server says nothing about
 // which key or where, and Opensky asks for nothing else on this connection.
-/**
- * Negotiate the MIT-SCREEN-SAVER extension and build one QueryInfo request
- * against the server's root window. Missing extension support is an explicit
- * failure so the caller can fall back to another activity signal.
- */
 async function saver(server) {
   const extension = Buffer.from("MIT-SCREEN-SAVER"),
     find = Buffer.alloc(8);
@@ -25,11 +25,6 @@ async function saver(server) {
   query.writeUInt32LE(server.root, 4);
   return query;
 }
-/**
- * Create a lazy idle-time reader. The extension/query packet is cached for the
- * active X11 connection; each call returns the server-reported idle milliseconds.
- * If the local X11 transport cannot answer within its timeout, the result is null.
- */
 function x11Idle(options) {
   const ask = x11(options);
   return () =>
