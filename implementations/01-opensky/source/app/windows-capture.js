@@ -1,4 +1,9 @@
-// Windows has its own settings for apps that take pictures of the screen: one
+/**
+ * Reads Windows Graphics Capture privacy/policy switches for this application.
+ * It does not capture the screen; it checks whether OS consent or administrator
+ * policy explicitly denies programmatic desktop capture.
+ */
+ // Windows has its own settings for apps that take pictures of the screen: one
 // for the computer, one for the person, and one for desktop apps like this one.
 // Whoever manages the computer can also decide it.
 const currentUser = 0x80000001 | 0,
@@ -10,6 +15,11 @@ const policies = "Software\\Policies\\Microsoft\\Windows\\AppPrivacy";
 
 let get;
 // The text or number that's stored there, or undefined if there is none.
+/**
+ * Read one registry value through RegGetValueW using a bounded type/data buffer.
+ * Only REG_DWORD and REG_SZ values are returned; missing values are undefined,
+ * and access/format errors throw a sanitized OS-setting error.
+ */
 function stored(root, key, name) {
   get ??= require("koffi")
     .load("advapi32.dll")
@@ -30,6 +40,11 @@ function stored(root, key, name) {
 }
 
 // Did somebody turn it off? Also true if Windows doesn't say.
+/**
+ * Report whether programmatic graphics capture is explicitly denied.
+ * Checks machine policy and packaged/non-packaged consent records for HKLM and
+ * HKCU. Any registry read error is treated as off/unknown (fail closed).
+ */
 function capturesOff(read = stored) {
   try {
     const rule = "LetAppsAccessGraphicsCaptureProgrammatic";
