@@ -1,8 +1,18 @@
+/**
+ * Native macOS Accessibility (AXUIElement) adapter. This module is loaded
+ * inside controls/worker.js, not in the Electron renderer/main UI thread.
+ *
+ * It converts selected AX controls into private local target records and
+ * returns only sanitized role/name/geometry/state plus opaque IDs. It never
+ * requests window titles or text-field values. Native CF objects are explicitly
+ * retained/released because the AX snapshot must survive between requests.
+ */
 // Worker only. AX identities are retained locally. No window titles, field
 // contents, AXValue attributes or native pointers leave this adapter.
 const { randomUUID } = require("node:crypto");
 const { cleanName } = require("./map");
 
+// AX roles that can represent a user-operable, shareable control.
 const roles = new Map([
   ["AXButton", "button"],
   ["AXLink", "link"],
@@ -13,6 +23,7 @@ const roles = new Map([
   ["AXMenuItem", "menuitem"],
   ["AXSwitch", "switch"],
 ]);
+// Non-interactive AX containers which may be traversed to find controls.
 const containers = new Set([
   "AXGroup",
   "AXToolbar",
@@ -43,6 +54,11 @@ const windowButtons = new Map([
 const fields = ["id", "role", "name", "x", "y", "width", "height"];
 const same = (a, b) => fields.every((key) => a[key] === b?.[key]);
 
+/**
+ * Bind the required ApplicationServices/CoreFoundation APIs and create one
+ * stateful adapter. lib is the koffi-loaded ApplicationServices library;
+ * binding is injected so tests can provide a fake native API surface.
+ */
 function createAdapter(lib) {
   const bind = (prototype) => lib.func(prototype);
   const trusted = bind("bool AXIsProcessTrusted(void)");
@@ -87,6 +103,11 @@ function createAdapter(lib) {
   const valueType = bind("unsigned long AXValueGetTypeID(void)")();
   const utf8 = 0x08000100;
 
+  /**
+   * Convert a CFString to UTF-8 only when its CF type and length are expected.
+   * Names longer than 96 UTF-16 characters or malformed CF strings become
+   * empty; no arbitrary AXValue or field contents are converted here.
+   */
   function string(ref) {
     if (!ref || type(ref) !== stringType || length(ref) > 96) return "";
     const buf = Buffer.alloc(384);
@@ -94,12 +115,19 @@ function createAdapter(lib) {
     const text = buf.toString("utf8", 0, buf.indexOf(0));
     return text.length === length(ref) ? text : "";
   }
+  // Read only CFBoolean values. Other AX values remain unknown.
   function flag(ref) {
     return ref != null && type(ref) === booleanType ? bool(ref) : null;
   }
   // Some apps use a number for AXValue. Ordinary buttons, boolean controls
   // and keyboard focus checks don't need the Core Foundation number API.
   let numeric;
+  /**
+   * Extract a tri-state control value without coercing arbitrary data.
+   * Booleans are read directly; numeric AX values are accepted only when they
+   * are exactly 0 or 1. Strings, arbitrary AXValue payloads and mixed states
+   * remain null rather than being guessed as false.
+   */
   function choice(ref) {
     if (ref == null) return null;
     const kind = type(ref);
@@ -116,10 +144,16 @@ function createAdapter(lib) {
       return null;
     return out[0] === 1;
   }
+  // Resolve the owner PID only from a genuine AXUIElement.
   function pid(el) {
     const out = [0];
     return el && type(el) === elementType && !getPid(el, out) ? out[0] : 0;
   }
+  /**
+   * Decode AXPosition/AXSize CoreGraphics values into a finite positive rect.
+   * The AXValue type IDs must match CGPoint/CGSize; invalid/native NaN/infinite
+   * or zero/negative extents are rejected.
+   */
   function bounds(position, size) {
     // kAXValueTypeCGPoint and kAXValueTypeCGSize both store two CGFloats.
     const point = new Float64Array(2),
@@ -146,11 +180,18 @@ function createAdapter(lib) {
   // same one. Its name and text are never read.
   // A few are kept, because a busy app can fail to answer once, and people go
   // back and forth.
+  // Retained AX window/focused-element references used only for opaque identity.
   const kept = { win: [], el: [] };
+  // Release all retained focus/window references and clear their local IDs.
   function forget() {
     for (const list of Object.values(kept))
       for (const { ref } of list.splice(0)) release(ref);
   }
+  /**
+   * Assign a stable random ID to a native AX object across nearby focus reads.
+   * CFEqual recognizes the same object; a most-recent-first cache of four
+   * objects is retained so brief app focus changes do not instantly rotate IDs.
+   */
   function remember(list, ref) {
     const i = list.findIndex((known) => equal(known.ref, ref));
     const [found] = i < 0 ? [] : list.splice(i, 1);
@@ -161,10 +202,15 @@ function createAdapter(lib) {
   }
 
   let saved;
+  /**
+   * Release all retained focus/window objects and the last observation's AX
+   * window/control references. Called when the worker closes or process exits.
+   */
   function dispose() {
     forget();
     drop();
   }
+  // Release the previous snapshot before replacing it with a new observation.
   function drop() {
     if (!saved) return;
     for (const { el } of saved.items) release(el);
@@ -172,6 +218,15 @@ function createAdapter(lib) {
     saved = undefined;
   }
 
+  /**
+   * Execute one focus, snapshot, matches or press operation against macOS AX.
+   *
+   * Each call has a short monotonic deadline (160 ms for focus, 240 ms for
+   * snapshots/matches/press), owns all temporary CF objects in a local list,
+   * and checks AbortSignal/deadline before every native attribute call. A
+   * snapshot retains only the current target set; a press can be used only
+   * once against that exact snapshot and is revalidated before AXPress.
+   */
   function run(
     target,
     press,
@@ -184,10 +239,12 @@ function createAdapter(lib) {
     const deadline = performance.now() + (reading ? 160 : 240);
     const owned = [],
       keys = new Map();
+    // Cancellation/deadline gate shared by all native reads in this request.
     function check() {
       if (signal?.aborted || performance.now() >= deadline)
         throw Error("AX cancelled");
     }
+    // Track a newly returned Create/Copy CF reference for finally release.
     function own(ref) {
       if (!ref) throw Error("Missing AX result");
       owned.push(ref);
@@ -197,6 +254,11 @@ function createAdapter(lib) {
       if (!keys.has(name)) keys.set(name, own(makeString(null, name, utf8)));
       return keys.get(name);
     }
+    /**
+     * Call one AX Copy/Get API and own its returned CF object.
+     * Named traversal is stricter: errors other than the documented
+     * unsupported/missing-attribute codes make the full lookup incomplete.
+     */
     function copy(fn, el, ...args) {
       check();
       const out = [null];
@@ -210,6 +272,11 @@ function createAdapter(lib) {
       }
       return own(out[0]);
     }
+    /**
+     * Read several named AX attributes in one native request.
+     * Attribute-name CFStrings and the copied values are owned by this request;
+     * returned array members are borrowed from the owned CFArray.
+     */
     function read(el, ...names) {
       const id = names.join();
       if (!keys.has(id))
@@ -230,6 +297,11 @@ function createAdapter(lib) {
       const desktop = own(system());
       // A system-wide AX hit on one of our own windows can call AppKit
       // synchronously on this worker. Checking the returned pid is too late.
+      /**
+       * Perform a system-wide AX hit test only when the point is outside every
+       * visible Opensky-owned window. This avoids synchronously calling AppKit
+       * on one of the app's own overlay windows from its AX worker.
+       */
       function hitAt(x, y) {
         for (const box of ownWindows)
           if (
@@ -241,6 +313,13 @@ function createAdapter(lib) {
             return null;
         return copy(hit, desktop, x, y);
       }
+      /**
+       * Resolve either the current frontmost application/window or a background
+       * app under a supplied anchor point. The owner must be a different PID,
+       * frontmost/hidden state must match the chosen mode, and its AXWindow
+       * bounds/role must be valid. The system-wide AX object gets no global
+       * messaging-timeout change; short timeouts are set on app/window elements.
+       */
       function focus() {
         // The user is in a different app. Resolve the visible window at the
         // chosen point without raising it or sending a mouse event.
@@ -288,6 +367,7 @@ function createAdapter(lib) {
       if (!active) return fail;
       const { app, win, owner, rect } = active;
       const current = saved && saved.owner === owner && equal(saved.win, win);
+      // Re-read app/window and exact frame before returning focus or using a target.
       function stillFocused() {
         const latest = focus();
         return (
@@ -296,6 +376,7 @@ function createAdapter(lib) {
           Object.keys(rect).every((key) => rect[key] === latest.rect[key])
         );
       }
+      // Keyboard focus returns only an opaque field ID and its rectangle.
       if (asking) {
         let el = copy(attribute, app, key("AXFocusedUIElement")),
           box = null;
@@ -319,6 +400,12 @@ function createAdapter(lib) {
           field: box && { id: remember(kept.el, el), ...box },
         };
       }
+      /**
+       * Verify the visible point still resolves to this control. AX may return
+       * a static-text/image caption inside its button; only that direct child
+       * case is accepted. Other apps, overlays or different interactive children
+       * invalidate the target.
+       */
       function hitControl(el, x, y) {
         // Some AX providers hit the caption/icon inside a control. Do not
         // follow an interactive child, a different process or an overlay.
@@ -334,6 +421,13 @@ function createAdapter(lib) {
         );
       }
 
+      /**
+       * Convert one AX element into a shareable control candidate.
+       * Reject another process, missing/slow identity, hidden/disabled/secure
+       * fields and unknown roles. Containers are queued, not returned. Only
+       * known controls get label attributes read; their box must sit entirely
+       * inside the current window and pass system-wide z-order hit testing.
+       */
       function inspect(el, enqueue) {
         const processId = pid(el);
         if (processId && processId !== owner) return null;
@@ -410,6 +504,7 @@ function createAdapter(lib) {
         };
       }
 
+      // A match/press must target the current unconsumed snapshot for this AX window.
       if (!reading) {
         if (!current || saved.used || target?.window !== saved.id) return false;
         const item = saved.items.find(({ control }) =>
@@ -445,6 +540,11 @@ function createAdapter(lib) {
       let truncated = false;
       const queue = [],
         items = [];
+      /**
+       * Queue visible children for the bounded accessibility traversal.
+       * The extra requested child distinguishes a complete list from one cut by
+       * the 256-node ceiling; AXVisibleChildren is preferred to AXChildren.
+       */
       function enqueue(el) {
         const room = 256 - queue.length;
         if (!room && !named) return;
