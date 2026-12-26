@@ -1,3 +1,12 @@
+/**
+ * Local command grammar and model desktop-action schema/validator.
+ *
+ * This module converts short spoken/text commands into deterministic actions,
+ * normalizes app/key names, tracks safe scroll follow-ups, defines the model's
+ * desktop tool contract and validates every proposed action before execution.
+ * It also contains the controlled-reference path for providers that support
+ * one-use control references rather than raw screen coordinates.
+ */
 const { quickCommand, withoutTrailingPunctuation } = require("./languages");
 const { shortcut } = require("./shortcuts");
 const { windowsApps } = require("./windows-apps");
@@ -43,6 +52,11 @@ const aliases = {
   "apple music": "music",
 };
 // "Chrome", "Google Chrome.app" and "Safari" mean listed programs.
+/**
+ * Normalize an application/folder phrase to the internal registry key.
+ * Whitespace/case and a trailing .app suffix are normalized before alias lookup.
+ * This does not authorize an app; callers must still check appNames/programs.
+ */
 function appName(text) {
   const name = text
     .trim()
@@ -120,6 +134,12 @@ const aliasKeys = {
 // Empty components stay in the result so chordOnly and the drivers reject
 // "+delete", "ctrl++a" and "ctrl+enter+" instead of dropping them. A literal
 // plus stays unsupported: unshifted "=" types "=" on a US layout.
+/**
+ * Canonicalize human/spoken key names and chord separators.
+ * Known aliases map to driver vocabulary (e.g. command→primary and esc→escape).
+ * Empty plus-separated components are retained so the final chord regex rejects
+ * malformed expressions instead of repairing them into a different shortcut.
+ */
 function normalizeShortcut(value) {
   return value
     .toLowerCase()
@@ -133,18 +153,32 @@ function normalizeShortcut(value) {
 
 // Workflows also accept these prefixes but their values are case-sensitive.
 // Whisper can write the greeting as a sentence, such as “Hey Opensky. Scroll down.”
+/**
+ * Remove recognized wake/greeting/polite prefixes from a spoken instruction.
+ * The remaining command text is preserved; this helper does not interpret it.
+ */
 function withoutCommandPrefix(input) {
   return input
     .replace(/^(?:hey,?\s+)?open\s*sky[,.!]?\s+/i, "")
     .replace(/^(?:please,?\s+)?(?:can|could)\s+you\s+/i, "")
     .replace(/^please,?\s+/i, "");
 }
+/**
+ * Normalize user speech for local command matching: lowercase, trim outer
+ * whitespace/punctuation, collapse internal whitespace and remove trailing
+ * "please" after stripping the supported wake phrase.
+ */
 function spoken(input) {
   const text = withoutTrailingPunctuation(input.trim().toLowerCase())
     .trim()
     .replace(/\s+/g, " ");
   return withoutCommandPrefix(text).replace(/,? please$/, "");
 }
+/**
+ * Remove trailing sentence punctuation from ASR text without destroying
+ * literal punctuation-key shortcuts (notably primary+.) or the final "with"
+ * marker in a run-workflow command whose following argument may arrive later.
+ */
 function cleanTranscript(input, language) {
   const line = input.trim();
   // A literal period can be the key in an otherwise complete shortcut.
@@ -162,10 +196,20 @@ function cleanTranscript(input, language) {
     return line;
   return cleaned;
 }
+// Chinese command forms are enabled in auto/Chinese language modes.
 const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
 const arrows = { 左: "left", 右: "right", 上: "up", 下: "down" };
 
+/**
+ * Parse deterministic commands before involving a model.
+ *
+ * Supports literal "type" and "label", selected Chinese Chrome/arrow-key
+ * commands, allowlisted app/folder opening, the shared shortcut grammar,
+ * canonical "press" chords, bare click, short recording requests and finally
+ * the shared quickCommand language grammar. Unrecognized phrases return the
+ * quickCommand result (often null) rather than guessing a target coordinate.
+ */
 function local(input, language, platform = process.platform) {
   const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
@@ -231,6 +275,10 @@ function local(input, language, platform = process.platform) {
 }
 
 // Exact navigation commands can run locally after a short pause.
+/**
+ * Identify deterministic navigation-only actions eligible for the local fast
+ * path. This deliberately excludes typing, clicking and arbitrary coordinates.
+ */
 function navigation(step) {
   return (
     step?.action === "scroll" ||
@@ -244,6 +292,11 @@ function navigation(step) {
 
 // Resolve a short follow-up only after a successful local scroll. Never infer
 // clicks, target coordinates, or a direction from a model's previous actions.
+/**
+ * Track the last successful local scroll so a short "a little more" follow-up
+ * can repeat only its direction. It never infers click targets or remembers
+ * arbitrary model actions.
+ */
 class LocalCommands {
   constructor(now = () => performance.now()) {
     this.now = now;
@@ -257,6 +310,11 @@ class LocalCommands {
     return step;
   }
   // The same answer, without using up the follow-up.
+  /**
+   * Resolve the same command as match() without consuming the scroll context.
+   * The follow-up window is 15 seconds; repeated scroll magnitude is fixed at
+   * 200 units and direction is copied from the last successful scroll.
+   */
   peek(input, language = "auto") {
     const { previous } = this;
     if (
@@ -273,6 +331,10 @@ class LocalCommands {
       return { action: "scroll", dy: previous.direction * 200 };
     return local(input, language);
   }
+  /**
+   * Record context only for a non-zero scroll that actually completed.
+   * A zero scroll or any other action leaves no new follow-up context.
+   */
   completed(step) {
     if (step.action === "scroll" && step.dy)
       this.previous = { at: this.now(), direction: Math.sign(step.dy) };
@@ -355,12 +417,18 @@ const tool = {
 // Only these validation errors may request a new plan before dispatch. The hint
 // tells the model what to change. A reference to a control, a view boundary or a
 // driver failure must never request another click.
+/**
+ * Structured validation error that can carry a corrective hint for the model.
+ * Only locally classified invalid plans should be eligible for regeneration;
+ * runtime target/driver failures are different and must not trigger retries.
+ */
 class InvalidPlan extends Error {
   constructor(message, hint) {
     super(message);
     this.hint = hint;
   }
 }
+// Position failures tell the model to use the latest 0..1000 screen coordinates.
 class InvalidPosition extends InvalidPlan {
   constructor(message) {
     super(
@@ -369,7 +437,9 @@ class InvalidPosition extends InvalidPlan {
     );
   }
 }
+// Raised when a desktop call has zero steps or more than maxSteps.
 class InvalidStepCount extends InvalidPlan {}
+// Raised when a model step omits or misclassifies its declared consequence.
 class InvalidEffect extends InvalidPlan {
   constructor(message) {
     super(
@@ -378,6 +448,7 @@ class InvalidEffect extends InvalidPlan {
     );
   }
 }
+// Raised for an app/shortcut that is outside the fixed supported vocabulary.
 class UnsupportedCommand extends InvalidPlan {}
 
 // Each call needs its own picture. If several come at once, the first one runs,
@@ -386,6 +457,11 @@ const oneAtATime =
   "Not sent. Send one call at a time and inspect the new screen before the next one.";
 
 // The same actions in nearly the same places.
+/**
+ * Detect a repeated action batch to prevent loops against an unchanged screen.
+ * Action/ref/text/scroll delta must match; coordinates may differ by at most
+ * 25 normalized units per axis. Both arrays must have equal length/order.
+ */
 const repeats = (before, now) =>
   before.length === now.length &&
   now.every((step, i) => {
@@ -402,12 +478,23 @@ const repeats = (before, now) =>
 
 // Only a client with the person's permission and a one-use observation can
 // resolve a reference. Raw references must never reach the input executor.
+/**
+ * Require the opt-in provider capability plus observe() and bind() before
+ * permitting control references. A raw model-supplied ref alone is not trusted.
+ */
 const supportsReferences = (client) =>
   client?.controlRefs === true &&
   typeof client.observe === "function" &&
   typeof client.bind === "function";
 const usesReference = (s) =>
   s?.action === "click_control" || (s != null && Object.hasOwn(s, "ref"));
+/**
+ * Validate the special single-step control-reference form.
+ * References must be one click_control step, carry a provider-issued-looking
+ * c<12 hex>-<1..99> token and a valid effect, and contain no extra fields.
+ * Misplaced/unsupported references throw a plain Unsupported action error so
+ * providers cannot "repair" them into ordinary coordinate-based clicks.
+ */
 function referenceStep(steps) {
   // A misplaced reference isn't an ordinary batch-size mistake. It must
   // never trigger the provider's automatic correction of malformed lists.
@@ -425,12 +512,21 @@ function referenceStep(steps) {
     throw Error("Unsupported action");
   return step;
 }
+/**
+ * Validate normal model steps or allow a controlled-reference step only when
+ * the client exposes the reference protocol and the caller supplies binding().
+ */
 function modelSteps(steps, client, binding) {
   if (!referenceStep(steps)) return validateModel(steps);
   if (!supportsReferences(client) || typeof binding !== "function")
     throw Error("Unsupported action");
   return steps;
 }
+/**
+ * Produce the desktop tool schema suited to one provider.
+ * The base schema is reused when no optional capabilities are needed; otherwise
+ * it is cloned before appending zoom and/or click_control/ref properties.
+ */
 function modelTool(client, zoomInstructions = "") {
   const refs = supportsReferences(client);
   if (!refs && !zoomInstructions) return tool;
@@ -460,6 +556,14 @@ function modelTool(client, zoomInstructions = "") {
     },
   };
 }
+/**
+ * Validate and normalize one ordered desktop-action batch before execution.
+ *
+ * Enforces batch count, supported action names, required text, app allowlists,
+ * canonical shortcuts, scroll/record ranges and normalized positions/regions.
+ * It mutates the accepted step objects only to normalize open app names and
+ * shortcut text. Reference steps are rejected here and handled separately.
+ */
 function validate(steps) {
   if (!Array.isArray(steps) || !steps.length || steps.length > maxSteps)
     throw new InvalidStepCount(`Expected 1–${maxSteps} actions`);
@@ -529,6 +633,11 @@ function validate(steps) {
 }
 // Only model tool calls must declare an effect. Opensky's own commands
 // are checked locally without a model supplying their consequences.
+/**
+ * Validate an ordinary model tool response and require a recognized effect
+ * label on every step. Local deterministic commands use validate() directly
+ * because the application—not the model—knows their effect classification.
+ */
 function validateModel(steps) {
   validate(steps);
   if (steps.some((step) => !effects.includes(step.effect)))
