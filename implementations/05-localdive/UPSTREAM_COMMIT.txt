@@ -1,0 +1,6 @@
+Repository: EschatiaLabs/localdive
+Branch: main
+Commit: 91c420d7b1ff5af93ad87700dccb1b3b48ca9c01
+Snapshot date: 2026-12-26
+Stars: 670
+Forks: 154

@@ -1,0 +1,6 @@
+Repository: ThinkFlowLab/openSkydive
+Branch: main
+Commit: f634ef91e06fcb47b4f159ac98a3acbd815d3a44
+Snapshot date: 2026-12-26
+Stars: 373
+Forks: 71

@@ -1,0 +1,6 @@
+Repository: voyager67/freefall-windows
+Branch: main
+Commit: dd696ddb946320d49cd5db0d38ac40375ae1521e
+Snapshot date: 2026-12-26
+Stars: 28
+Forks: 2

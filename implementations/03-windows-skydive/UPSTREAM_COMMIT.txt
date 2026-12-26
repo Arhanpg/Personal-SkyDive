@@ -1,0 +1,6 @@
+Repository: DollarAkshay/Windows-Skydive
+Branch: master
+Commit: 854a179d646a4604df76f25c94458e86b9bc3d61
+Snapshot date: 2026-12-26
+Stars: 25
+Forks: 1

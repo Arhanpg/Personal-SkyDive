@@ -1,0 +1,6 @@
+Repository: GeekLuffy/ZeroDrag
+Branch: main
+Commit: 093387563446894d4eada32a67bb1870d409bea9
+Snapshot date: 2026-12-26
+Stars: 44
+Forks: 9

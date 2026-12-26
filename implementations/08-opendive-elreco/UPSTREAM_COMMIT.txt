@@ -1,0 +1,6 @@
+Repository: elreco/opendive
+Branch: main
+Commit: d7f420d75bf1b73687406d8bf7558ca70d29a88b
+Snapshot date: 2026-12-26
+Stars: 158
+Forks: 23

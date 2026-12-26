@@ -1,0 +1,6 @@
+Repository: saadkamal/opensky
+Branch: main
+Commit: 34931880a62bea657eedc57275ec522a5c1ab9f1
+Snapshot date: 2026-12-26
+Stars: 8509
+Forks: 1277
