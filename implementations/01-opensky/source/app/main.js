@@ -202,6 +202,11 @@ const provider = () =>
 const namesShared = () =>
   config.shareControls === true && sharesNames(provider());
 let auth;
+/**
+ * Main-process helper: account(login).
+ * Observed code areas: screen capture/source selection; provider/model request flow; resource cleanup/shutdown.
+ * Call-site names observed: close, Server, async, codexModels, request, list, URL, reject, resolve, openExternal.
+ */
 async function account(login) {
   auth?.close("Sign-in cancelled.");
   const client = (auth = new Server());
@@ -244,6 +249,11 @@ async function account(login) {
   }
 }
 const localOnlyMessage = "Try scroll, screenshot, open or label.";
+/**
+ * Main-process helper: setupHandler(name, fn).
+ * Observed code areas: renderer IPC and webContents; screen capture/source selection; provider/model request flow; voice/audio path.
+ * Call-site names observed: handle, LocalCommands, Boolean, takeProviderEnvironment, join.
+ */
 function setupHandler(name, fn) {
 // Renderer-to-main invoke handlers are privileged IPC boundaries; validate arguments here.
   if (!waylandOnly) ipcMain.handle(name, fn);
@@ -283,6 +293,11 @@ const packagedPrograms = (name) =>
         name,
         (mac ? "mac" : "win") + "-" + process.arch,
       );
+/**
+ * Main-process helper: packagedWhisper().
+ * Observed code areas: renderer IPC and webContents; voice/audio path.
+ * Call-site names observed: WhisperServer, packagedPrograms, available, usePackagedWhisper, send, isDestroyed, toBar, ui.
+ */
 function packagedWhisper() {
   if (linux || process.env.OPENSKY_WHISPER_PORT) return;
   const server = new WhisperServer(packagedPrograms("whisper"), {
@@ -308,6 +323,11 @@ const status = (text) => {
   ui("status", text);
 };
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
+/**
+ * Main-process helper: end(kind, data).
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: tr, ui, ended, clear, set.
+ */
 function end(kind, data) {
   // On a desktop that Opensky doesn't support, its own dialogs look like the
   // person taking over. Carrying on would only bring back the same dialog.
@@ -343,6 +363,11 @@ const trace = (text, values) => {
 // a retry must never turn it into a plain click or a request to the AI.
 let request,
   acted = false;
+/**
+ * Main-process helper: rememberRequest(text).
+ * Observed code areas: workflow/numbered-control path.
+ * Call-site names observed: numberCommand, tr, replace.
+ */
 function rememberRequest(text) {
   request = {
     text,
@@ -355,6 +380,11 @@ const paused = (message) => ({
   left: { label: tr("Stop"), act: "dismiss" },
   right: { label: tr("Carry on"), act: "carry" },
 });
+/**
+ * Main-process helper: problem(message).
+ * Observed code areas: provider/model request flow; approval and target verification.
+ * Call-site names observed: get, end, tr, unanswered, multiple, paused, screenName, startsWith, replace, trouble.
+ */
 function problem(message) {
   const original = originals.get(message) || message;
   if (original === lostWindow || original === unsupported) {
@@ -407,6 +437,11 @@ const primary = () => screen.getPrimaryDisplay();
 const workScreen = new WorkScreen(screen, { x11: driver.x11 });
 // The chosen screen by the number and size it has in Settings. The window that
 // has focus may be the wrong one, so never name that as a target.
+/**
+ * Main-process helper: screenName().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: options, filter, findIndex, tr.
+ */
 function screenName() {
   const screens = workScreen.options().filter((s) => s.id !== "auto");
   const index = screens.findIndex((s) => s.selected);
@@ -422,6 +457,11 @@ const windowSupported =
 let candidate;
 // The Windows helper leaves on Stop and after ten quiet minutes, and knows no
 // window until it has started again. An unknown window can't be chosen, so wait.
+/**
+ * Main-process helper: focusedWindow().
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: focus.
+ */
 async function focusedWindow() {
   const { signal } = guard;
   await guard.access.warm?.(signal);
@@ -429,6 +469,11 @@ async function focusedWindow() {
 }
 // A shortcut remembers the target before the bar takes focus. Releasing
 // the bar to an unexpected window must never grant access to that window.
+/**
+ * Main-process helper: identifyWindow().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: isFocused, frontWindow, endsWith, frontNow, toString, focusedWindow.
+ */
 async function identifyWindow() {
   if (!windowSupported || bar?.isFocused()) return null;
   if (mac) {
@@ -438,6 +483,11 @@ async function identifyWindow() {
   if (!linux) return frontNow()?.toString();
   return (await focusedWindow())?.window;
 }
+/**
+ * Main-process helper: foregroundWindow().
+ * Observed code areas: screen capture/source selection; provider/model request flow.
+ * Call-site names observed: isFocused, identifyWindow, focusedWindow, split, screenToDipRect, getDisplayMatching, WindowOnly, getSources, all, display.
+ */
 async function foregroundWindow() {
   try {
     if (!windowSupported || bar?.isFocused()) return null;
@@ -536,6 +586,11 @@ const coversAll = (frame) =>
   });
 // Undefined if no window in view has the keyboard. Some window managers park it
 // on a dot outside every display when the last window closes.
+/**
+ * Main-process helper: x11Frame().
+ * Observed code areas: request cancellation and stale-result handling; approval and target verification.
+ * Call-site names observed: frame, all, some, inView, areaOf.
+ */
 async function x11Frame() {
   if (!driver.frame) return null;
   const frame = await driver.frame(guard.signal).catch(() => null);
@@ -551,6 +606,11 @@ async function x11Frame() {
 // Where the window with the keyboard is. Windows and X11 can say it at once.
 // Null on a Mac, where another way of asking also names the box with the keys.
 // The desktop itself is on every screen, so it's on the shared one too.
+/**
+ * Main-process helper: windowFrame().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: x11Frame, coversAll, sharedArea, active.
+ */
 async function windowFrame() {
   if (linux) {
     const frame = await x11Frame();
@@ -565,6 +625,11 @@ async function windowFrame() {
 }
 // The window of the app in front that is on top, for a Mac app that doesn't say
 // which one has the keyboard. Undefined if the app shows no window at all.
+/**
+ * Main-process helper: topFrame().
+ * Observed code areas: request cancellation and stale-result handling; provider/model request flow; approval and target verification; clipboard/image handling.
+ * Call-site names observed: frontApp, windows, Guard, platformAccess, behind, scrollCheck, provider, sharedArea, async, unusedSince.
+ */
 function topFrame() {
   if (!mac) return null;
   const pid = frontApp()?.pid;
@@ -689,12 +754,22 @@ const guard = new Guard({
   leftText,
   movement,
 });
+/**
+ * Main-process helper: reviewMode().
+ * Observed code areas: voice/audio path; approval and target verification.
+ * Call-site names observed: reviewLevel.
+ */
 function reviewMode() {
   return reviewLevel(config);
 }
 // The answer to a question is always recognized on this computer. Without a
 // speech server here, people click or use the keys. It never goes to an AI.
 let answer, answered;
+/**
+ * Main-process helper: canHearAnswer(signal).
+ * Observed code areas: voice/audio path.
+ * Call-site names observed: whisperLanguage, race, ready, then, delay.
+ */
 async function canHearAnswer(signal) {
   if (!voice || !whisperLanguage(config.language)) return false;
   return Promise.race([
@@ -705,6 +780,11 @@ async function canHearAnswer(signal) {
     delay(600).then(() => false),
   ]);
 }
+/**
+ * Main-process helper: listenForAnswer({ words, answer: reply, level }).
+ * Observed code areas: voice/audio path; approval and target verification; workflow/numbered-control path; resource cleanup/shutdown.
+ * Call-site names observed: languageCode, Answer, transcribe, close, Numbers, shared, mark, act, unregister, end.
+ */
 function listenForAnswer({ words, answer: reply, level }) {
   const language = languageCode(config.language);
   const heard = new Answer({
@@ -735,6 +815,11 @@ const numbers = new Numbers({
   },
 });
 let numberedEpoch;
+/**
+ * Main-process helper: navigate(command).
+ * Observed code areas: voice/audio path.
+ * Call-site names observed: reset, tr, followScreen, isInteger, park, run, permissions, Login, Updates, stop.
+ */
 async function navigate(command) {
   shortcuts.reset();
   if (command === "show" && voice && !live?.speech?.recognize)
@@ -800,6 +885,11 @@ let updateProgress = "";
 // asks less since the update, that it keeps itself up to date, and then each
 // update that’s waiting.
 let quietOpen = false;
+/**
+ * Main-process helper: tellNews().
+ * Observed code areas: clipboard/image handling.
+ * Call-site names observed: void, ui, tr, shouldTell, installs.
+ */
 function tellNews() {
   if (waylandOnly || !config.onboarded || setup?.active) return;
   // They’ve read enough when setup closes. It waits for the next time.
@@ -852,9 +942,19 @@ function tellNews() {
     left: { label: tr("Later"), act: "update:later" },
   });
 }
+/**
+ * Main-process helper: checkForUpdates().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: check.
+ */
 async function checkForUpdates() {
   await updates.check();
 }
+/**
+ * Main-process helper: write(next).
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: stringify, randomUUID, openSync, writeFileSync, closeSync, renameSync, rmSync.
+ */
 function write(next) {
   // A full disk must not truncate the previous shortcut, approvals or keys.
   // Keep the new file private and on the same volume for replacement.
@@ -875,6 +975,11 @@ function write(next) {
   config = next;
 }
 // The text of a setting's window never decides more than that setting.
+/**
+ * Main-process helper: change(name, value).
+ * Observed code areas: provider/model request flow.
+ * Call-site names observed: choose, stop, refreshSettings, settings, setOption, write, schedule, applyPresence, includes.
+ */
 function change(name, value) {
   if (manyScreens && !windowOnly.active && name === "workScreen") {
     workScreen.choose(value);
@@ -907,6 +1012,11 @@ function change(name, value) {
   refreshSettings();
   return settings();
 }
+/**
+ * Main-process helper: settings().
+ * Observed code areas: provider/model request flow; voice/audio path; approval and target verification.
+ * Call-site names observed: languageCode, languageCatalog, status, provider, getVersion, installs, configured, modelSettings, credentials, hearsDirectly.
+ */
 function settings() {
   if (waylandOnly)
     return {
@@ -969,6 +1079,11 @@ function settings() {
     permissions: permissionState(),
   };
 }
+/**
+ * Main-process helper: hearsDirectly().
+ * Observed code areas: provider/model request flow; voice/audio path.
+ * Call-site names observed: provider, isLive.
+ */
 function hearsDirectly() {
   const id = provider();
   return (
@@ -977,6 +1092,11 @@ function hearsDirectly() {
     (id === "chatgpt" && !config.localVoice)
   );
 }
+/**
+ * Main-process helper: refreshSettings().
+ * Observed code areas: renderer IPC and webContents.
+ * Call-site names observed: settings, ui, send, isDestroyed, owns, fromBar.
+ */
 function refreshSettings() {
   if (waylandOnly) return;
   const data = settings();
@@ -991,6 +1111,11 @@ const fromBar = (event) =>
   event.sender === bar.webContents &&
   event.senderFrame === bar.webContents.mainFrame;
 const ours = (event) => setup?.owns(event) || fromBar(event);
+/**
+ * Main-process helper: handle(name, fn).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: setupHandler, ours, fn, fromBar, change, account, set, refreshSettings, settings, parse.
+ */
 function handle(name, fn) {
   setupHandler(name, (event, ...args) => {
     if (!ours(event)) throw Error("Unknown window.");
@@ -1027,6 +1152,11 @@ const onboard = (next) => ({
   onboarded: true,
   reviewMode: next.reviewMode || reviewMode(),
 });
+/**
+ * Main-process helper: remember(step).
+ * Observed code areas: window creation/loading/geometry; provider/model request flow; voice/audio path; approval and target verification; clipboard/image handling; resource cleanup/shutdown.
+ * Call-site names observed: setOption, write, includes, onboard, refresh, handle, async, begin, whisperReady, showHelper.
+ */
 function remember(step) {
   const next = setOption(config, "setupStep", step);
   write(["practice", "ready"].includes(step) ? onboard(next) : next);
@@ -1226,6 +1356,11 @@ handle("inspectServer", (address, key, name) =>
   }),
 );
 // A saved key belongs to one address and is never sent to another.
+/**
+ * Main-process helper: readSavedServerKey(address).
+ * Observed code areas: provider/model request flow; voice/audio path; approval and target verification.
+ * Call-site names observed: normalizeBaseUrl, readKey, handle, async, provider, catalog, deepseekModels, account, discover, map.
+ */
 function readSavedServerKey(address) {
   const next = { ...config, customBaseUrl: normalizeBaseUrl(address) };
   return readKey("custom", next, safeStorage, providerEnv) || "";
@@ -1315,6 +1450,11 @@ handle("permissions", async (action) => {
 // Both setup and Computer check discard the picture locally. Hyprland
 // needs no stream. Release Electron's stream even if decoding fails.
 let checkingComputer = false;
+/**
+ * Main-process helper: canCheck().
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: reviewing.
+ */
 function canCheck() {
   return (
     !busy &&
@@ -1325,6 +1465,11 @@ function canCheck() {
     !setup?.trial
   );
 }
+/**
+ * Main-process helper: testFrame(signal).
+ * Observed code areas: screen capture/source selection; voice/audio path; approval and target verification; clipboard/image handling.
+ * Call-site names observed: capture, media, throwIfAborted, createFromDataURL, isEmpty, releaseScreen, setupHandler, async, fromBar, canCheck.
+ */
 async function testFrame(signal) {
   if (driver.hypr) {
     await capture(signal);
@@ -1403,6 +1548,11 @@ const trimBar = () => {
   const { scaleFactor } = screen.getDisplayMatching(bar.getBounds());
   trim(bar, layout.last, scaleFactor, driver.resize);
 };
+/**
+ * Main-process helper: position(size).
+ * Observed code areas: window creation/loading/geometry.
+ * Call-site names observed: getBounds, fit, keys, some, setBounds, trimBar, invalidateShadow.
+ */
 function position(size) {
   const bounds = bar.getBounds();
   const next = layout.fit(screen, bounds, size);
@@ -1414,12 +1564,22 @@ function position(size) {
   if (mac) bar.invalidateShadow();
 }
 // The icon, the shortcut and a second launch all lead here.
+/**
+ * Main-process helper: open().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: show, returnToWindow.
+ */
 function open() {
   if (waylandOnly || config.onboarded) return show();
   if (setup.active) return setup.returnToWindow();
   return setup.open(config.setupStep || "welcome");
 }
 // What the menu says. Trouble comes first, with the way to fix it.
+/**
+ * Main-process helper: presenceState().
+ * Observed code areas: voice/audio path; approval and target verification.
+ * Call-site names observed: labels, reviewing, tr, assign, permissionState, off, includes.
+ */
 function presenceState() {
   const state = {
     tr,
@@ -1449,9 +1609,19 @@ function presenceState() {
     off("Some access is off", tr("Turn on access"), "access");
   return state;
 }
+/**
+ * Main-process helper: applyPresence().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: apply.
+ */
 function applyPresence() {
   presence.apply(config.show || "both");
 }
+/**
+ * Main-process helper: choose(id).
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: stop, quit, checkForUpdates, open, openMicrophone, show, ui.
+ */
 function choose(id) {
   if (id === "stop") return stop();
   if (id === "quit") return app.quit();
@@ -1469,6 +1639,11 @@ function choose(id) {
 }
 // Opening the bar starts listening. Coming back to one that was only out of
 // the way, or opening it for something else, doesn't.
+/**
+ * Main-process helper: show({ listen = true } = {}).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: isDestroyed, isVisible, isFocused, await, foregroundWindow, then, identifyWindow, stop, target, noteWindow.
+ */
 async function show({ listen = true } = {}) {
   if (!bar || bar.isDestroyed()) return;
   const opened =
@@ -1522,6 +1697,11 @@ const lastApp =
     delay,
   });
 // Without this, the keyboard stays with Opensky after somebody clicked the bar.
+/**
+ * Main-process helper: hideBar().
+ * Observed code areas: request cancellation and stale-result handling; approval and target verification.
+ * Call-site names observed: hide, restore.
+ */
 function hideBar() {
   bar.hide();
   if (mac) lastApp.restore(guard.signal, 1).catch(() => {});
@@ -1529,6 +1709,11 @@ function hideBar() {
 // The window that gets the keyboard back. A click on Opensky's icon puts the
 // taskbar in front, and text typed there would go to Windows Search. People mean
 // the window from before, unless that's gone.
+/**
+ * Main-process helper: noteWindow().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: standing.
+ */
 function noteWindow() {
   const window = driver.active?.();
   if (!driver.passing?.(window)) previous = window;
@@ -1536,12 +1721,22 @@ function noteWindow() {
 }
 // Start and Windows Search close when the bar opens. If they got the keyboard,
 // they'd open again and take the text. Left to choose, Windows takes the taskbar.
+/**
+ * Main-process helper: origin().
+ * General main-process helper; inspect the body for its specific side effects.
+ * No obvious local function call was identified in this source block.
+ */
 function origin() {
   if (!previous || driver.cloaked?.(previous))
     previous = driver.latest?.() ?? undefined;
   return previous;
 }
 // It opens on the screen in use, unless the person dragged it somewhere.
+/**
+ * Main-process helper: bringBar().
+ * Observed code areas: window creation/loading/geometry; request cancellation and stale-result handling; approval and target verification.
+ * Call-site names observed: show, windowDisplay, pointerDisplay, open, getBounds, setBounds, trimBar.
+ */
 async function bringBar() {
   try {
     // show() has just noted the window. A click on the icon in the taskbar
@@ -1559,6 +1754,11 @@ async function bringBar() {
   }
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
+/**
+ * Main-process helper: share().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: ready, isVisible, hide, open, restore.
+ */
 async function share() {
   if (!driver.gnome) return;
   const token = epoch;
@@ -1574,6 +1774,11 @@ async function share() {
   }
 }
 // Checking the permission isn't a reason to keep sharing.
+/**
+ * Main-process helper: testSharing(inspect).
+ * Observed code areas: screen capture/source selection; resource cleanup/shutdown.
+ * Call-site names observed: share, capture, inspect, close, show, delay, max, now.
+ */
 async function testSharing(inspect) {
   const token = epoch;
   try {
@@ -1602,6 +1807,11 @@ let barFocusVersion = 0;
 let voiceHandoff;
 // Windows can report the destination before Electron reports the blur. Wait
 // within the usual foreground deadline and only for this handoff.
+/**
+ * Main-process helper: voiceReleased(target, version, token).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: isDestroyed, active, isFocused, foreground, current.
+ */
 async function voiceReleased(target, version, token) {
   const current = () =>
     token === epoch && version === barFocusVersion && !bar.isDestroyed();
@@ -1630,6 +1840,11 @@ async function voiceReleased(target, version, token) {
     return false;
   }
 }
+/**
+ * Main-process helper: handBack().
+ * Observed code areas: request cancellation and stale-result handling; approval and target verification.
+ * Call-site names observed: isDestroyed, isFocused, now, hyprlandReleased, barReleased, letGo, origin, voiceReleased.
+ */
 function handBack() {
   if (!holding || holding === "interrupted") return;
   holding = false;
@@ -1644,6 +1859,11 @@ function handBack() {
     voiceHandoff = voiceReleased(previous, version, epoch);
 }
 // A Mac, X11 and GNOME give it back the way they do for a typed request.
+/**
+ * Main-process helper: barReleased(version, token).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: isDestroyed, release, current, isFocused, delay.
+ */
 async function barReleased(version, token) {
   const current = () =>
     token === epoch && version === barFocusVersion && !bar.isDestroyed();
@@ -1659,6 +1879,11 @@ async function barReleased(version, token) {
 // Hyprland can report success before XWayland delivers the blur. Never
 // release focus for a stale turn or dispatch a key on a successful exit
 // code alone. The batch still checks its own target before each key.
+/**
+ * Main-process helper: hyprlandReleased(version, signal).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: isDestroyed, activeWindow, current, isFocused, release, delay.
+ */
 async function hyprlandReleased(version, signal) {
   const current = () =>
     !signal.aborted && version === barFocusVersion && !bar.isDestroyed();
@@ -1683,6 +1908,11 @@ async function hyprlandReleased(version, signal) {
 // until they speak again, or until the request they're saying starts. If
 // they typed in it, such as in Settings, it stays there. Their next letters must
 // not end up in another app, so the request pauses instead.
+/**
+ * Main-process helper: barFocused().
+ * General main-process helper; inspect the body for its specific side effects.
+ * No obvious local function call was identified in this source block.
+ */
 function barFocused() {
   // Hyprland did this while the bar came back, and it's being undone.
   if (visibility?.handoff?.expected) return;
@@ -1691,6 +1921,11 @@ function barFocused() {
   // *next* spoken request only, if the person hasn't started typing.
   if (voice) holding = busy && !hearing ? "interrupted" : "clicked";
 }
+/**
+ * Main-process helper: barTyped({ type }).
+ * General main-process helper; inspect the body for its specific side effects.
+ * No obvious local function call was identified in this source block.
+ */
 function barTyped({ type }) {
   if (driver.hypr && voiceHandoff && type === "keyDown") barFocusVersion++;
   if (
@@ -1699,6 +1934,11 @@ function barTyped({ type }) {
   )
     holding = false;
 }
+/**
+ * Main-process helper: release().
+ * Observed code areas: window creation/loading/geometry; request cancellation and stale-result handling; approval and target verification.
+ * Call-site names observed: share, isDestroyed, isFocused, now, blur, restore, delay, hide, showInactive, letGo.
+ */
 async function release() {
   await share();
   if (!bar || bar.isDestroyed()) return;
@@ -1737,6 +1977,11 @@ async function release() {
   });
   return { forced, window };
 }
+/**
+ * Main-process helper: watchEscape().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: isRegistered, register, now, stop, hideBar, unregister, end, tr.
+ */
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
     globalShortcut.register("Escape", () => {
@@ -1757,6 +2002,11 @@ function watchEscape() {
       escapeTime = now;
     });
 }
+/**
+ * Main-process helper: clearOverlay().
+ * Observed code areas: renderer IPC and webContents; screen capture/source selection.
+ * Call-site names observed: isDestroyed, hide, setContentProtection, send, source, getPrimaryDisplay, primaryScreen, screenNumber, monitorPixels, createShare.
+ */
 function clearOverlay() {
   clearTimeout(clearMarks);
   clearTimeout(pointerTimer);
@@ -1800,6 +2050,11 @@ const pointerDisplay = () =>
   screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
 const barDisplay = () => screen.getDisplayMatching(bar.getBounds());
 // Undefined without a window, and null if it's unclear which screen it's on.
+/**
+ * Main-process helper: windowDisplay(signal = guard.signal, noted = false).
+ * Observed code areas: request cancellation and stale-result handling; approval and target verification.
+ * Call-site names observed: isFocused, inFront, throwIfAborted, topFrame, x11Frame, coversAll, all, filter, areaOf, max.
+ */
 async function windowDisplay(signal = guard.signal, noted = false) {
   let frame;
   if (windows) {
@@ -1849,12 +2104,22 @@ const atPointer = (steps) =>
   (steps[0].action === "scroll" || steps[0].action.includes("click"));
 const idleDisplay = () => !busy && executing === undefined && !reviewing();
 // Run this on the right screen, unless the request ends first.
+/**
+ * Main-process helper: inPlace(run).
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: followScreen, run.
+ */
 async function inPlace(run) {
   const token = epoch;
   await followScreen();
   if (token !== epoch) throw Error("Cancelled");
   return run();
 }
+/**
+ * Main-process helper: followScreen({ pointer = false, idle = false } = {}).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: multiple, windowDisplay, pointerDisplay, reviewing, idleDisplay, workOn.
+ */
 async function followScreen({ pointer = false, idle = false } = {}) {
   if (!multiple() || !workScreen.automatic || numbers.active) return;
   const token = epoch;
@@ -1882,6 +2147,11 @@ async function followScreen({ pointer = false, idle = false } = {}) {
 // live conversation can still answer one of those.
 let pictures = [];
 let left = { pictures };
+/**
+ * Main-process helper: workOn(display).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: shared, follow, moved, end, releaseScreen, clearOverlay.
+ */
 function workOn(display) {
   const from = shared();
   if (!workScreen.follow(display.id)) return false;
@@ -1898,6 +2168,11 @@ function workOn(display) {
 // An app can open on another screen, or a link can bring a window forward there.
 // Opensky did that itself, so it goes on there, unless the person did something.
 // It never opens or clicks anything again.
+/**
+ * Main-process helper: followedStep(action, { hand, atApp }).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: shared, hands, some, delay, throwIfAborted, touched, atApp, windowDisplay, isFocused, workOn.
+ */
 async function followedStep(action, { hand, atApp }) {
   const from = shared().id;
   const touched = () => {
@@ -1924,6 +2199,11 @@ async function followedStep(action, { hand, atApp }) {
   }
   return false;
 }
+/**
+ * Main-process helper: cancel({ keepWarm = true } = {}).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: clearThinkingBar, reset, disarm, ui, clearOverlay.
+ */
 function cancel({ keepWarm = true } = {}) {
   clearThinkingBar();
   browser.cancel();
@@ -1936,6 +2216,11 @@ function cancel({ keepWarm = true } = {}) {
   ui("cancel");
   if (!numbers.active) clearOverlay();
 }
+/**
+ * Main-process helper: stop(message = "").
+ * Observed code areas: approval and target verification; resource cleanup/shutdown.
+ * Call-site names observed: clear, forgetLesson, stopTrial, reset, cancel, end, close, closeLabelWorker, restore, setToolTip.
+ */
 function stop(message = "") {
   const blocked = message && guard.blocked && guard.reason;
   windowOnly.clear();
@@ -1967,6 +2252,11 @@ function stop(message = "") {
     end("notice", unsure(tr, blocked, false));
   } else if (message) problem(message);
 }
+/**
+ * Main-process helper: listeningTip().
+ * Observed code areas: provider/model request flow; voice/audio path.
+ * Call-site names observed: provider, tr, isWorkflow.
+ */
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
     ? tr("Opensky · Sharing screen and microphone")
@@ -1975,6 +2265,11 @@ function listeningTip() {
 // Ran without the AI.
 const ranHere = (request) =>
   !!request && (request.number !== undefined || isWorkflow(request.text));
+/**
+ * Main-process helper: finish(message, kind = "done").
+ * Observed code areas: provider/model request flow; approval and target verification; tray/menu integration; resource cleanup/shutdown.
+ * Call-site names observed: clearThinkingBar, ranHere, paused, tr, unsure, forgetLesson, showProgress, reset, restPointer, restore.
+ */
 function finish(message, kind = "done") {
   clearThinkingBar();
   if (guard.unverified || guard.unverifiedClick) {
@@ -2055,10 +2350,20 @@ const unusedSince = idleSince({
   delay,
 });
 // Its next move counts from here. Opensky's own moves aren't the person's.
+/**
+ * Main-process helper: watchPointer(place).
+ * Observed code areas: tray/menu integration.
+ * Call-site names observed: watchMovement, strayed.
+ */
 function watchPointer(place) {
   strayed = watchMovement(config.pointerMode);
   strayed(place);
 }
+/**
+ * Main-process helper: sawPointer(place).
+ * Observed code areas: tray/menu integration.
+ * Call-site names observed: strayed, now, watchPointer.
+ */
 function sawPointer(place) {
   // A first look can't tell a resting pointer from a moving one.
   if (strayed && !strayed(place)) return;
@@ -2067,6 +2372,11 @@ function sawPointer(place) {
 }
 // Somebody can be dragging a file, and Linux doesn't say if a button is down.
 // Opensky takes the pointer only once it rests, and gives up after 5 seconds.
+/**
+ * Main-process helper: pointerRests(check).
+ * Observed code areas: provider/model request flow.
+ * Call-site names observed: now, check, delay, strokes.
+ */
 async function pointerRests(check) {
   const deadline = performance.now() + 5000;
   for (;;) {
@@ -2082,12 +2392,22 @@ let monitor, voiceStrokes;
 // while the model is working, never across our own keys or an approval.
 const typedDuringVoice = () =>
   voiceStrokes != null && driver.strokes() !== voiceStrokes;
+/**
+ * Main-process helper: disarm().
+ * General main-process helper; inspect the body for its specific side effects.
+ * No obvious local function call was identified in this source block.
+ */
 function disarm() {
   clearInterval(monitor);
   monitor = null;
   voiceStrokes = null;
   hearing = false;
 }
+/**
+ * Main-process helper: arm().
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: handBack, disarm, countInput, async, cursor, sawPointer, cancelFocus, isDestroyed, typing, typedDuringVoice.
+ */
 function arm() {
   handBack();
   disarm();
@@ -2158,6 +2478,11 @@ function arm() {
   ));
 }
 // GNOME's latest picture can still show the bar after it's gone.
+/**
+ * Main-process helper: barLeaves(seen).
+ * Observed code areas: renderer IPC and webContents.
+ * Call-site names observed: coverage, getBounds, shared, leaving, on, fromBar, get.
+ */
 function barLeaves(seen) {
   let area = null;
   try {
@@ -2171,9 +2496,15 @@ function barLeaves(seen) {
 let requestId = 0;
 const requests = new Map();
 // Renderer-to-main event channels are privileged IPC boundaries; do not trust page-supplied payloads.
+// IPC channel result (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("result", (event, id, value, error) => {
   if (fromBar(event)) requests.get(id)?.(value, error);
 });
+/**
+ * Main-process helper: capture(signal).
+ * Observed code areas: screen capture/source selection; clipboard/image handling.
+ * Call-site names observed: monitor, throwIfAborted, screenshot, createFromBitmap, createFromBuffer, isEmpty, read, takeMedia.
+ */
 async function capture(signal) {
   const output = await driver.monitor(signal);
   signal?.throwIfAborted();
@@ -2193,6 +2524,11 @@ const media = (kind, arg) =>
   unseen && kind !== "record"
     ? unseen.read(() => takeMedia(kind, arg))
     : takeMedia(kind, arg);
+/**
+ * Main-process helper: takeMedia(kind, arg).
+ * Observed code areas: screen capture/source selection.
+ * Call-site names observed: captureMedia, read.
+ */
 async function takeMedia(kind, arg) {
   if (!windowOnly.active) return captureMedia(kind, arg);
   if (kind !== "frame" && kind !== "zoom") throw Error(unsupported);
@@ -2204,10 +2540,20 @@ async function takeMedia(kind, arg) {
 const refused =
   "Opensky couldn’t see the screen. Check screen capture in Windows Settings.";
 let stills = false;
+/**
+ * Main-process helper: releaseScreen().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: ui.
+ */
 function releaseScreen() {
   stills = false;
   ui("release");
 }
+/**
+ * Main-process helper: still().
+ * Observed code areas: screen capture/source selection.
+ * Call-site names observed: shared, monitorPixels, getSources, screenSource, isEmpty.
+ */
 async function still() {
   const display = shared();
   const { width, height } = monitorPixels(display);
@@ -2220,6 +2566,11 @@ async function still() {
   if (!img || img.isEmpty()) throw Error(refused);
   return img;
 }
+/**
+ * Main-process helper: captureMedia(kind, arg).
+ * Observed code areas: screen capture/source selection.
+ * Call-site names observed: shared, fromStream, part, capture, still, capturesOff.
+ */
 async function captureMedia(kind, arg) {
   if (driver.gnome && kind === "record") shared();
   if (kind === "record") return fromStream(kind, arg);
@@ -2236,6 +2587,11 @@ async function captureMedia(kind, arg) {
     return part(img, kind, arg);
   }
 }
+/**
+ * Main-process helper: part(img, kind, arg).
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: compositorDetail, jpeg, getSize, crop, floor, max, toDataURL.
+ */
 function part(img, kind, arg) {
   if (kind === "zoom") return compositorDetail(img, arg);
   if (kind !== "crop") return jpeg(img);
@@ -2249,6 +2605,11 @@ function part(img, kind, arg) {
     })
     .toDataURL();
 }
+/**
+ * Main-process helper: fromStream(kind, arg).
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: get, set, delete, reject, resolve, ui.
+ */
 function fromStream(kind, arg) {
   return new Promise((resolve, reject) => {
     const id = ++requestId;
@@ -2274,6 +2635,11 @@ function fromStream(kind, arg) {
 }
 // The overlay needs only the offset on its own screen. Keep the native
 // desktop origin and any accessibility data in the main process.
+/**
+ * Main-process helper: sendMark(step, point, bounds).
+ * Observed code areas: renderer IPC and webContents.
+ * Call-site names observed: send.
+ */
 function sendMark(step, point, bounds) {
   if (!point) return overlay.webContents.send("mark", step);
   const x = point.x - bounds.x,
@@ -2283,6 +2649,11 @@ function sendMark(step, point, bounds) {
   overlay.webContents.send("mark", step, { x, y });
 }
 // Marks from an earlier request can still be up on another screen.
+/**
+ * Main-process helper: coverScreen().
+ * Observed code areas: window creation/loading/geometry.
+ * Call-site names observed: shared, isVisible, every, setBounds, multiple.
+ */
 function coverScreen() {
   const { bounds } = shared();
   const now = overlay.isVisible() && overlay.getBounds?.();
@@ -2291,6 +2662,11 @@ function coverScreen() {
   // Between displays with another scale, Windows sizes a window for the old one.
   if (windows && multiple()) overlay.setBounds(bounds);
 }
+/**
+ * Main-process helper: mark(s, center).
+ * Observed code areas: screen capture/source selection.
+ * Call-site names observed: isDestroyed, coverScreen, show, monitorPixels, shared, sendMark, gridPoint.
+ */
 function mark(s, center) {
   if (!overlay || overlay.isDestroyed()) return;
   coverScreen();
@@ -2308,6 +2684,11 @@ function mark(s, center) {
 let pointing = false,
   pointerTimer,
   unseen;
+/**
+ * Main-process helper: showPointer({ x, y }, point, bounds).
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: isDestroyed, coverScreen, setContentProtection, show, sendMark, delay.
+ */
 async function showPointer({ x, y }, point, bounds) {
   if (!overlay || overlay.isDestroyed()) return;
   clearTimeout(pointerTimer);
@@ -2320,15 +2701,30 @@ async function showPointer({ x, y }, point, bounds) {
   sendMark({ action: "pointer", x, y, slow }, windows && point, bounds);
   await delay(slow ? 720 : 220);
 }
+/**
+ * Main-process helper: tapPointer().
+ * Observed code areas: renderer IPC and webContents.
+ * Call-site names observed: send.
+ */
 function tapPointer() {
   if (pointing) overlay.webContents.send("mark", { action: "tap" });
 }
 // It stays between steps and leaves soon after the work ends.
+/**
+ * Main-process helper: restPointer().
+ * General main-process helper; inspect the body for its specific side effects.
+ * No obvious local function call was identified in this source block.
+ */
 function restPointer() {
   if (!pointing) return;
   clearTimeout(pointerTimer);
   pointerTimer = setTimeout(clearOverlay, 900);
 }
+/**
+ * Main-process helper: openProgram(name).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: includes, openPath, getPath, launch, openWindowsApp, promisify, endsWith, spawn, once, unref.
+ */
 async function openProgram(name) {
   if (folders.includes(name)) {
     const error = await shell.openPath(app.getPath(name));
@@ -2362,6 +2758,11 @@ async function openProgram(name) {
     if (target !== "calc.exe") return target;
   } else await shell.openExternal(target);
 }
+/**
+ * Main-process helper: programInFront(expected).
+ * Observed code areas: screen capture/source selection.
+ * Call-site names observed: frontApp, toLowerCase.
+ */
 function programInFront(expected) {
   const app = frontApp();
   return mac
@@ -2370,6 +2771,11 @@ function programInFront(expected) {
 }
 // A browser link, folder or Store app can be handed off without identifying
 // the receiving app. Don't take a screenshot to confirm a local command.
+/**
+ * Main-process helper: openLocal(name, signal).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: openProgram, throwIfAborted, delay, programInFront.
+ */
 async function openLocal(name, signal) {
   const expected = await openProgram(name);
   signal.throwIfAborted();
@@ -2384,6 +2790,11 @@ async function openLocal(name, signal) {
 }
 // Whether opening this app brings back a window that's in front already. On
 // Windows, most apps open another one, and text has to wait for that.
+/**
+ * Main-process helper: alreadyThere(name).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: frontApp, toLowerCase, replace, test.
+ */
 function alreadyThere(name) {
   const target = programs[name]?.[mac ? 0 : 1];
   const app = target && frontApp();
@@ -2394,6 +2805,11 @@ function alreadyThere(name) {
   );
 }
 // What the bar says while something happens. Never the words being typed.
+/**
+ * Main-process helper: doing({ action, text }).
+ * Observed code areas: screen capture/source selection; clipboard/image handling.
+ * Call-site names observed: tr, replace, toUpperCase.
+ */
 function doing({ action, text }) {
   if (action === "open")
     return tr("Opening {name}", {
@@ -2423,6 +2839,11 @@ const steps = {
   "Checking…": "Checking the result",
   "Connecting to ChatGPT…": "Connecting to ChatGPT",
 };
+/**
+ * Main-process helper: progress(text).
+ * Observed code areas: screen capture/source selection; provider/model request flow.
+ * Call-site names observed: ui, hasOwn, status, tr.
+ */
 function progress(text) {
   if (text === "Listening…") return ui("listening");
   if (Object.hasOwn(steps, text)) return status(tr(steps[text]));
@@ -2432,10 +2853,20 @@ let executing;
 // A foreground capture can hide Stop for the entire model round trip. Give
 // quick replies a chance to finish, then restore only a bar we parked.
 let thinkingTimer, beforeNextStep;
+/**
+ * Main-process helper: clearThinkingBar().
+ * General main-process helper; inspect the body for its specific side effects.
+ * No obvious local function call was identified in this source block.
+ */
 function clearThinkingBar() {
   clearTimeout(thinkingTimer);
   beforeNextStep = undefined;
 }
+/**
+ * Main-process helper: hideThinkingBar().
+ * Observed code areas: voice/audio path.
+ * Call-site names observed: clearThinkingBar.
+ */
 function hideThinkingBar() {
   const hide = beforeNextStep;
   clearThinkingBar();
@@ -2445,6 +2876,11 @@ function hideThinkingBar() {
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
 // brought another window to the front.
 let counting;
+/**
+ * Main-process helper: countInput().
+ * General main-process helper; inspect the body for its specific side effects.
+ * No obvious local function call was identified in this source block.
+ */
 function countInput() {
   if (counting || process.platform !== "win32") return;
   counting = setInterval(() => {
@@ -2456,6 +2892,11 @@ function countInput() {
   }, 10);
   counting.unref?.();
 }
+/**
+ * Main-process helper: act(steps, localOnly = false, checkCapture).
+ * Observed code areas: approval and target verification; workflow/numbered-control path.
+ * Call-site names observed: validate, every, includes, runBatch, add.
+ */
 async function act(steps, localOnly = false, checkCapture) {
   validate(steps);
   if (!steps.every((s) => ["label", "line", "box", "wait"].includes(s.action)))
@@ -2479,6 +2920,11 @@ async function act(steps, localOnly = false, checkCapture) {
 }
 // A workflow resolves names as the desktop changes. Keep ownership of the
 // desktop and the expected pointer for the entire sequence, including waits.
+/**
+ * Main-process helper: runBatch(steps, localOnly, resolveStep, checkCapture).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: reviewing, countInput, hideThinkingBar, execute, slice, lookAgain, filter, join.
+ */
 async function runBatch(steps, localOnly, resolveStep, checkCapture) {
   if (request?.readOnly) throw Error("Look again only checks the result.");
   if (executing === epoch || reviewing())
@@ -2515,6 +2961,11 @@ async function runBatch(steps, localOnly, resolveStep, checkCapture) {
 const contains = ({ x, y, width, height }, point) =>
   point.x >= x && point.y >= y && point.x < x + width && point.y < y + height;
 // The middle of the window in use, as a step has it. Null if that isn't clear.
+/**
+ * Main-process helper: windowMiddle(bounds).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: focused, max, min, middle, contains, gridPoint, isTrustedAccessibilityClient.
+ */
 async function windowMiddle(bounds) {
   const at = await guard.focused();
   const frame = at?.frame;
@@ -2528,6 +2979,11 @@ async function windowMiddle(bounds) {
 const needsAccess = "Allow Accessibility in Settings to control apps.";
 const trusted = () => systemPreferences.isTrustedAccessibilityClient(false);
 // The same without waiting, or null. Only Windows can tell at once.
+/**
+ * Main-process helper: frontNow().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: active, foreground.
+ */
 function frontNow() {
   const window = process.platform === "win32" && driver.active();
   return window && !driver.passing?.(window) ? window : null;
@@ -2538,6 +2994,11 @@ const inFront = (check, expected) =>
     expected,
     passing: driver.passing,
   });
+/**
+ * Main-process helper: keyboardTarget(signal, check, expected).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: throwIfAborted, inFront, settledWindow.
+ */
 async function keyboardTarget(signal, check, expected) {
   signal.throwIfAborted();
   let target;
@@ -2552,6 +3013,11 @@ async function keyboardTarget(signal, check, expected) {
 // Choosing a screen or pausing ends the previous Windows reader. A picture
 // can't wait for a cold reader, but an input must get a fresh answer. Pausing
 // immediately would close the new reader on every attempt to carry on.
+/**
+ * Main-process helper: screenForInput(signal).
+ * Observed code areas: approval and target verification.
+ * Call-site names observed: windowFrame, otherScreen, hands, inFront, throwIfAborted, isFocused, active, pressing, typing.
+ */
 async function screenForInput(signal) {
   const starting = windows && guard.access.warm?.(signal);
   // The reader is needed only if Windows can't tell by itself.
@@ -2582,12 +3048,22 @@ async function screenForInput(signal) {
 }
 // Something was heard, and it could be “stop” or a door. Find out before the
 // next step. A clip ends by itself, and so does turning it into text.
+/**
+ * Main-process helper: soundsClear(signal).
+ * Observed code areas: voice/audio path.
+ * Call-site names observed: delay, throwIfAborted.
+ */
 async function soundsClear(signal) {
   while (live?.speech?.unclear) {
     await delay(25);
     signal.throwIfAborted();
   }
 }
+/**
+ * Main-process helper: execute(steps, localOnly, resolveStep, checkCapture, progress).
+ * Observed code areas: screen capture/source selection; provider/model request flow; approval and target verification; workflow/numbered-control path; clipboard/image handling.
+ * Call-site names observed: scopedBatch, typedDuringVoice, disarm, reset, throwIfAborted, some, includes, shared, monitorPixels, monitor.
+ */
 async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
   checkCapture?.();
   if (windowOnly.active) scopedBatch(steps);
@@ -3177,12 +3653,22 @@ async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
 }
 // The model ChatGPT picked when nobody chose one.
 let chosen = "";
+/**
+ * Main-process helper: configured().
+ * Observed code areas: provider/model request flow.
+ * Call-site names observed: Boolean, availableKey.
+ */
 function configured() {
   return Boolean(config.provider || availableKey(config, providerEnv));
 }
 // Whether the private AI needs long for a picture on this computer. It stays
 // true when the connection closes and opens again.
 const privatePace = { slow: false };
+/**
+ * Main-process helper: connect().
+ * Observed code areas: renderer IPC and webContents; screen capture/source selection; provider/model request flow; voice/audio path; approval and target verification; workflow/numbered-control path; clipboard/image handling.
+ * Call-site names observed: tr, configured, provider, apiKey, serviceName, prepare, reviewing, park, setToolTip, listeningTip.
+ */
 function connect() {
   if (waylandOnly) throw Error(tr(localOnlyMessage));
   if (!configured())
@@ -3464,6 +3950,7 @@ function connect() {
     arm,
   }));
 }
+// IPC channel settings (handle): main-process boundary; validate caller and current request before side effects.
 ipcMain.handle("settings", (event) => {
   if (ours(event)) return settings();
 });
@@ -3481,6 +3968,7 @@ const links = {
 handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
 });
+// IPC channel resize (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("resize", (event, width, height) => {
   if (
     !bar ||
@@ -3492,19 +3980,23 @@ ipcMain.on("resize", (event, width, height) => {
     return;
   position({ width, height });
 });
+// IPC channel stop (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("stop", (event, reason) => {
   if (setup?.trial) return setup.failedTrial();
   if (event.sender === bar?.webContents && reason === "microphone")
     return stop("Voice stopped. Check your microphone and try again.");
   stop();
 });
+// IPC channel quit (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("quit", (event) => {
   if (event.sender === bar?.webContents) app.quit();
 });
+// IPC channel hide (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("hide", () => {
   stop();
   if (!bar.isDestroyed()) hideBar();
 });
+// IPC channel audio (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("audio", (_, bytes) => {
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
@@ -3512,6 +4004,7 @@ ipcMain.on("audio", (_, bytes) => {
   if (reviewing()) answer?.audio(bytes);
   else live?.audio(bytes);
 });
+// IPC channel voice (handle): main-process boundary; validate caller and current request before side effects.
 ipcMain.handle("voice", async (event, automatic = false, trialId) => {
   if (event.sender !== bar?.webContents) return;
   // A delayed trial request must never open a regular voice session.
@@ -3537,6 +4030,11 @@ ipcMain.handle("voice", async (event, automatic = false, trialId) => {
     if (requested === epoch) stop(error.message);
   }
 });
+/**
+ * Main-process helper: startListening(requested, automatic).
+ * Observed code areas: renderer IPC and webContents; screen capture/source selection; provider/model request flow; voice/audio path; approval and target verification; resource cleanup/shutdown.
+ * Call-site names observed: end, tr, configured, open, hearsDirectly, whisperLanguage, requestMicrophone, reject, connect, clear.
+ */
 async function startListening(requested, automatic) {
   if (windowOnly.active) {
     if (!automatic)
@@ -3620,6 +4118,7 @@ async function startListening(requested, automatic) {
   return { capture: !compositor, rate: client.rate || 24000 };
 }
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
+// IPC channel warm (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("warm", () => {
   if (lesson || waylandOnly) return;
   // Stop ended the reader that tells where keys go. Starting it reads nothing.
@@ -3645,6 +4144,11 @@ ipcMain.on("warm", () => {
     // Reported when they send the request.
   }
 });
+/**
+ * Main-process helper: runWorkflow(input, voice, failed).
+ * Observed code areas: provider/model request flow; approval and target verification; workflow/numbered-control path.
+ * Call-site names observed: reset, clear, workflow, getPath, every, act, runBatch.
+ */
 function runWorkflow(input, voice, failed) {
   shortcuts.reset();
   numbers.clear();
@@ -3667,6 +4171,11 @@ function runWorkflow(input, voice, failed) {
 }
 // Only direct bar submissions can run these commands. Never fall through
 // to model requests, numbered controls or the normal desktop driver.
+/**
+ * Main-process helper: waylandCommand(event, input).
+ * Observed code areas: renderer IPC and webContents; request cancellation and stale-result handling; approval and target verification; clipboard/image handling.
+ * Call-site names observed: isFocused, match, includes, end, tr, cancel, ui, validate, hide, openLocal.
+ */
 async function waylandCommand(event, input) {
   if (!bar?.isFocused() || event.sender !== bar.webContents) return;
   const step = shortcuts.match(input, config.language);
@@ -3702,6 +4211,11 @@ async function waylandCommand(event, input) {
 // Windows can name none for a moment, or the taskbar, but another one, or
 // anything else the person presses, is a takeover. `window` is the one that was
 // given the keyboard. Without it, the first one that shows up has to stay.
+/**
+ * Main-process helper: waitKeys(lifted, { signal, window, releasing, ...options }).
+ * Observed code areas: provider/model request flow; approval and target verification; workflow/numbered-control path.
+ * Call-site names observed: getCursorScreenPoint, isDestroyed, isFocused, active, tookMouse, lifted, inFront, throwIfAborted, interrupted, typing.
+ */
 async function waitKeys(lifted, { signal, window, releasing, ...options }) {
   const origin = screen.getCursorScreenPoint();
   // A forced Windows handoff may be acknowledged by the OS before Electron
@@ -3738,6 +4252,11 @@ async function waitKeys(lifted, { signal, window, releasing, ...options }) {
 }
 // These commands are typed directly into the bar. They never enter the
 // model conversation, workflow files, or the bar's retry path.
+/**
+ * Main-process helper: runBrowser(command).
+ * Observed code areas: approval and target verification; resource cleanup/shutdown.
+ * Call-site names observed: reviewing, stop, ui, watchEscape, countInput, hands, throwIfAborted, finish, tr, browserMessage.
+ */
 async function runBrowser(command) {
   if (reviewing()) return;
   request = undefined;
@@ -3802,6 +4321,11 @@ async function runBrowser(command) {
 // inactivity all discard the current lesson, including its retry request.
 let lesson, lessonTimer;
 let editorSequence = 0;
+/**
+ * Main-process helper: forgetLesson().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: ui.
+ */
 function forgetLesson() {
   if (!lesson) return;
   clearTimeout(lessonTimer);
@@ -3809,6 +4333,11 @@ function forgetLesson() {
   request = null;
   ui("lesson", null);
 }
+/**
+ * Main-process helper: showProgress().
+ * General main-process helper; inspect the body for its specific side effects.
+ * Call-site names observed: ui, forgetLesson, end, tr.
+ */
 function showProgress() {
   ui("lesson", { count: lesson.lines.length });
   clearTimeout(lessonTimer);
@@ -3822,6 +4351,11 @@ function showProgress() {
   );
   lessonTimer.unref?.();
 }
+/**
+ * Main-process helper: saveLesson(input, current).
+ * Observed code areas: workflow/numbered-control path.
+ * Call-site names observed: workflow, getPath, forgetLesson, end, tr.
+ */
 async function saveLesson(input, current) {
   current.saving = true;
   try {
@@ -3852,6 +4386,11 @@ async function saveLesson(input, current) {
     );
   }
 }
+/**
+ * Main-process helper: manageLearning(input, editor).
+ * Observed code areas: provider/model request flow; approval and target verification; workflow/numbered-control path.
+ * Call-site names observed: learningCommand, stop, end, tr, reviewing, saveLesson, isWorkflow, WorkflowLesson, showProgress, configured.
+ */
 function manageLearning(input, editor) {
   // An edit in flight during Stop must never become a new task or a
   // submission for another draft, even if the entire prefix was deleted.
@@ -3915,6 +4454,11 @@ function manageLearning(input, editor) {
   }
   return true;
 }
+/**
+ * Main-process helper: computerCommand(task).
+ * Observed code areas: renderer IPC and webContents; voice/audio path; approval and target verification; workflow/numbered-control path.
+ * Call-site names observed: reviewing, stop, ui, end, tr, watchEscape, release, rested, select, finish.
+ */
 async function computerCommand(task) {
   if (reviewing()) return;
   const intended = candidate;
@@ -3943,6 +4487,7 @@ async function computerCommand(task) {
     }
   }
 }
+// IPC channel command (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("command", (event, input, editor) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim()) return;
@@ -3965,6 +4510,7 @@ ipcMain.on("command", (event, input, editor) => {
 // Buttons in the bar only name a step. They never carry a request or approve.
 let confirmUpdate;
 let updateSequence = 0;
+// IPC channel next (on): main-process boundary; validate caller and current request before side effects.
 ipcMain.on("next", (event, act, updateRequest) => {
   if (event.sender !== bar?.webContents || typeof act !== "string") return;
   if (act === "update" || act === "dismiss") {
@@ -4034,6 +4580,11 @@ ipcMain.on("next", (event, act, updateRequest) => {
     number,
   );
 });
+/**
+ * Main-process helper: run(input, command).
+ * Observed code areas: request cancellation and stale-result handling; provider/model request flow; approval and target verification; workflow/numbered-control path.
+ * Call-site names observed: desktopCommand, end, tr, browserCommand, clear, match, pointTarget, isWorkflow, managesWorkflows, configured.
+ */
 async function run(input, command) {
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));
@@ -4153,6 +4704,11 @@ async function run(input, command) {
     if (token === epoch) stop(e.message);
   }
 }
+/**
+ * Main-process helper: windowFor(file, options).
+ * Observed code areas: window creation/loading/geometry; renderer IPC and webContents.
+ * Call-site names observed: BrowserWindow, join, onTop, everywhere, setWindowOpenHandler, on, preventDefault, loadFile.
+ */
 function windowFor(file, options) {
   const type = mac ? "panel" : driver.windowTypes?.[file];
   const win = new BrowserWindow({
@@ -4179,6 +4735,11 @@ function windowFor(file, options) {
   win.loadFile(path.join(__dirname, file + ".html"));
   return win;
 }
+/**
+ * Main-process helper: cleanup().
+ * Observed code areas: window creation/loading/geometry; renderer IPC and webContents; provider/model request flow; voice/audio path; approval and target verification; tray/menu integration; resource cleanup/shutdown.
+ * Call-site names observed: clearThinkingBar, close, clear, reset, disarm, closeLabelWorker, requestSingleInstanceLock, includes, quit, whenReady.
+ */
 function cleanup() {
   clearThinkingBar();
   visibility?.cancelFocus?.();
