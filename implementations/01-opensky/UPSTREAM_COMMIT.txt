@@ -1,6 +1,7 @@
-Repository: saadkamal/opensky
-Branch: main
-Commit: 34931880a62bea657eedc57275ec522a5c1ab9f1
-Snapshot date: 2026-12-26
-Stars: 8509
-Forks: 1277
+Upstream: saadkamal/opensky
+Source version: 0.9.16
+Uploaded ZIP: opensky-main.zip
+Uploaded ZIP SHA-256: 90b8b6cc6125ff62bdf2dfc111fef21403fa4fe74394ecf83063dd1272f15d76
+Commit SHA: NOT RECOVERABLE FROM ZIP EXPORT (no .git metadata)
+Files catalogued: 671
+Audit comment headers: 347
