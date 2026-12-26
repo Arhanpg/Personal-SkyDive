@@ -1,3 +1,16 @@
+/**
+ * Electron main-process composition root for the Opensky desktop application.
+ *
+ * This process owns privileged OS integrations and long-lived application state:
+ * BrowserWindows/webContents, renderer IPC, provider credentials, microphone and
+ * screen capture, accessibility/input drivers, request cancellation, approval,
+ * workflows, app launching and shutdown. Renderer code must use the narrow API
+ * exposed by preload.js rather than receiving ipcRenderer/Node capabilities.
+ *
+ * The implementation is intentionally split across feature modules (controls,
+ * providers, speech, workflows, capture, browser and app helpers); this file
+ * wires those modules into a single desktop request lifecycle.
+ */
 const {
   app,
   BrowserWindow,
@@ -232,6 +245,7 @@ async function account(login) {
 }
 const localOnlyMessage = "Try scroll, screenshot, open or label.";
 function setupHandler(name, fn) {
+// Renderer-to-main invoke handlers are privileged IPC boundaries; validate arguments here.
   if (!waylandOnly) ipcMain.handle(name, fn);
 }
 const shortcuts = new LocalCommands();
@@ -2156,6 +2170,7 @@ function barLeaves(seen) {
 }
 let requestId = 0;
 const requests = new Map();
+// Renderer-to-main event channels are privileged IPC boundaries; do not trust page-supplied payloads.
 ipcMain.on("result", (event, id, value, error) => {
   if (fromBar(event)) requests.get(id)?.(value, error);
 });
@@ -4194,6 +4209,7 @@ if (
 )
   app.quit();
 else
+// Startup boundary: register app-level state and create the UI only after Electron is ready.
   app.whenReady().then(() => {
     startedAtLogin = login.launchedAtLogin();
     if (!waylandOnly) login.repair();
@@ -4342,6 +4358,7 @@ else
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.
+// macOS dock activation: restore or recreate the main UI without duplicating app state.
     app.on("activate", (_, visible) => {
       if (setup?.active) return visible ? undefined : setup.returnToWindow();
       if (!startedAtLogin || barReady) open();
