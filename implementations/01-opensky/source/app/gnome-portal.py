@@ -701,11 +701,13 @@ class Desktop:
         }
 
     def settle(self, message):
+        """Reset activity attribution after approval or the command-start event."""
         # After a review, only discard input up to the approval itself.
         self.activity.settle(time.monotonic(), 0 if message.get("reviewed") else 0.3)
         self.pending_move = None
 
     def fresh_cursor(self):
+        """Require cursor metadata newer than the request and within POINTER_TIMEOUT."""
         return (
             self.cursor is not None
             and self.observed > self.requested
@@ -713,12 +715,19 @@ class Desktop:
         )
 
     def inside(self, target):
+        """Check that a logical point remains inside the selected monitor rectangle."""
         return all(
             start <= value < start + size
             for value, start, size in zip(target, self.origin, self.size)
         )
 
     def move(self, target, exactly=True):
+        """
+        Request a pointer move through RemoteDesktop.
+        With a scaled display, exact mode uses relative coordinates to avoid a
+        GNOME absolute-coordinate scaling bug; otherwise use monitor-relative
+        absolute coordinates. Confirmation is asynchronous in after_move().
+        """
         x, y = target
         # GNOME can show the pointer there before it answers the request.
         self.requested = time.monotonic()
@@ -742,6 +751,7 @@ class Desktop:
         self.target = target
 
     def confirmed(self, target):
+        """Confirm a fresh portal pointer report at the exact rounded target point."""
         return (
             not self.stopping
             and self.inside(target)
@@ -750,6 +760,13 @@ class Desktop:
         )
 
     def after_move(self, message, done, fail):
+        """
+        Confirm a requested move before allowing a click.
+        Handles a no-op already at the target, stale frames, pointer entry from
+        another monitor, refresh requests for a still screen and bounded timeout.
+        The pending_move object prevents a timer from an old move authorizing a
+        later replacement action.
+        """
         if self.stopping:
             return
         target = (message["x"], message["y"])
@@ -814,6 +831,7 @@ class Desktop:
         GLib.timeout_add(8, check)
 
     def click(self, message):
+        """Require the exact confirmed pointer and emit complete button down/up pairs."""
         target = (message["x"], message["y"])
         if self.pending_move is not None or not self.confirmed(target):
             raise RuntimeError("Paused. The pointer moved off target.")
@@ -823,11 +841,13 @@ class Desktop:
                 self.notify("NotifyPointerButton", "(oa{sv}iu)", button, state)
 
     def scroll(self, message):
+        """Send discrete vertical wheel steps through the portal."""
         self.notify(
             "NotifyPointerAxisDiscrete", "(oa{sv}ui)", 0, int(message["steps"])
         )
 
     def key(self, code, state, position=False):
+        """Send one key down/up as either an XKB keysym or physical keycode."""
         self.notify(
             "NotifyKeyboardKeycode" if position else "NotifyKeyboardKeysym",
             "(oa{sv}iu)",
@@ -836,6 +856,7 @@ class Desktop:
         )
 
     def press(self, message):
+        """Resolve shortcut tokens against the active layout and release all held keys."""
         self.chord(
             [
                 self.keyboard.shortcut(key) if isinstance(key, str) else (key, False)
@@ -844,6 +865,7 @@ class Desktop:
         )
 
     def chord(self, keys):
+        """Press a chord in order and attempt every corresponding key release in finally."""
         held = []
         try:
             for code, position in keys:
@@ -854,9 +876,11 @@ class Desktop:
                 self.key(code, 0, position)
 
     def typable(self, message):
+        """Report whether the current GNOME layout can type every character in the text."""
         return {"typable": self.keyboard.text(message["text"]) is not None}
 
     def type(self, message):
+        """Type a string only when the entire string is supported by the active layout."""
         codes = self.keyboard.text(message["text"])
         if codes is None:
             raise ValueError("The active keyboard layout can't type this text.")
@@ -865,6 +889,7 @@ class Desktop:
             self.key(code, 0)
 
     def paste(self, _message):
+        """Recheck the active layout and use Shift+Insert for terminal-compatible paste."""
         # The source may have disappeared while Opensky saved the clipboard.
         self.keyboard.active()
         # Terminals don't paste with Ctrl + V. This works in both.
@@ -887,7 +912,7 @@ COMMANDS = (
 
 
 def unanswered(error):
-    """Whether nothing on this system can share a screen for GNOME."""
+    """Recognize D-Bus errors indicating the GNOME portal service/interface is unavailable."""
     codes = Gio.DBusError
     return any(
         error.matches(Gio.dbus_error_quark(), code)
@@ -901,6 +926,7 @@ def unanswered(error):
 
 
 def describe(error):
+    """Sanitize remote GLib error names before returning them over the local JSON protocol."""
     if isinstance(error, GLib.Error):
         # strip_remote_error() only gets a copy here, so take the name off by hand.
         return re.sub(r"^GDBus\.Error:[\w.]+: ", "", error.message)
@@ -908,10 +934,17 @@ def describe(error):
 
 
 def main():
+    """
+    Run the helper's JSON-lines stdin/stdout protocol on a GLib event loop.
+    Each request is one JSON line; frame replies write a JSON header followed
+    immediately by the declared count of raw BGRA bytes. Announce ready before
+    contacting GNOME so the parent can distinguish startup from portal consent.
+    """
     loop = GLib.MainLoop()
     out = sys.stdout.buffer
 
     def emit(message, payload=b""):
+        """Write one compact JSON response and its optional raw frame payload."""
         if payload:
             message["bytes"] = len(payload)
         out.write(json.dumps(message).encode() + b"\n")
@@ -921,6 +954,7 @@ def main():
     desktop = Desktop(loop, emit)
 
     def handle(message):
+        """Dispatch one allowlisted portal operation and turn exceptions into safe error replies."""
         number, name = message["id"], message["op"]
         if desktop.stopping:
             return
@@ -954,6 +988,7 @@ def main():
     pending = bytearray()
 
     def read(fd, _condition):
+        """Buffer stdin to complete JSON lines; EOF initiates portal shutdown."""
         data = os.read(fd, 65536)
         if not data:
             desktop.stop()
