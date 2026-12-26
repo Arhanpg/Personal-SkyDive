@@ -1,4 +1,9 @@
 // Each phrase maps to one action. Keep unrecognized clauses intact for the model.
+/**
+ * Canonical key names accepted by the local shortcut phrase parser.
+ * Each entry is a display/input token shared with the platform driver; the
+ * parser emits only these known tokens rather than arbitrary key strings.
+ */
 const keys = {
   "new tab": "primary+t",
   "open a new tab": "primary+t",
@@ -30,6 +35,7 @@ const keys = {
   "underline the selection": "primary+u",
   "underline selected text": "primary+u",
 };
+// Exact navigation phrases and their normalized shortcut equivalents.
 const navigation = {
   "go back": ["primary+[", "alt+left"],
   "go forward": ["primary+]", "alt+right"],
@@ -44,6 +50,12 @@ const navigation = {
   "select next word": ["alt+shift+right", "ctrl+shift+right"],
 };
 const press = (text) => ({ action: "press", text });
+/**
+ * Parse one deterministic navigation/shortcut phrase into a local action.
+ * Handles tab selection/switching, common arrow-key phrases and natural
+ * scroll-distance wording. Returns null for anything outside this small
+ * allowlisted vocabulary so the model can interpret broader instructions.
+ */
 function shortcut(text, platform) {
   if (Object.hasOwn(navigation, text))
     return press(navigation[text][platform === "darwin" ? 0 : 1]);
