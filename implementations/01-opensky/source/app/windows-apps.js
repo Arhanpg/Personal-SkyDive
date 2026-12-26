@@ -3,11 +3,20 @@ const { once } = require("node:events");
 const { statSync, realpathSync } = require("node:fs");
 const { win32: path } = require("node:path");
 
+/**
+ * Fixed Windows executable candidates for known Office-family app IDs.
+ * These are local allowlisted launch targets, not paths derived from model text.
+ */
 const office = (exe) => [
   "Microsoft Office/root/Office16/" + exe,
   "Microsoft Office/Office16/" + exe,
 ];
 const chrome = "Google/Chrome/Application/chrome.exe";
+/**
+ * Internal app ID -> candidate executable and packaged app-family mapping.
+ * windowsApps is derived from these keys so commands.js and the launcher share
+ * one fixed vocabulary.
+ */
 const apps = {
   chrome: { label: "Google Chrome", paths: [chrome], user: chrome },
   edge: {
@@ -29,6 +38,7 @@ const apps = {
 };
 const windowsApps = Object.freeze(Object.keys(apps));
 
+// A candidate is launchable only when it resolves to an existing file.
 function isFile(file) {
   try {
     // Do not follow an install directory or executable redirected elsewhere.
@@ -42,6 +52,11 @@ function isFile(file) {
 }
 
 let getPackages;
+/**
+ * Test whether a packaged Windows app family is registered for this user.
+ * Uses the Windows package API and returns false on an unavailable API or
+ * missing family rather than attempting an arbitrary URI activation.
+ */
 function registered(family) {
   // A size query checks registration for this user without listing their apps.
   getPackages ??= require("koffi")
@@ -55,6 +70,11 @@ function registered(family) {
 }
 
 // No PATH search. Only fixed locations or an exact packaged app ID can launch.
+/**
+ * Open one registered Windows app ID through its known executable or package
+ * activation path. Resolve fixed candidate locations, prefer existing files,
+ * validate package registration where required and spawn without a shell.
+ */
 async function openWindowsApp(
   name,
   {
