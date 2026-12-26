@@ -32,6 +32,19 @@ Detailed review notes are available for the first two snapshots: [Opensky](imple
 
 All counts and platform notes were checked against the uploaded archives and their own README/manifests. The ranking is a research priority, not a runtime quality score.
 
+## Source-first audit progress
+
+The file-by-file source-first workflow has started in rank order. For each listed file, the unmodified source content was committed first; the same file was then updated with implementation-specific comments, and a separate file-level audit report was added.
+
+| Implementation | Source files imported, then annotated | Detailed audit reports |
+|---|---:|---|
+| 01 Opensky | 6 / 671 | Batches 01 and 02 |
+| 02–10 | Not started | Not started |
+
+The six files currently present are under `implementations/01-opensky/source/app/` and `implementations/01-opensky/source/app/headless/`. The other 665 Opensky archive entries and all files from the remaining nine archives are still outstanding. A source-file entry here is not a claim that the whole ZIP has been imported.
+
+See [Opensky batch 01](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_01.md) and [Opensky batch 02](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_02.md) for per-file implementation details, test-source references, review observations and limitations.
+
 ## Import the ten audited source trees
 
 Download the ten audited project ZIP bundles from the ChatGPT response and extract each into the root of a local clone of this repository. Also extract the separate index/import-script ZIP. Then run:
