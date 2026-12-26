@@ -1,3 +1,16 @@
+/**
+ * Main desktop-action safety guard.
+ *
+ * Guard binds proposed actions to a specific screenshot, accessibility target,
+ * focused window and human-input baseline. It decides which actions require
+ * review, gates input immediately before dispatch, verifies that the target
+ * still matches after approval, and classifies the post-action screen outcome.
+ *
+ * It is intentionally stateful: a Guard instance represents one active request
+ * and must be reset between request lifecycles. This file does not itself
+ * synthesize mouse/keyboard events; it coordinates the accessibility, screen,
+ * approval and platform input adapters injected by the caller.
+ */
 const { setTimeout: wait } = require("node:timers/promises");
 const {
   controlMap,
@@ -24,6 +37,12 @@ const safeKey =
 
 // A model cannot grant itself permission with a "confirmed" flag or a reply.
 // Unknown targets get the same review as explicitly sensitive ones.
+/**
+ * Return true only when a plain click is exactly at the center of an observed
+ * accessibility button. Such controls can be activated by the native AX path
+ * without borrowing the real pointer; near-center and non-button targets use
+ * the pointer path instead.
+ */
 function centerButton(step, item) {
   return (
     step.action === "click" &&
@@ -34,6 +53,11 @@ function centerButton(step, item) {
 }
 // Only a plain click has a predictable effect on these controls. A selected
 // radio button or tab stays selected. A toggle or submenu changes direction.
+/**
+ * Predict the state after a plain click for controls with deterministic toggle
+ * semantics. Radio buttons/tabs select true; checkbox/switch/menuitem invert
+ * their prior boolean state. Other actions/roles have no predictable state.
+ */
 function expectedState(step, control) {
   if (step.action !== "click" || typeof control?.state !== "boolean")
     return null;
@@ -42,18 +66,29 @@ function expectedState(step, control) {
     return !control.state;
   return null;
 }
+/**
+ * Conservative baseline review rule independent of the user review setting.
+ * Every click-like action is sensitive; only a fixed safe navigation key set
+ * is exempt from key review. Record, copy_region and type always need review.
+ */
 function needsReview(step) {
   // A control's name comes from the active app and cannot establish intent.
   if (step.action.includes("click")) return true;
   if (step.action === "press") return !safeKey.test(step.text);
   return ["record", "copy_region", "type"].includes(step.action);
 }
+// Actions that can change app state, focus, content or screen coordinates.
 const mutates = (s) =>
   s.action.includes("click") ||
   ["type", "press", "scroll", "open"].includes(s.action);
 // The result of a click, scroll or app change cannot be the picture used to
 // choose a subsequent point. So a plan runs up to that click, and the AI looks
 // again before it decides about the rest.
+/**
+ * Split a multi-step plan before the first click that follows an earlier
+ * mutating step. The model must receive a fresh image before deciding where
+ * that later click belongs; the skipped suffix is reported in a note.
+ */
 function upToNextLook(steps) {
   let changes = false;
   const end = steps.findIndex((step) => {
@@ -67,6 +102,12 @@ function upToNextLook(steps) {
     note: `Step ${end + 1} and later were not sent. A click needs a picture from after the last change. Inspect the new image and decide about the rest again.`,
   };
 }
+/**
+ * Build a stable retry signature for one action.
+ * Named controls use the window/control ID rather than their transient point;
+ * unnamed clicks use coordinates when supplied; scrolls use direction delta;
+ * keyboard/text/open actions use their text payload.
+ */
 function signature({ action, x, y, dy, text }, item) {
   if (action.includes("click")) {
     if (!item) {
@@ -79,6 +120,10 @@ function signature({ action, x, y, dy, text }, item) {
   if (action === "scroll") return JSON.stringify([action, dy]);
   return JSON.stringify([action, text]);
 }
+/**
+ * Compare an attempted action to a prior retry candidate. Coordinate retries
+ * count as the same action only when both axes differ by less than five units.
+ */
 function repeats(attempt, retry) {
   if (!retry || typeof retry !== "object" || typeof attempt !== "object")
     return attempt === retry;
@@ -96,6 +141,11 @@ const stale = () => {
 // `area` is what had to look the same for keys, and `lively` means that the place
 // never stands still. With `pressed`, only a key of theirs was in the way. See
 // lookAgain.
+/**
+ * Throw a typed-by-metadata target-redrawn error. The attached record allows
+ * lookAgain() to distinguish a changed target, lively content and a key pressed
+ * by the person, without converting those cases into a blind retry.
+ */
 const redrawn = (step, area = null, lively = false, pressed = false) => {
   const error = Error("Paused · The target changed. Ask again.");
   throw Object.assign(error, { redrawn: { step, area, lively, pressed } });
@@ -108,6 +158,10 @@ const needsFocus =
 const late = 400;
 const everything = { x: 0, y: 0, w: 1000, h: 1000 };
 // Where a control or window is, in thousandths of the screen like a step.
+/**
+ * Convert an OS-space rectangle into the normalized 0..1000 screen grid used
+ * in action steps. The caller supplies matching display geometry.
+ */
 const place = (box, bounds) =>
   box && {
     x: ((box.x - bounds.x) * 1000) / bounds.width,
@@ -116,9 +170,14 @@ const place = (box, bounds) =>
     h: (box.height * 1000) / bounds.height,
   };
 // Less than a thousandth is rounding.
+// True when two normalized rectangles differ by less than one grid unit.
 const still = (a, b) =>
   !!a && !!b && ["x", "y", "w", "h"].every((k) => Math.abs(a[k] - b[k]) < 1);
 // The part of `a` that can be seen inside `b`.
+/**
+ * Return the visible intersection of two normalized boxes, clipped to the
+ * 0..1000 screen; return null when they do not overlap.
+ */
 function overlap(a, b) {
   if (!a || !b) return null;
   const x = Math.max(a.x, b.x, 0),
@@ -136,6 +195,12 @@ const tiny = (area) => !!area && (area.w < 10 || area.h < 6);
 // Without one, its whole window. Null means the whole screen, which is also
 // the answer when the system couldn't say. False means keys would now go
 // somewhere else, so nothing may be sent.
+/**
+ * Determine the screen region that must remain unchanged before sending keys.
+ * A different window or control is false (unsafe); missing evidence is null
+ * (caller must fall back to broader screen checks); a sufficiently local field
+ * or stable window/frame returns the region that can be compared visually.
+ */
 function keyArea(seen, now, touched = false) {
   if (!seen || !now) return null;
   if (!sameWindow(seen, now)) return false;
@@ -182,7 +247,22 @@ const clickFirst = (step, oneStep) =>
     : "Which box has the keyboard is not known now, even if one looks selected. Click the box where the text belongs first" +
       (oneStep ? ". Type after that." : ", in the same call as the text.");
 
+/**
+ * Coordinates target identity, user review, action preconditions and
+ * postconditions for one desktop session/request.
+ *
+ * Dependencies are injected: access handles accessibility-tree operations;
+ * read captures the screen; approve collects human consent; patchMatches
+ * compares screen regions; movement/scrollChanged/untouched measure dynamic
+ * content and user takeover; front/focus helpers identify windows; scope can
+ * impose a restricted shared-screen control surface.
+ */
 class Guard {
+  /**
+   * Store platform and UI adapters, then initialize an empty request state.
+   * Defaults are deliberately conservative/no-op where an optional capability
+   * is absent; required access/read/approval adapters are supplied by caller.
+   */
   constructor({
     access,
     scope,
@@ -238,6 +318,11 @@ class Guard {
     });
     this.reset();
   }
+  /**
+   * Apply the selected review mode to an already classified step.
+   * Numbered local selections always require approval; "never" suppresses
+   * optional review; "matters" asks only when cost() found a consequence.
+   */
   asks(step, item, kind) {
     // A numbered selection is chosen locally from a badge, so it always gets
     // the preview and one-time approval promised in SECURITY.md.
@@ -248,6 +333,11 @@ class Guard {
     if (mode === "matters") return !!kind;
     return true;
   }
+  /**
+   * Abort the previous request and clear every target, input, retry and
+   * postcondition snapshot. keepAccess retains the accessibility connection
+   * for multi-command numbered-selection flows; otherwise it closes it.
+   */
   reset(keepAccess = false, options) {
     this.controller?.abort();
     this.controller = new AbortController();
@@ -285,6 +375,11 @@ class Guard {
   // Remember what Opensky typed and in which window, so “Send” can show the
   // exact words. A window that can't be identified leaves them out. So does
   // typing twice, because the last words may be only part of the message.
+  /**
+   * Remember one text payload typed by Opensky for a later Send question.
+   * It records the observed app/window and timestamp, but drops the payload if
+   * the app/window cannot be identified or more than one typing action occurred.
+   */
   wrote(text) {
     const app = this.front();
     const again = this.typedBefore;
@@ -301,12 +396,22 @@ class Guard {
   }
   // Look again right before the question. The person may have moved to another
   // window of the same app since the last screen was read.
+  /**
+   * Return the remembered text only if it is recent (under five minutes), the
+   * foreground app is unchanged, and inWindow() confirms the same target window.
+   */
   async written(app, item) {
     const last = this.typed;
     if (!last || !app || last.app !== app.id) return "";
     if (performance.now() - last.at >= 3e5) return "";
     return (await this.inWindow(await last.window, item)) ? last.text : "";
   }
+  /**
+   * Confirm a target still belongs to a specific window.
+   * With an accessibility item, query its original target identity; if the
+   * helper reports late, fall back to current focused-window identity. Without
+   * an item, take a fresh map and compare its active window ID.
+   */
   async inWindow(window, item) {
     if (!window) return false;
     if (item) {
@@ -322,6 +427,11 @@ class Guard {
   }
   // The work goes on, on another screen. What was seen on the old one says
   // nothing about it. A takeover, or a step that may not have worked, still counts.
+  /**
+   * Invalidate observations when the controlled desktop moves to another
+   * screen. Typed text, mapped controls, cursor placement and background-window
+   * anchors are discarded because the prior screenshot no longer describes it.
+   */
   moved() {
     this.observation = this.cached = this.newest = this.capture = null;
     this.hovered = this.aimed = this.placed = null;
@@ -331,6 +441,10 @@ class Guard {
   }
   // How often the person has clicked and pressed a key, and when that was
   // counted. Null if nobody counts.
+  /**
+   * Snapshot monotonic time and the injected physical click/key-stroke counters.
+   * Null counters mean that platform cannot reliably report that input kind.
+   */
   hands() {
     const at = performance.now();
     return {
@@ -341,6 +455,12 @@ class Guard {
   }
   // A local name search must be able to rule out a second match. Only the
   // kind of search, never the requested words, goes to the desktop helper.
+  /**
+   * Request an accessibility snapshot and project it into normalized controls.
+   * Optional point-scoped mapping is used for background/unnamed controls;
+   * optional named mode supports spoken label matching. Restricted scope is
+   * verified before and after the accessibility operation.
+   */
   map({ at = this.backgroundAnchor, named = false } = {}) {
     const bounds = this.bounds();
     const { signal } = this;
@@ -388,6 +508,12 @@ class Guard {
   // of it is on the shared one. Null if that isn't clear, and then nothing may
   // be sent. Windows and X11 can say at once where the window is. The place of
   // the box with the keys matters only for a window across two screens.
+  /**
+   * Determine whether the keyboard-owning window is outside the shared screen.
+   * Use direct window geometry when available, otherwise combine focused-window
+   * accessibility geometry and any-frame fallback. Return null when visibility
+   * cannot be determined safely.
+   */
   async otherScreen() {
     const area = this.area();
     const known =
@@ -409,6 +535,11 @@ class Guard {
   // When the person types in another window, the only safe click is a native
   // press on a visible button outside that window. Never retarget a known
   // control. A second window can be visible beside the one with the keyboard.
+  /**
+   * Allow only a positively identified native button click outside the
+   * keyboard-owning window. The button must be centered exactly at the requested
+   * coordinates and revalidated in its original window; no blind pointer fallback.
+   */
   async backgroundButton(step, item, observation) {
     const { signal } = this;
     if (!observation || step.action !== "click" || step.x == null) stale();
@@ -445,6 +576,11 @@ class Guard {
     return item;
   }
   // Who would get a key now. Only an opaque ID and a place, never a name or text.
+  /**
+   * Query current focus/window identity plus user input counters, normalizing
+   * window/field rectangles into the active display's 0..1000 coordinate space.
+   * Returns null when either focus or matching display geometry is unavailable.
+   */
   async focused() {
     const bounds = this.access.focus && this.bounds();
     const hands = this.hands();
@@ -463,6 +599,12 @@ class Guard {
     };
   }
   // The same, for a picture that was just taken.
+  /**
+   * Associate focus with a just-captured screenshot.
+   * Handles a warming Windows accessibility reader, retries a browser window
+   * whose field metadata appears late, and rejects late/ambiguous answers when
+   * human click/key counters changed during the focus query.
+   */
   async focusedIn(hands = this.hands()) {
     const { signal } = this;
     const asked = performance.now();
@@ -498,6 +640,11 @@ class Guard {
   // act on it seconds later, and by then somebody may have chosen another box.
   // Without an answer from that moment, the whole screen has to look the same.
   // `hands` is how often the person had clicked and pressed a key just before.
+  /**
+   * Cache a focus snapshot for a specific screenshot frame.
+   * Frame identity is the key (two identical image contents are still distinct
+   * observations); only the newest three pending focus lookups are retained.
+   */
   saw(frame, hands) {
     const { sights } = this;
     if (frame) {
@@ -515,6 +662,11 @@ class Guard {
   }
   // Bind the review to the exact control shown, even when several have
   // the same name. Never replace it with a new snapshot at this position.
+  /**
+   * Bind a review to one exact accessibility target. Require a positive
+   * "matches" result, capture a fresh frame and hit-test the selected object at
+   * its own point; do not remap by name to a different matching control.
+   */
   async select(item) {
     this.capture = null;
     const { signal } = this;
@@ -525,6 +677,11 @@ class Guard {
     if (!frame || hit([item], item.x, item.y) !== item) stale();
     this.observation = { frame, map: [item] };
   }
+  /**
+   * Resolve a spoken point/label phrase against a named accessibility snapshot.
+   * Confirm the selected control identity, then display an annotation at its
+   * center. Returns false when target resolution is ambiguous or stale.
+   */
   async point(text, language) {
     const target = pointTarget(text, language);
     if (!target) return false;
@@ -553,6 +710,12 @@ class Guard {
   }
   // Start a read only for a command, never for idle live video. Without
   // permission to share labels, model inference starts without waiting for it.
+  /**
+   * Start one model observation for a supplied screenshot.
+   * Resets capture/ref state, updates post-action notices, captures a new
+   * accessibility map and focus association, and optionally shares named
+   * control hints. When share is false the map is speculative and not exposed.
+   */
   async observe(frame, share = false, { named = false } = {}) {
     this.capture = null;
     if (!frame) {
@@ -597,6 +760,12 @@ class Guard {
   }
   // The connector keeps this closure locally alongside the pending model
   // response. Two identical images are still two separate observations.
+  /**
+   * Bind a one-use dispatch closure to the exact observation/frame.
+   * It resolves provider control references locally, routes them through the
+   * ordinary click/Guard path, and splits batches before later clicks with a
+   * mandatory new-look boundary. Stale/reused captures are rejected.
+   */
   bind(frame, dispatch) {
     const { capture, signal } = this;
     if (!frame || capture?.observation.frame !== frame) stale();
@@ -651,6 +820,11 @@ class Guard {
     return run;
   }
   // An app can react after the time it was given. Its result still counts then.
+  /**
+   * Evaluate the awaited postcondition against a newer frame.
+   * Clear uncertainty/retry state when an effect appears; only a positively
+   * verified "certain" outcome clears the stalled/retry history.
+   */
   notice(frame) {
     const seen = !this.lost && this.awaited?.(frame);
     if (!seen || (seen === "elsewhere" && this.unverified)) return;
@@ -669,6 +843,11 @@ class Guard {
   }
   // The AI can finish before an app reacts. Give it one more second before
   // saying that nobody can tell. This sends nothing.
+  /**
+   * Give an app up to one additional second to render a delayed postcondition.
+   * This captures and compares frames only; it sends no input and exits if the
+   * request/observation changes or is aborted.
+   */
   async late() {
     const { observation, signal } = this;
     const until = performance.now() + 1000;
@@ -684,12 +863,22 @@ class Guard {
       if (this.uncertain) await this.delay(seen ? 120 : 200);
     }
   }
+  // Consume a cached post-action frame only while it is fresher than 180 ms.
   takeFrame() {
     const cached = this.cached;
     this.cached = null;
     if (!cached || performance.now() - cached.at >= 180) return null;
     return cached;
   }
+  /**
+   * Validate and prepare one action immediately before it is dispatched.
+   *
+   * Reject stale/reused references, invalid restricted-scope clicks, repeated
+   * unconfirmed actions and unsafe background clicks. Resolve the observed
+   * target, decide whether review is required, collect app/effect/text context,
+   * obtain approval, then verify the same target/focus/screen after the prompt.
+   * Returns a before-state record for the action's final hit test and after().
+   */
   async before(
     step,
     check,
@@ -1006,6 +1195,11 @@ class Guard {
   }
   // Only Windows can identify the foreground window synchronously and count
   // both kinds of input. Movement of the person's own pointer is harmless.
+  /**
+   * Capture a Windows-only guard for a native button press. The original
+   * foreground window and user click/key counters must remain unchanged until
+   * the final operation; pointer movement itself is not considered takeover.
+   */
   watchClick(check) {
     const window = this.inFront();
     if (!window) return;
@@ -1028,6 +1222,11 @@ class Guard {
   // An icon can briefly redraw while a typed or spoken request is pending.
   // Take at most one extra look across both pre-click checks. Never change the
   // reference picture or accept a late answer about the original control.
+  /**
+   * Handle a transient hover/focus redraw over a button without treating it as
+   * a new target. Recheck the original accessibility identity and compare a
+   * later frame, but only when the Windows click watcher is available.
+   */
   async painted(before, step) {
     const { watch, target, frame } = before;
     if (!watch || before.verify) return false;
@@ -1044,6 +1243,11 @@ class Guard {
   // A game, a video or a lively page never stands still, so its picture can't
   // stay the same. Watch the place for a moment to tell that from a change, such
   // as a notification. Only once for each step, and nothing is sent meanwhile.
+  /**
+   * For live/animated content, watch the relevant place until it settles or a
+   * movement adapter reports a stable distinction. It samples frames without
+   * dispatching input and records the result once per action.
+   */
   async watchPlace(before, step, area) {
     const { place } = before;
     if (!this.movement || !place || place.movement !== undefined) return false;
@@ -1078,6 +1282,11 @@ class Guard {
   // A button that glows never looks the same. Then the app has to confirm that
   // it's still this one, and only an ordinary click may follow. Null means that
   // looking again can't help.
+  /**
+   * Decide whether a non-static app changed because of animation or because the
+   * target changed. Compare the relevant region, optionally revalidate the
+   * native target, and distinguish an actual movement result from uncertainty.
+   */
   async lively(before, step, now, area) {
     const { frame, target, place } = before;
     const { movement, ordinary, background, clicked } = place ?? {};
@@ -1101,6 +1310,11 @@ class Guard {
   }
   // Whether nobody did anything since then. X11 can need up to a second to tell,
   // and the last picture is old by then. Null means to look again and ask again.
+  /**
+   * Ask the injected platform adapter whether the user has remained untouched
+   * since a timestamp. A delayed/slow answer returns null because it can no
+   * longer reliably be associated with the original screen state.
+   */
   async quietSince(since) {
     const from = performance.now();
     const quiet = await this.untouched(since);
@@ -1113,6 +1327,13 @@ class Guard {
   // an input. Wait until the place is calm, because a video never is. Null means
   // that the request pauses, as it does for any other reason. `ran` has the
   // steps of this call that came before.
+  /**
+   * Handle a target redraw detected before dispatch, before any current step is
+   * sent. At most two re-look recoveries are permitted; only a calm/restored
+   * target and stable human-input/focus state allow another observation.
+   * It marks the remaining plan skipped, updates unplaced/retry context and
+   * returns explicit instructions for the model to inspect a fresh image.
+   */
   async lookAgain(error, ran = []) {
     const { signal, capture, observation } = this;
     const { step, area, lively, pressed } = error?.redrawn ?? {};
@@ -1191,6 +1412,12 @@ class Guard {
   // Whether the person is still where they were when that picture was taken, as
   // far as the system says. They may click elsewhere in the same window while
   // Opensky clicks, but text could follow them into another chat.
+  /**
+   * Check that the person has not moved to another window/control since the
+   * screenshot. Keyboard steps additionally require the same key area and
+   * unchanged click/stroke counts, or an untouched fallback where counters
+   * are unavailable.
+   */
   async stayed(step, seen, since) {
     const now = await this.focused();
     if (!seen || !now) return this.untouched(since ?? -Infinity);
@@ -1204,6 +1431,11 @@ class Guard {
   // Typing takes a while, and by clicking the person can choose another box, or
   // another chat in the same one. Call this before each part of the text. A page
   // that moves on by itself, such as to the next box of a code, is fine.
+  /**
+   * Return a per-text-chunk check that the person has not clicked since typing
+   * began. Used by the caller between chunks so a long string cannot continue
+   * after the person selects another field.
+   */
   stays() {
     const seen = this.aimed?.clicks ?? this.clicks();
     return () => {
@@ -1214,6 +1446,11 @@ class Guard {
   // Opensky just brought the window at this place forward. That can uncover more
   // of it, so an ordinary click compares only what's right at the pointer. If
   // that changed as well, the AI can look again: this window is in use now.
+  /**
+   * Recheck the target after the app/window was brought forward.
+   * For ordinary unnamed clicks, narrow the screenshot comparison to the
+   * intended pointer area because uncovering a window changes the rest of it.
+   */
   async cameForward(before, step) {
     const focus = await this.focused();
     this.signal.throwIfAborted();
@@ -1227,6 +1464,12 @@ class Guard {
     }
     await this.recheck({ ...before, focus: null }, step, area);
   }
+  /**
+   * Final post-approval target/focus verification before dispatch.
+   * Accessibility matches must remain true (or a tightly restricted late
+   * Windows answer must still name the same window); screen patch/lively checks
+   * must also pass, and the originally observed focused window/frame is kept.
+   */
   async recheck(before, step, area) {
     const { target, frame, unanswered } = before;
     const { signal } = this;
@@ -1289,6 +1532,11 @@ class Guard {
   // A button can light up under the pointer that Opensky itself put there. The
   // spot looked the same right before, so its new look is what a click there
   // compares with. Everywhere else the earlier picture still counts.
+  /**
+   * Capture the settled hover appearance for a pointer target so a button's
+   * hover highlight is compared against the image the action actually saw.
+   * The bounded four-frame loop does not send input.
+   */
   async hover(step, { hover } = {}) {
     if (!hover) return;
     const { signal } = this;
@@ -1303,6 +1551,7 @@ class Guard {
     }
     this.hovered = { x: step.x, y: step.y, frame };
   }
+  // Reuse a hover frame only for nearly identical normalized coordinates.
   hoverFrame({ x, y }) {
     const at = this.hovered;
     return at && Math.abs(at.x - x) < 5 && Math.abs(at.y - y) < 5
@@ -1320,6 +1569,15 @@ class Guard {
   // `still` tells whether nobody touched the shared mouse or the keyboard since,
   // where nobody counts. False means that they moved the mouse, "used" that they
   // pressed something, and null that nobody can tell.
+  /**
+   * Reconcile one completed action with the new screen and human-input state.
+   *
+   * Determines whether the action visibly changed its target, whether a native
+   * toggle reached its expected state, whether the user moved/clicked/typed
+   * elsewhere, and whether following steps can safely continue. Updates
+   * uncertainty, retry/stalled, cursor placement, focus, cached frame and
+   * postcondition callbacks; returns a warning/skip message when unverified.
+   */
   async after(
     step,
     more,
