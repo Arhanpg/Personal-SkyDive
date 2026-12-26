@@ -1,15 +1,8 @@
-/**
- * Bind a headless action batch to the display state that was reviewed.
- * The CLI approval prompt can cover the target and changes focus; this module
- * snapshots display geometry, cursor/focus and small target regions, then
- * requires them to be restored before the approved actions can proceed.
- */
 // The terminal prompt takes focus and can cover the target, and the user may
 // move the pointer while answering. So a guarded batch is bound to what was on
 // screen when the prompt appeared, and only runs once that is back.
 const { setTimeout: sleep } = require("node:timers/promises");
 
-// Classify action types used for coordinate binding and focus checks.
 const pointer = (a) => a.includes("click") || a === "scroll";
 const keyboard = (a) => a === "type" || a === "press";
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -19,11 +12,6 @@ const cancelled = (signal) => {
 };
 
 // About the patch main.js compares around a click, in the 0–1000 grid.
-/**
- * Calculate a small normalized rectangle around an action target.
- * The nominal sample size corresponds to roughly 240x108 screen pixels,
- * scaled into the 0..1000 coordinate space and clamped within that space.
- */
 function patch({ x, y }, bounds) {
   const w = Math.min(1000, 240000 / bounds.width),
     h = Math.min(1000, 108000 / bounds.height);
@@ -34,19 +22,8 @@ function patch({ x, y }, bounds) {
 // `review` is whether the batch will be approved. With or without a prompt,
 // model keys are bound to the focused window, so they need one that can be
 // read: even a pointer move can shift focus under focus-follows-mouse.
-/**
- * Bind unpositioned pointer actions, capture expected target patches and
- * return verification/readiness callbacks for a reviewed batch.
- *
- * When review is enabled, an unpositioned click/scroll inherits the most
- * recent positioned move/pointer coordinate or the cursor at batch start.
- * Keyboard actions additionally require a readable focused-window identity.
- * The returned verify() checks display geometry, target image/focus and
- * user-confirmed progress; ready() waits for the original target to reappear.
- */
 async function bindTarget(steps, screen, { signal, review = true } = {}) {
   // Every capture can be slow, and a cancelled batch must not take another.
-  // Await one screen read and check cancellation immediately after it returns.
   const read = async (promise) => {
     const value = await promise;
     cancelled(signal);
@@ -82,7 +59,6 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
     (s) => s.action.includes("click") || s.action === "open",
   );
   const later = new Set(first < 0 ? [] : bound.slice(first + 1));
-  // Focus identity may be unavailable on some drivers; failures become null.
   const focus = async () => {
     let id = null;
     try {
@@ -105,7 +81,6 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
   const look = (s) => read(screen.crop(patches.get(s), signal));
   const expected = new Map();
   for (const s of patches.keys()) expected.set(s, await look(s));
-  // Compare a fresh crop against the captured crop for this target.
   const shown = async (s) => same(await look(s), expected.get(s));
 
   const display = async () => {
@@ -130,11 +105,6 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
     bounds,
     // Before every input of the approved batch. A thrown error with
     // `retarget` names the first step that needs a new approval.
-    /**
-     * Re-check the approved display and action target immediately before input.
-     * If a click/open already changed the display, a later unstarted step can
-     * be returned as a retarget candidate for a separate approval.
-     */
     async verify(step, method) {
       await display();
       const checkPatch = review && (method === "click" || method === "scroll");
@@ -145,11 +115,6 @@ async function bindTarget(steps, screen, { signal, review = true } = {}) {
       // Moving onto a target sends nothing it could receive.
       if (method !== "move") started.add(step);
     },
-    /**
-     * Wait for the user to leave the approval terminal and restore the reviewed
-     * window/crops. If the keyboard target is still the terminal, abort rather
-     * than risk sending the approved text into the CLI prompt itself.
-     */
     async ready({ patience = 15000, interval = 150, onWait }) {
       const deadline = Date.now() + patience;
       // Answering needs the terminal focused. If the typing would go to that
