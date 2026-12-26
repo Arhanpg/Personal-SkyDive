@@ -38,12 +38,12 @@ The source-first process has two separate measures: (1) source files actually im
 
 | Implementation | Source files imported into GitHub | ZIP catalogue size | Review checkpoint |
 |---|---:|---:|---|
-| 01 Opensky | 63 / 671 | 671 | Batch 66 |
+| 01 Opensky | 61 / 671 | 671 | Batch 67 |
 | 02–10 | Not yet imported as complete source trees | 3,731 combined | Pending detailed source-first review |
 
-The current GitHub source import remains limited to the Opensky files previously committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count.
+The current GitHub source import remains limited to the Opensky files explicitly committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count. A recursive Git tree recount at the start of batch 67 found 57 existing Opensky source files (rather than the previous README's over-count of 63); the four batch-67 imports bring the verified count to 61 of 671.
 
-**Latest detailed checkpoint:** [Opensky batch 66](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_66.md) upgrades the earlier function-map-only placeholder with semantic walkthroughs, findings, test recommendations and SHA-256 comparisons against the original ZIP catalogue for `app/ai.js`, `app/audio.js`, `app/bar-bounds.js` and `app/browser-commands.js`. This batch also imports the three previously missing annotated source files (`ai.js`, `audio.js`, `browser-commands.js`) into GitHub. The existing `bar-bounds.js` is retained unchanged. The total tracked Opensky source import is now 63 of 671 files; the remaining source files in all projects are still pending.
+**Latest detailed checkpoint:** [Opensky batch 67](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_67.md) reviews `app/browser/control.js`, `app/browser/index.js`, `app/certificates.js` and `app/chat-completions.js`, including ZIP SHA-256 checks, implementation risks and test recommendations. All four verified source snapshots were imported into GitHub; only a non-executable audit header was added to each. The previous [batch 66 report](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_66.md) remains available. The tracked Opensky source import is now 61 of 671 files; the remaining 610 Opensky files and all other project files are pending.
 
 Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–65. The latest report distinguishes static review from runtime verification and records which checks were not run.
 
@@ -65,7 +65,7 @@ The script validates the project folders and file-size limit, stages the ten imp
 - Each project bundle contains `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv` and `FUNCTION_AUDIT.csv`.
 - The aggregate package reports Python AST parsing and JavaScript syntax checks after annotation. Those are syntax checks only, not runtime or security certification.
 - Binary assets, JSON/JSONL, lockfiles and generated/vendored outputs were catalogued but not modified.
-- No application was launched or end-to-end test suite executed during batch 66.
+- No application was launched or end-to-end test suite executed during batch 67.
 
 ## Licensing and safety
 
