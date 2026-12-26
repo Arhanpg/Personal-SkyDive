@@ -1,18 +1,12 @@
-# 04-openskydive-thinkflow — ThinkFlowLab/openSkydive
+# Uploaded source snapshot — ThinkFlowLab/openSkydive
 
-- Rank: 4 of 10
-- Upstream: https://github.com/ThinkFlowLab/openSkydive
-- Branch: main
-- Pinned commit: `f634ef91e06fcb47b4f159ac98a3acbd815d3a44`
-- Stars on 2026-12-26: 373; forks: 71
-- License: Apache-2.0
-- Recursive Git tree file entries: 1008
-- Inclusion rationale: Windows x64 installer, local/cloud models, voice/text and MCP client integration.
+- Upstream repository: https://github.com/ThinkFlowLab/openSkydive
+- Uploaded ZIP: openSkydive-main.zip
+- ZIP SHA-256: `d5723c6b5d7920b0c7381ca95cbca64ebd5ce1c879be4e6d488ccf3f0987efac`
+- Version identified inside archive: 0.3.2
+- License observed: Apache-2.0
+- Files catalogued: 1017
+- Source/config files annotated in audited bundle: 805
+- Exact Git commit SHA: **not recoverable from uploaded ZIP** (archive has no `.git` metadata).
 
-## Source code
-
-Run `scripts/clone-upstreams.ps1 -Only 04-openskydive-thinkflow` from the repository root to clone the actual upstream source into this directory's `source/` folder at the pinned commit. The collection uses pinned checkouts rather than copied blobs or a fake submodule.
-
-## Attribution
-
-The checkout preserves upstream history, copyright notices and its own LICENSE file. The top-level collection license does not replace the upstream license. Inspect security/build docs before execution.
+The uploaded ZIP is the source of truth for this collection. Extract its audited bundle into this directory's `source/` folder to restore the complete source tree. The bundle preserves upstream LICENSE/copyright files and adds project/file/function audit documents beside it.
