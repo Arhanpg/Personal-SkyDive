@@ -1,12 +1,31 @@
-// Explicit bar commands only. Neither compositor lets us independently
+/**
+ * Optional local-only adapter for Niri and Sway Wayland sessions.
+ *
+ * This is deliberately not the model-facing desktop input driver: focus checks
+ * cannot atomically guarantee which window receives a key event, so the
+ * adapter exposes only scroll and full-screen copy_region. It is enabled only
+ * by the explicit OPENSKY_WAYLAND_LOCAL=1 opt-in and one unambiguous active
+ * display/session.
+ */
+ // Explicit bar commands only. Neither compositor lets us independently
 // verify pointer movement, so never expose these helpers to desktop tools.
 const { setTimeout: wait } = require("node:timers/promises");
 const changed = "Paused · The target changed. Ask again.";
 
+/**
+ * Convert a pixel-like vertical scroll request to compositor wheel steps.
+ * Preserve direction, round to 100-unit increments and send at least one step
+ * for every non-zero request.
+ */
 function scrollSteps(dy) {
   return Math.sign(dy) * Math.max(1, Math.round(Math.abs(dy) / 100));
 }
 
+/**
+ * Find the focused Sway tree node recursively, including floating_nodes.
+ * Only a node explicitly marked focused with a PID is returned; window title
+ * or other display metadata is not needed for this identity check.
+ */
 function focused(node) {
   if (node.focused === true && node.pid) return node;
   for (const child of [...(node.nodes || []), ...(node.floating_nodes || [])]) {
@@ -15,6 +34,12 @@ function focused(node) {
   }
 }
 
+/**
+ * Create the local-only Niri/Sway command surface when explicitly enabled.
+ * Reject ambiguous compositor/session combinations, Hyprland and GNOME, and
+ * require the matching NIRI_SOCKET/SWAYSOCK. Returns undefined when opt-in or
+ * session validation fails.
+ */
 function waylandCommands(env, exec) {
   if (env.OPENSKY_WAYLAND_LOCAL !== "1" || !env.WAYLAND_DISPLAY) return;
   const desktops = (env.XDG_CURRENT_DESKTOP || "").toLowerCase().split(":");
@@ -30,6 +55,11 @@ function waylandCommands(env, exec) {
   )
     return;
 
+  /**
+   * Read one JSON status request from niri or swaymsg.
+   * Cancellation is checked before and after the process call; parser errors
+   * are sanitized so a private window title is never included in the error.
+   */
   async function read(request, signal) {
     signal.throwIfAborted();
     const data = niri
@@ -44,6 +74,10 @@ function waylandCommands(env, exec) {
     }
   }
 
+  /**
+   * Resolve the focused window ID/PID. Niri additionally requires
+   * is_focused===true; invalid IDs or missing process ownership stop the path.
+   */
   async function active(signal) {
     const window = niri
       ? await read("focused-window", signal)
@@ -59,6 +93,11 @@ function waylandCommands(env, exec) {
     return { id, pid };
   }
 
+  /**
+   * Bind local-only work to exactly one active output and one non-Opensky
+   * focused window. Multiple monitors or the Opensky process itself are
+   * refused rather than guessing where a scroll/capture belongs.
+   */
   async function target(signal) {
     const outputs = niri
       ? Object.values(await read("outputs", signal)).filter((o) => o.logical)
@@ -72,6 +111,17 @@ function waylandCommands(env, exec) {
     return { output, id, pid };
   }
 
+  /**
+   * Run one explicitly supported local-only step against the previously
+   * observed Niri/Sway window/output.
+   *
+   * Only scroll and a full-screen (0,0,1000,1000) copy_region are accepted.
+   * The helper verifies the Opensky bar process owns the IPC session, hides
+   * the bar, waits briefly, and rechecks the original output/window/PID before
+   * dispatch. Scroll uses wlrctl; copy uses grim then wl-copy, with another
+   * focus check after capture so Stop or a target change cannot overwrite the
+   * clipboard.
+   */
   async function send(step, previous, signal, hide) {
     signal.throwIfAborted();
     // A focus check cannot guarantee which window will receive a keystroke.
