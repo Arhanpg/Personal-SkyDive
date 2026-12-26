@@ -6,7 +6,7 @@ Official reference: https://openai.com/index/meet-skydive/ . Read `docs/OPENAI_S
 
 ## How the collection is stored
 
-Each ranked directory contains `UPSTREAM.md` and `UPSTREAM_COMMIT.txt`, which identify the project and pin an exact upstream Git commit. GitHub's Git Data API does not support reusing foreign repositories' blob objects as if they were native blobs in this repository. To avoid broken gitlinks or unattributed copies, actual upstream code is cloned into each directory's `source/` subfolder by `scripts/clone-upstreams.ps1`.
+Each ranked directory contains `UPSTREAM.md` and `UPSTREAM_COMMIT.txt`, which identify the project and pin an exact upstream Git commit. GitHub's Git Data API does not support reusing foreign repositories' blob objects as if they were native blobs in this repository. The hydration scripts clone the actual upstream files into each directory's `source/` subfolder at the pinned commit, verify the commit SHA, and remove the nested `.git` metadata so the files can be tracked as ordinary snapshots in Personal-SkyDive. **The source snapshots are not yet present on GitHub**; run the script and push the resulting files as described below.
 
 From the repository root on Windows, run:
 
@@ -21,7 +21,7 @@ To hydrate only one:
 .\scripts\clone-upstreams.ps1 -Only 01-opensky
 ```
 
-Requirements: Git for Windows and PowerShell 5.1+ or PowerShell 7+. The script shallow clones each upstream, checks out the exact recorded commit in detached mode, verifies the SHA, and refuses to overwrite existing source directories unless `-Force` is supplied.
+Requirements: Git for Windows and PowerShell 5.1+ or PowerShell 7+. The script shallow clones each upstream, checks out the exact recorded commit in detached mode, verifies the SHA, and removes the temporary nested Git metadata. Existing non-empty source directories are skipped unless `-Force` is supplied. After reviewing the downloaded code and licenses, add and push the snapshots:
 
 ## Ranked top ten
 
