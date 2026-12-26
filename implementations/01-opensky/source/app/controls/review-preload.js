@@ -1,10 +1,24 @@
+/**
+ * Sandboxed preload for the desktop approval-review panel.
+ *
+ * This is the only renderer bridge used by review.html: it receives one
+ * proposal, populates fixed text/image elements, and sends narrow IPC messages
+ * to report layout/reading and trusted button clicks. It exposes no Node API,
+ * arbitrary IPC channel or general-purpose desktop action.
+ */
 const { ipcRenderer } = require("electron");
+// Resolve only the fixed DOM nodes owned by the packaged review.html.
 const get = (id) => document.getElementById(id);
 
 ipcRenderer.on("level", (_, level) =>
   document.dispatchEvent(new CustomEvent("level", { detail: level })),
 );
 // Place the crop so its target sits in the middle, with a ring around it.
+/**
+ * Size and position a click-preview crop so its target remains in view.
+ * The crop is scaled to 320 CSS pixels wide; the ring uses crop-relative marker
+ * coordinates and a clamped size based on the observed control dimensions.
+ */
 function frame(image, marker) {
   const scale = 320 / image.naturalWidth;
   const height = image.naturalHeight * scale;
@@ -18,6 +32,14 @@ function frame(image, marker) {
   ring.style.height = edge(marker.h || 0);
   ring.hidden = false;
 }
+/**
+ * Render exactly one approval proposal.
+ *
+ * All model/action strings are assigned through textContent (never innerHTML).
+ * The preview must decode successfully before the panel is allowed to appear;
+ * a decode failure rejects the proposal. Long detail text remains disabled
+ * until its scroll container reaches the end and sends opensky:read.
+ */
 ipcRenderer.once("proposal", async (_, data) => {
   document.documentElement.lang = data.locale;
   if (data.platform !== "darwin") document.documentElement.classList.add("win");
@@ -44,6 +66,11 @@ ipcRenderer.once("proposal", async (_, data) => {
   }
   // Long text has to be read to its end before anyone can allow it.
   const text = get("details");
+  /**
+   * Unlock Allow only when the detail scroller is within two pixels of its end.
+   * Once read, stop tracking scroll and notify main so keyboard/voice/button
+   * approval can be accepted after the review window's settle delay.
+   */
   const read = () => {
     if (text.scrollHeight - text.clientHeight - text.scrollTop > 2) return;
     text.onscroll = null;
@@ -56,15 +83,19 @@ ipcRenderer.once("proposal", async (_, data) => {
     ["cancel", false],
     ["stop", "stop"],
   ])
+    // Main process additionally authenticates sender and mainFrame; isTrusted
+    // prevents script-generated DOM clicks from answering the review.
     get(id).onclick = (event) => {
       if (event.isTrusted) ipcRenderer.send("opensky:review", answer);
     };
+  // Report measured panel height before main shows the initially hidden window.
   ipcRenderer.send(
     "opensky:painted",
     Math.ceil(document.querySelector("main").getBoundingClientRect().height),
   );
   text.onscroll = read;
   // A line stays in view, so it's clear where to read on.
+  // The registered global shortcut pages through the details before it can allow.
   ipcRenderer.on("page", () => {
     text.scrollTop += Math.max(24, text.clientHeight - 24);
   });
