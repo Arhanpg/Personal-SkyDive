@@ -20,11 +20,13 @@ using System.Windows.Automation;
 [assembly: AssemblyProduct("Opensky")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
+/// <summary>Sanitized public metadata for one UI Automation control; no AutomationElement is serialized.</summary>
 public sealed class ControlInfo {
   public string id, role, name;
   public double x, y, width, height;
   public bool? state;
 
+  /// <summary>Compare all identity, geometry, label and expected-state fields.</summary>
   public bool Same(ControlInfo other) {
     return other != null && id == other.id && role == other.role && name == other.name &&
       x == other.x && y == other.y && width == other.width && height == other.height &&
@@ -32,6 +34,7 @@ public sealed class ControlInfo {
   }
 }
 
+/// <summary>A validated physical-pixel rectangle used for focus and control geometry.</summary>
 public sealed class Place {
   public string id;
   public double x, y, width, height;
@@ -40,6 +43,7 @@ public sealed class Place {
   // JSON has no word for that, and a pixel that far away doesn't exist.
   static bool Real(double value) { return Math.Abs(value) <= 1000000; }
 
+  /// <summary>Reject huge/non-finite coordinates and rectangles smaller than one pixel.</summary>
   public static Place From(Rect box) {
     return !Real(box.X) || !Real(box.Y) || !Real(box.Width) || !Real(box.Height) ||
       box.Width < 1 || box.Height < 1 ? null :
@@ -47,11 +51,19 @@ public sealed class Place {
   }
 }
 
+/// <summary>Opaque focused-window ID plus frame/field geometry, not the field's name or value.</summary>
 public sealed class FocusInfo {
   public string window;
   public Place frame, field, outer, visible;
 }
 
+/**
+ * Owns one Windows UI Automation view of the current foreground window.
+ *
+ * The helper is a separate process so an unresponsive UIA provider can be
+ * terminated without freezing Electron. UIA elements remain local to this
+ * process; only hashed IDs and sanitized control data are returned over JSON.
+ */
 public sealed class ActiveWindow {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr window, out int pid);
@@ -86,6 +98,7 @@ public sealed class ActiveWindow {
   int remaining = 512;
   AutomationElement target;
 
+  /// <summary>Hash the process-specific UIA RuntimeId into an opaque target token.</summary>
   static string Identity(AutomationElement element, string prefix) {
     int[] id = element.GetRuntimeId();
     if (id == null || id.Length == 0) throw new InvalidOperationException();
@@ -99,6 +112,11 @@ public sealed class ActiveWindow {
 
   public ActiveWindow(int self, int x, int y) : this(self, new Pixel { x = x, y = y }) {}
 
+  /// <summary>
+  /// Bind to the foreground window, or the window under an approved background
+  /// anchor point. Enable per-monitor-v2 DPI so UIA bounds and Win32 hit tests
+  /// use the same physical-pixel coordinate system.
+  /// </summary>
   ActiveWindow(int self, Pixel? point) {
     this.self = self;
     // PER_MONITOR_AWARE_V2 keeps the native hit test in UIA physical pixels.
@@ -125,6 +143,7 @@ public sealed class ActiveWindow {
     cache.Add(AutomationElement.NativeWindowHandleProperty);
   }
 
+  /// <summary>Recheck window identity, ownership, visibility, enabled state and minimization.</summary>
   public bool Active() {
     int pid;
     var front = GetForegroundWindow();
@@ -138,6 +157,11 @@ public sealed class ActiveWindow {
 
   // Which control gets the keys. Only an opaque ID and a place. Its name, kind
   // and text are never asked for.
+  /**
+   * Report the current keyboard recipient without asking for its name, role or
+   * value. Also collect outer GetWindowRect and DWM visible-frame bounds so
+   * Guard can distinguish invisible resize borders from visible screen content.
+   */
   public static FocusInfo Focus(int self) {
     var view = new ActiveWindow(self);
     var info = new FocusInfo {
@@ -169,6 +193,11 @@ public sealed class ActiveWindow {
     return view.Active() ? info : null;
   }
 
+  /**
+   * Filter out self-owned, disabled, password, off-screen and editable UIA
+   * elements. Child windows are accepted only when they belong to the active
+   * root; separate dialogs must be brought to the foreground first.
+   */
   bool Allowed(AutomationElement element) {
     var info = element.Cached;
     var type = info.ControlType;
@@ -183,6 +212,7 @@ public sealed class ActiveWindow {
     return native == 0 || GetAncestor(new IntPtr(native), 2 /* GA_ROOT */) == handle;
   }
 
+  /// <summary>Map only the UIA ControlTypes supported by the shared control map.</summary>
   static string Role(ControlType type) {
     if (type == ControlType.Button) return "button";
     if (type == ControlType.Hyperlink) return "link";
@@ -194,6 +224,11 @@ public sealed class ActiveWindow {
     return null;
   }
 
+  /**
+   * Confirm that a point belongs to the active root window and resolve its UIA
+   * element. Walk at most four presentation-only ancestors (text/image/group/
+   * edit) so a button caption or icon can map back to its containing control.
+   */
   AutomationElement Hit(int x, int y, AutomationElement expected = null) {
     var hwnd = WindowFromPoint(new Pixel { x = x, y = y });
     if (hwnd == IntPtr.Zero || GetAncestor(hwnd, 2 /* GA_ROOT */) != handle) return null;
@@ -211,6 +246,10 @@ public sealed class ActiveWindow {
   }
 
   // Ignore UIA defaults. A missing pattern must never look like "off".
+  /**
+   * Read supported boolean state through the matching UIA pattern.
+   * Missing/indeterminate patterns return null; absence is never treated as off.
+   */
   static bool? State(AutomationElement element, string role) {
     if (role == "checkbox" || role == "switch") {
       var value = element.GetCurrentPropertyValue(TogglePattern.ToggleStateProperty, true);
@@ -230,6 +269,13 @@ public sealed class ActiveWindow {
     return null;
   }
 
+  /**
+   * Build one public control record from cached properties.
+   * Requires a supported role, valid bounds and exact center hit-test. List
+   * items are kept only when UIA says they are selectable/invokable; button
+   * TogglePattern is normalized to switch. Only the control's Name is read,
+   * never text/value patterns.
+   */
   ControlInfo Read(AutomationElement element) {
     var info = element.Cached;
     string role = Role(info.ControlType);
@@ -258,6 +304,10 @@ public sealed class ActiveWindow {
 
   // Apps change while they're being read. A control that has just gone must not
   // hide the rest. Without it, a name can't be shown to be the only one.
+  /**
+   * Isolate volatile UIA reads. Ordinary maps skip a vanished control; named
+   * searches become truncated because a failed read could hide a duplicate.
+   */
   T Try<T>(Func<T> read, bool named) where T : class {
     try {
       return read();
@@ -267,6 +317,7 @@ public sealed class ActiveWindow {
     }
   }
 
+  /// <summary>Apply node, elapsed-time and ordinary-result-count ceilings.</summary>
   bool Done(bool named) {
     // A local name lookup must finish the walk to establish uniqueness.
     // Keep the ordinary model map small even on a busy desktop.
@@ -276,8 +327,14 @@ public sealed class ActiveWindow {
     return truncated;
   }
 
+  /// <summary>Begin bounded traversal at the selected root window.</summary>
   public void Walk(bool named) { Visit(root, 0, named); }
 
+  /**
+   * Traverse allowed UIA branches through ControlViewWalker.
+   * Ordinary maps are limited to 96 returned controls and 600 ms; named scans
+   * get up to 3 seconds but still share the 512-node budget and depth limit 32.
+   */
   void Visit(AutomationElement parent, int depth, bool named) {
     if (Done(named) || (!named && depth >= 32)) return;
     var node = Try(() => walker.GetFirstChild(parent, cache), named);
@@ -294,6 +351,12 @@ public sealed class ActiveWindow {
     }
   }
 
+  /**
+   * Inspect only the control at one requested point, then verify its ancestry
+   * reaches the active root. If a button lacks InvokePattern, expose it as
+   * pointerOnly for Guard's separately approved pointer path, but do not retain
+   * it as an invokable target.
+   */
   public void Probe(int x, int y) {
     var hit = Hit(x, y);
     if (hit == null) return;
@@ -317,6 +380,11 @@ public sealed class ActiveWindow {
     }
   }
 
+  /**
+   * Invoke the one retained button exactly once after a fresh UIA cache update.
+   * Recheck visibility/ownership, full ControlInfo equality, enabled state and
+   * active foreground window before calling InvokePattern.Invoke().
+   */
   public bool Press() {
     object pattern;
     if (target == null || controls.Count != 1 || controls[0].role != "button" ||
@@ -331,6 +399,12 @@ public sealed class ActiveWindow {
 
 // Reads one request per line from Opensky and answers on its own output. It has
 // no window, opens no files and no connections, and ends with its input.
+/**
+ * Line-oriented protocol process launched by windows.js.
+ * It reads one request (or a follow-mode stream), writes compact JSON replies
+ * to stdout, and avoids including exception text that might expose another
+ * application's data.
+ */
 public static class Helper {
   static readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 1 << 20 };
   static StreamWriter writer;
@@ -350,6 +424,11 @@ public static class Helper {
     return value is bool && (bool)value;
   }
 
+  /**
+   * Configure UTF-8 stdin/stdout, parse the first JSON request and dispatch to
+   * persistent Follow mode or a single Once request. A malformed request exits
+   * with status 1 and no sensitive exception detail is printed.
+   */
   [MTAThread]
   public static int Main() {
     writer = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
@@ -367,6 +446,13 @@ public static class Helper {
 
   // Starting takes a moment, so this one stays and answers until its input
   // closes. It only reads, and looks again every time.
+  /**
+   * Serve a persistent read-only helper session.
+   * Each line is independently parsed; it can warm without inspecting a window,
+   * return focus, perform a named snapshot or probe one point. A fresh
+   * ActiveWindow is created per request—no UIA tree/target is cached across
+   * turns—and each response is correlated with the request ID.
+   */
   static int Follow(TextReader reader, string line) {
     for (; line != null; line = reader.ReadLine()) {
       var request = json.Deserialize<Dictionary<string, object>>(line);
@@ -394,6 +480,13 @@ public static class Helper {
     return 0;
   }
 
+  /**
+   * Handle one snapshot/match/press request.
+   * Emit "ready" before UIA work so Node can distinguish startup delay from an
+   * unresponsive app. For press, wait for a second explicit "invoke" line after
+   * the parent validates the returned target and takeover state; only then
+   * call ActiveWindow.Press().
+   */
   static int Once(TextReader reader, IDictionary<string, object> request) {
     // Starting took until here. From now on the app is being asked.
     Send("ready");
