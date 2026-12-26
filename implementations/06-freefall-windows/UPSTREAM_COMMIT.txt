@@ -1,6 +1,7 @@
-Repository: voyager67/freefall-windows
-Branch: main
-Commit: dd696ddb946320d49cd5db0d38ac40375ae1521e
-Snapshot date: 2026-12-26
-Stars: 28
-Forks: 2
+Upstream: voyager67/freefall-windows
+Source version: 0.5.0-beta.1
+Uploaded ZIP: freefall-windows-main(1).zip
+Uploaded ZIP SHA-256: 904155275a918352e6ad03cd3c4826e5f63f63047a2c69226d8930d47f07f930
+Commit SHA: NOT RECOVERABLE FROM ZIP EXPORT (no .git metadata)
+Files catalogued: 468
+Audit comment headers: 414
