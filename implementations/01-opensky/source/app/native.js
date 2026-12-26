@@ -1,3 +1,11 @@
+/**
+ * Direct native mouse/keyboard driver for macOS and Windows.
+ *
+ * Koffi binds the OS APIs in-process; actions do not go through a shell or
+ * helper executable. Shared input-guard helpers track physical key/button
+ * state and release gates. The exported driver exposes pointer, click, scroll,
+ * key, type, active-window and takeover-counter operations used by the runner.
+ */
 // Bind once. No shell or helper process on the input path.
 const ffi = require("koffi");
 const {
@@ -12,6 +20,10 @@ const {
 } = require("./input-guard");
 const { normalizeShortcut } = require("./commands");
 const mac = process.platform === "darwin";
+/**
+ * Canonical-key lookup: first value is the macOS virtual key code, second is
+ * the Windows virtual-key code. Letter/digit tables below extend this mapping.
+ */
 const keys = {
   enter: [36, 13],
   tab: [48, 9],
@@ -48,6 +60,12 @@ const keys = {
   (code, i) => (keys[i] = [code, 48 + i]),
 );
 
+/**
+ * Build the macOS Quartz/CoreGraphics event driver.
+ * Uses CGEvent mouse/scroll/keyboard creation and posts events directly to the
+ * OS event stream. It also reads hardware event age, held mouse buttons and
+ * event counters for the Guard's physical-takeover checks.
+ */
 function quartz() {
   const lib = ffi.load(
     "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices",
@@ -83,11 +101,17 @@ function quartz() {
   const counter = lib.func(
     "uint32_t CGEventSourceCounterForEventType(int, uint32_t)",
   );
+  /**
+   * Post a CoreGraphics event to the requested event tap and release its CF
+   * reference immediately; events are created per operation, not retained.
+   */
   const emit = (e, place = 0) => {
     post(place, e);
     release(e);
   };
   return {
+    // A recent hardware key event counts as user typing; synthetic type() events
+    // are posted through the HID source below and do not pollute this check.
     typing: () => idle(1, 10) < 0.032,
     pressing: () => [0, 1, 2].some((button) => held(1, button)),
     // How often a mouse button has gone down. Only the difference means something.
@@ -95,6 +119,10 @@ function quartz() {
     // The same for keys. What Opensky types isn't in here.
     strokes: () => counter(1, 10),
     move: (p) => emit(mouse(null, 5, p, 0)),
+    /**
+     * Send a Quartz mouse down/up pair at the exact point. The loop emits each
+     * click as a complete pair and encodes right-click with the secondary button.
+     */
     click(p, button, count) {
       const right = button === "right";
       for (let i = 1; i <= count; i++)
@@ -112,6 +140,11 @@ function quartz() {
     },
     // Takes the key events that macText prepares. They enter after the hardware
     // (1), or `typing` above would take them for the person's own keys.
+    /**
+     * Type Unicode strings through CGEventKeyboardSetUnicodeString.
+     * Each chunk is sent as a key-down/key-up pair on the selected event source,
+     * preserving UTF-16 code units (including surrogate pairs) in Buffer input.
+     */
     type(events) {
       for (const text of events) {
         for (const down of [true, false]) {
@@ -124,6 +157,14 @@ function quartz() {
     },
   };
 }
+/**
+ * Build the Windows user32/SendInput driver.
+ *
+ * It centralizes native window/focus enumeration, physical cursor and monitor
+ * geometry, async keyboard/mouse state, DWM visibility, ClipCursor pinning,
+ * SendInput keyboard events and mouse_event wheel events. All coordinates are
+ * physical desktop pixels; input is sent in-process without shell commands.
+ */
 function windows() {
   const lib = ffi.load("user32.dll");
   const move = lib.func("int SetCursorPos(int, int)");
@@ -158,6 +199,8 @@ function windows() {
     .load("dwmapi.dll")
     .func("int DwmGetWindowAttribute(void *, uint32_t, void *, uint32_t)");
   // Start and Search never close. Windows only stops drawing them.
+  // DWM cloaking is distinct from visibility/minimization; cloaked apps should
+  // not be considered the visible target even when a handle still exists.
   const cloaked = (window) => {
     const value = Buffer.alloc(4);
     return (
@@ -167,6 +210,7 @@ function windows() {
     );
   };
   // Somebody can still go back to this window.
+  // Whether a window is visible, not minimized and not DWM-cloaked.
   const standing = (window) =>
     !!window && !!visible(window) && !minimized(window) && !cloaked(window);
   let pinned = false;
@@ -189,6 +233,11 @@ function windows() {
     );
     return { x: left, y: top, width: right - left, height: bottom - top };
   };
+  /**
+   * Resolve the exact monitor containing an estimated rectangle.
+   * The estimate may select a monitor but is not used for action coordinates;
+   * physical monitor geometry is read back and later compared to the request.
+   */
   function monitorInfo({ x, y, width, height }, extended = false) {
     const rect = Buffer.alloc(16);
     [x, y, x + width, y + height].forEach((n, i) =>
@@ -200,6 +249,11 @@ function windows() {
     if (handle && info(handle, data)) return data;
   }
   // Is it a web page that gets the text? It can be inside another app's window.
+  /**
+   * Check the focused GUI child class when handling Enter in typed text.
+   * This lets type() insert a newline with Shift+Enter in browser editors
+   * instead of submitting/sending the partially typed message.
+   */
   const inBrowser = () => {
     const state = Buffer.alloc(72); // GUITHREADINFO
     state.writeUInt32LE(state.length);
@@ -214,6 +268,12 @@ function windows() {
   // depends on the keyboard of the window that gets the key.
   const scan = (code) =>
     scanCode(code, 0, layout(owner(active(), null))) & 0xff;
+  /**
+   * Construct and send one Windows KEYBDINPUT record.
+   * Physical chords use the active window's keyboard layout scan code and
+   * extended-key flag; Unicode text uses KEYEVENTF_UNICODE. A failed SendInput
+   * call throws rather than silently dropping a key.
+   */
   function key(code, down, unicode = false) {
     const b = Buffer.alloc(40);
     b.writeUInt32LE(1);
@@ -238,6 +298,11 @@ function windows() {
     cloaked,
     // The app window people see on top, which is the one they used last. Null
     // without one. The taskbar, Start and floating tools don't count.
+    /**
+     * Find the topmost visible ordinary application window excluding Opensky.
+     * Skip topmost/tool/non-activating windows, desktop surfaces and system
+     * shell windows; stop after a bounded 1000-window traversal.
+     */
     latest() {
       let window = highest(null);
       for (let i = 0; window && i < 1000; i++, window = below(window, 2)) {
@@ -261,6 +326,10 @@ function windows() {
       !!window && /^(?:Progman|WorkerW)$/.test(className(window)),
     // Where a window is, in pixels. Null for the taskbar and the desktop, which
     // say nothing about the display somebody is using.
+    /**
+     * Return a window's visible rectangle, preferring DWM extended frame bounds
+     * over GetWindowRect so invisible resize borders are not treated as content.
+     */
     frameOf(window) {
       if (
         !window ||
@@ -297,6 +366,10 @@ function windows() {
     },
     // Electron rounds the size to whole DIPs. Use that estimate only to
     // identify the monitor, never to calculate an input coordinate.
+    /**
+     * Resolve an Electron DIP estimate to the exact physical monitor rectangle.
+     * A changed/ambiguous monitor fails closed rather than clicking in stale geometry.
+     */
     monitorPixels(estimate, scale = 1) {
       const data = monitorInfo(estimate);
       if (data) {
@@ -314,6 +387,10 @@ function windows() {
     },
     // The number Windows gives the main display, or null if that's unclear.
     // Chromium numbers the screens it captures in the same order.
+    /**
+     * Return the unique primary DISPLAY_DEVICE index when Windows reports exactly
+     * one active primary display. Ambiguity is null, not a guessed display index.
+     */
     primaryScreen() {
       const main = [];
       for (let i = 0; i < 64; i++) {
@@ -328,6 +405,10 @@ function windows() {
     // Without DirectX, WebRTC identifies captures by their Windows
     // enumeration index. Match the selected monitor by its native name and
     // recheck the physical rectangle before accepting that index.
+    /**
+     * Match a physical monitor to the Windows display enumeration index used by
+     * capture APIs. Both the native device name and exact rectangle must match.
+     */
     screenNumber(bounds) {
       const data = monitorInfo(bounds, true);
       if (!data) return null;
@@ -373,6 +454,10 @@ function windows() {
     },
     // Keep the pointer on one spot for a moment. A click goes wherever it is
     // when the app gets to it, and a hand on the mouse would move that.
+    /**
+     * Temporarily clip the cursor to a one-pixel rectangle for an exact click.
+     * unpin() releases the clip; Pointer.borrow() guarantees it runs in finally.
+     */
     pin({ x, y }) {
       const area = Buffer.alloc(16);
       [x, y, x + 1, y + 1].forEach((v, i) => area.writeInt32LE(v, i * 4));
@@ -384,6 +469,10 @@ function windows() {
       pinned = false;
     },
     // The click also carries its own position.
+    /**
+     * Build absolute-coordinate MOUSEINPUT records, optionally verify the
+     * clipped cursor, and require SendInput to accept every generated event.
+     */
     click(p, button, count) {
       const flag = button === "right" ? 8 : 2;
       const area = [76, 77, 78, 79].map((index) => metric(index));
@@ -401,6 +490,11 @@ function windows() {
     },
     scroll: (dy) => mouse(2048, 0, 0, -dy >>> 0, 0),
     key: (code, down) => key(code, down),
+    /**
+     * Type literal UTF-16 content as Unicode keyboard down/up pairs.
+     * In a browser, newline is translated to Shift+Enter so it does not submit
+     * or send before the rest of the message is present.
+     */
     type(value) {
       for (let i = 0; i < value.length; i++)
         // Browsers and apps built like one ignore this character. Return alone
@@ -413,6 +507,12 @@ function windows() {
   };
 }
 const driver = mac ? quartz() : windows();
+/**
+ * Attach the shared canonical chord sender to the selected platform driver.
+ * Validate all keys/modifiers before pressing; modifiers are accumulated into
+ * the event mask and released in reverse order in finally, even if a key-down
+ * fails. The first release error is rethrown after attempting every release.
+ */
 driver.press = (value) => {
   const chord = normalizeShortcut(value).split("+");
   const modifiers = {
