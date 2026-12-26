@@ -1,3 +1,11 @@
+/**
+ * Opensky application source module: app/controls/windows-helper.cs.
+ *
+ * This file belongs to the imported desktop application tree. Trace its
+ * callers and tests before changing it; any renderer-originated values remain
+ * untrusted, and OS/provider side effects must retain the main-process
+ * permission, request-identity and cancellation boundaries.
+ */
 // Reads the buttons of the window in front through Windows UI Automation.
 // It runs in its own process, because a single app that doesn't answer can block
 // it for good. Requests carry only a process ID, flags, a window token and a point.
