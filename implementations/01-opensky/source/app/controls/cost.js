@@ -6,14 +6,24 @@
  * foreground application and keyboard chord. Local evidence can add a risk
  * classification; a model cannot downgrade a risky local classification.
  */
- // Decides whether a mistake would cost something. Local facts come first: the
+ /**
+ * Classifies the possible consequence of a desktop action before execution.
+ *
+ * This is a policy classifier, not an authorization engine. It combines a
+ * model-declared effect with local evidence from the visible control name,
+ * foreground application and keyboard chord. Local evidence can add a risk
+ * classification; a model cannot downgrade a risky local classification.
+ */
+// Decides whether a mistake would cost something. Local facts come first: the
 // control's own name, the app in front and the key. A model can say that a step
 // pays, sends or deletes, and that only ever adds a question. It can't remove one.
 // Effects that the model tool is allowed to declare. "record" is a derived
 // classification below, not a model-declarable effect.
+// Effects the model tool may declare. "record" is derived by the classifier.
 const declared = ["pay", "delete", "run", "send", "move", "agree"];
 // The first match wins, so the most expensive reading is the one we ask about.
 // Highest-priority risk wins when a step matches more than one category.
+// Highest-priority classification wins when more than one category matches.
 const order = ["pay", "delete", "run", "send", "record", "move", "agree"];
 const effects = ["none", ...declared];
 
@@ -23,6 +33,11 @@ const effects = ["none", ...declared];
  * Localized button/control-name vocabulary for Latin-script languages.
  * Each phrase becomes part of a Unicode-aware regex with letter/number
  * boundaries, reducing partial-word matches such as "Book" in "Bookmarks".
+ */
+/**
+ * Localized Latin-script phrases matched against visible button/control names.
+ * Each phrase is compiled into a Unicode-aware expression with letter/number
+ * boundaries, preventing partial matches such as "Book" inside "Bookmarks".
  */
 const latin = {
   pay: [
@@ -129,6 +144,11 @@ const latin = {
  * These patterns are checked independently because a Latin-style boundary
  * would not reliably separate words in scripts without spaces.
  */
+/**
+ * CJK, Korean, Arabic and Devanagari phrases without whitespace word boundaries.
+ * These are checked independently because a Latin-style word boundary is not
+ * reliable for languages/scripts whose words are not separated by spaces.
+ */
 const unspaced = {
   pay: /支付|付款|购买|購買|下单|下單|订购|訂購|結帳|结账|結賬|購入|注文|支払|予約する|결제|구매|주문|지불|ادفع|شراء|دفع|भुगतान|खरीद/u,
   delete:
@@ -139,6 +159,7 @@ const unspaced = {
     /授权|授權|允许|允許|批准|安装|安裝|許可|承認|インストール|허용|승인|설치/u,
 };
 // Compile the local vocabulary once at module load, not on every action.
+// Compile localized phrase patterns once at module load.
 const patterns = Object.entries(latin).map(([kind, words]) => [
   kind,
   RegExp(
@@ -154,6 +175,11 @@ const harmless =
  * Known harmless labels are excluded first; otherwise the first matching
  * category in the declared table order wins. Missing/harmless names return null.
  */
+/**
+ * Infer a consequence category from an accessible control name.
+ * Explicit harmless labels are excluded first; otherwise the first matching
+ * category in the local vocabulary wins. Missing/harmless names return null.
+ */
 function named(name) {
   if (!name || harmless.test(name)) return null;
   for (const [kind, pattern] of patterns)
@@ -165,6 +191,10 @@ function named(name) {
 /**
  * Foreground application classifiers. These patterns consume an app/window
  * identity supplied by the caller, not a model-provided app name.
+ */
+/**
+ * Foreground application classifiers. These patterns consume app/window IDs
+ * supplied by the desktop layer, not a model-provided application description.
  */
 const terminals =
   /terminal|iterm|warp|ghostty|kitty|alacritty|wezterm|hyper|tabby|rio\\b|^(?:cmd|powershell|pwsh|conhost|wsl|bash|putty|mintty|openconsole)(?:\\.exe)?$|vscode|^code(?: - insiders)?(?:\\.exe)?$|cursor|todesktop|windsurf|vscodium|zed|jetbrains|idea64|pycharm|webstorm/i;
@@ -185,6 +215,12 @@ const commands =
  * messenger Enter may send a message; other apps are unknown unless the model
  * explicitly declared effect:none.
  */
+/**
+ * Classify Enter, Space or a typed line break in the current app.
+ * Unknown app identity is conservative: the effect is "unknown". A terminal
+ * maps submission to "run", a messenger to "send"; in other apps a declared
+ * non-none effect remains unknown, while effect:none needs no extra category.
+ */
 function submits(step, app) {
   if (!app) return "unknown";
   if (terminals.test(app.id)) return "run";
@@ -198,6 +234,13 @@ function submits(step, app) {
  * cut/move-like chord, and terminal paste receive special handling. Ordinary
  * editing/navigation shortcuts return null. Chords outside the known grammar
  * are marked unknown so the caller can request a human review.
+ */
+/**
+ * Infer the consequence of one normalized key chord.
+ * Submission keys, modified Enter, delete/backspace, mail Ctrl/Cmd+Shift+D and
+ * paste/cut combinations receive special handling. Ordinary editing/navigation
+ * keys return null; combinations outside the recognized chord grammar become
+ * "unknown" so the higher-level guard can require review.
  */
 function key(step, app, platform) {
   const chord = step.text.toLowerCase();
@@ -247,6 +290,11 @@ function key(step, app, platform) {
  * A message/file/list entry named "Delete" does not prove that clicking it
  * deletes something; other roles can still provide control-name evidence.
  */
+/**
+ * Exclude list-item names from control-name inference.
+ * A file/message named "Delete" or "Send" is content, not evidence about what
+ * selecting that row will do.
+ */
 const command = (item) => (item?.role === "listitem" ? null : item);
 
 // Returns why this step could cost something, or null if it couldn't.
@@ -257,6 +305,13 @@ const command = (item) => (item?.role === "listitem" ? null : item);
  * findings, but cannot suppress them. Clicks consult the visible control name;
  * unnamed/unavailable click targets can become unknown. Press and newline-type
  * actions are classified using the app-specific key/submission rules.
+ */
+/**
+ * Return the strongest risk classification for one action, or null.
+ * Record is classified directly; declared model effects are additional evidence.
+ * Click/double-click names are inspected locally; unnamed/unavailable click
+ * targets may be unknown. Press and newline-containing type actions use the
+ * app-specific keyboard/submission rules above.
  */
 function cost(step, { item: target, app, platform = process.platform } = {}) {
   const found = [];
@@ -287,6 +342,12 @@ function cost(step, { item: target, app, platform = process.platform } = {}) {
  * a click on an item that is not a recognized control also requires a hand.
  * This does not decide every review case—the higher-level Guard also considers
  * visible target identity, mode, and whether an action is reversible.
+ */
+/**
+ * Decide when the high-level guard requires physical confirmation.
+ * Payment, deletion, command execution and unknown consequences always require
+ * a hand. A click on an item that is not recognized as a command/control also
+ * requires a hand. Other review policies are handled by controls/guard.js.
  */
 function needsHand(step, kind, item) {
   return (
