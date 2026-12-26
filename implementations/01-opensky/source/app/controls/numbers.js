@@ -1,3 +1,12 @@
+/**
+ * Numbered-control overlay and local speech/text command parser.
+ *
+ * It converts a visible accessibility map into numbered badge positions,
+ * remembers the exact local control targets for a short lifetime, and routes
+ * a selected number through Guard's native target verification before clicking.
+ * It never gives the model raw native element IDs or guesses a target after the
+ * list expires.
+ */
 const { chineseCommands, spoken } = require("../commands");
 const { hit } = require("./map");
 
@@ -25,6 +34,11 @@ for (const tens of ["十", "二十", "三十", "四十"]) {
 const limit = 48;
 const lifetime = 20000;
 
+/**
+ * Parse a selection token as either a one/two-digit number or an exact
+ * localized number word. Only indices 1..48 are returned; zero denotes an
+ * invalid/malformed selection and is distinct from no recognized command.
+ */
 function selection(value, names) {
   const index = /^[1-9]\d?$/.test(value) ? Number(value) : names.indexOf(value);
   return index > 0 && index <= limit ? index : 0;
@@ -32,6 +46,12 @@ function selection(value, names) {
 
 // “Click three dots” or “click one of the results” names something on the
 // screen. It's no choice from the list.
+/**
+ * Decide whether text after "click" looks like a named UI target rather than a
+ * numbered choice. This lets the parser leave phrases such as "click three
+ * dots"/"click results" to the ordinary command/model path when no number
+ * overlay is active, while number-like/extra-clause input stays local-invalid.
+ */
 function names(value) {
   const next =
     value
@@ -42,6 +62,19 @@ function names(value) {
 
 // Zero reserves malformed selections locally. Never guess a target or ask a
 // model to interpret an expired number, an extra clause or a partial match.
+/**
+ * Parse show/hide/click-number commands without invoking a model.
+ *
+ * English number commands use the shared spoken() normalizer and accept digits
+ * or generated number words through forty-eight. Chinese forms are enabled
+ * only in auto/Chinese language modes and use exact show/hide/click-number
+ * prefixes. While the overlay is active, ambiguous "click..." phrases return
+ * zero to block model interpretation; when inactive, unrelated named-target
+ * commands can return undefined so normal command handling continues.
+ *
+ * Return values: "show"/"hide", a valid integer selection, 0 for a recognized
+ * but invalid/expired-style selection, or undefined for an unrelated phrase.
+ */
 function numberCommand(input, active = false, language) {
   if (chineseCommands(language)) {
     const phrase = input.trim().replace(/[。！.!]$/, "");
@@ -74,6 +107,15 @@ function numberCommand(input, active = false, language) {
 // readable. Otherwise it sits on the control's corner. Only the positions
 // (logical pixels) leave the main process.
 const half = 14;
+/**
+ * Place numbered badges near controls without obscuring the controls themselves.
+ * Sort controls top-to-bottom/left-to-right, convert their 0..1000 rectangles
+ * into logical pixels, and search left/right/below/above for a badge-sized
+ * square that is on-screen, not crowded and outside all control rectangles.
+ * If no side location fits, use the control's clamped upper-left corner unless
+ * that badge would collide with a previous one. Recheck hit() at each control
+ * center and cap the output at 48 targets.
+ */
 function layout(items, { width, height }, buttonsOnly = false) {
   const points = [],
     targets = [];
@@ -127,6 +169,11 @@ function layout(items, { width, height }, buttonsOnly = false) {
   return { points, targets };
 }
 
+/**
+ * Stateful numbered-overlay controller for one Guard instance.
+ * UI callbacks (show/hide/click/expire), display size and access lifecycle are
+ * injected so the command parser/layout can be tested without real UI input.
+ */
 class Numbers {
   constructor({ guard, size, show, hide, click, expire }) {
     Object.assign(this, { guard, size, show, hide, click, expire });
@@ -135,6 +182,12 @@ class Numbers {
   get active() {
     return !!this.targets;
   }
+  /**
+   * Invalidate pending show/map work and hide any active number overlay.
+   * revision invalidates a snapshot/preview that is still awaiting accessibility
+   * data. keepAccess is used during a chosen item so Guard can retain the
+   * original native references until selection/approval completes.
+   */
   clear(keepAccess = false) {
     // A snapshot or a preview can still be loading with no badges visible.
     this.revision++;
@@ -144,6 +197,16 @@ class Numbers {
     this.hide();
     if (!keepAccess) this.guard.access.close();
   }
+  /**
+   * Execute a parsed overlay command.
+   *
+   * "show" clears prior state, maps current controls, computes badge positions,
+   * stores the matching target objects and starts a 20-second expiry timer.
+   * A numeric choice is accepted only before expiry; the overlay is hidden
+   * before awaiting Guard.select(), and the original native target is then
+   * clicked through the injected action callback. Invalid, expired or hide
+   * commands clear state and return a specific user-facing message.
+   */
   async run(command) {
     const { guard } = this;
     if (command === "show") {
