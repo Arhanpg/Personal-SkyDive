@@ -1,3 +1,11 @@
+/**
+ * Model-facing zoom schema and one-use close-up inspection lifecycle.
+ *
+ * Only providers exposing a request/response zoom callback receive the zoom
+ * instruction. This module accepts a zoom request only as a separate tool
+ * batch, uses one previously observed full-screen frame, and limits the number
+ * of close-ups. The executor itself never dispatches a zoom action.
+ */
 // Only request/response vision connections can return a close-up as their
 // next (and only) image. The executor never accepts a zoom action.
 const { validate, modelTool, modelSteps } = require("./commands");
@@ -9,9 +17,15 @@ const detailPrompt =
 const fullPrompt = "Full screen again. Use full-screen coordinates.";
 const outdatedPrompt =
   "That part of the screen changed in the meantime, so there is no close-up. This is the full screen now. Decide again from it without the same close-up. Use full-screen coordinates.";
+// Add the zoom action to the provider tool schema only when a zoom callback exists.
 const desktopTool = (client) =>
   modelTool(client, typeof client.zoom === "function" ? zoomInstructions : "");
 
+/**
+ * Validate a normalized 0..1000 crop rectangle.
+ * All four fields must be integers; width/height must be 10..500 and the
+ * rectangle must remain inside the full-screen grid.
+ */
 function validRegion(region) {
   const { x, y, w, h } = region ?? {};
   return (
@@ -27,6 +41,11 @@ function validRegion(region) {
   );
 }
 
+/**
+ * Check that a value is a small accepted JPEG/PNG base64 data URL.
+ * This is a cheap shape check before decoding; it does not prove the image is
+ * fresh or corresponds to a requested screen region.
+ */
 const inline = (image) =>
   typeof image === "string" &&
   (image.length - image.indexOf(",") - 1) % 4 === 0 &&
@@ -35,6 +54,11 @@ const inline = (image) =>
 // Both crop edges round inwards, each by less than one pixel. Test them
 // separately, since their combined rounding error can approach two pixels.
 const epsilon = 1e-8;
+/**
+ * Verify that the crop region returned by the capture backend corresponds to
+ * the requested normalized rectangle, allowing only inward pixel-rounding
+ * error on each edge. Horizontal/vertical comparisons are independent.
+ */
 function matchesCrop(box, region, bounds) {
   if (!region) return false;
   return [
@@ -58,6 +82,11 @@ function matchesCrop(box, region, bounds) {
 // Fractional coordinates are intentional. Round once, in the desktop driver.
 // A crop's right and bottom edges are exclusive. Never let a point fall just
 // outside the area that was sent, including on a scaled display.
+/**
+ * Check a translated point remains within the crop's exclusive right/bottom
+ * edges. With known display dimensions, validate the rounded logical pixel too
+ * so a high-DPI subpixel point cannot round outside the captured crop.
+ */
 function inside(value, start, size, length) {
   // The input driver rounds to a logical pixel. Check that pixel too,
   // especially on a high-DPI monitor where the crop can be subpixel.
@@ -69,6 +98,11 @@ function inside(value, start, size, length) {
     pixel < ((start + size) * length) / 1000 - epsilon
   );
 }
+/**
+ * Translate one action from close-up-image coordinates back to full-screen
+ * normalized coordinates. Only move/click/double/right-click/label and visual
+ * marks are supported; waits pass through. Marks are clipped to the full grid.
+ */
 function translate(step, crop, bounds) {
   if (step.action === "wait") return step;
   const { x, y, w, h } = crop;
@@ -98,6 +132,13 @@ function translate(step, crop, bounds) {
   return point;
 }
 
+/**
+ * Holds the current screenshot binding and at most three close-up inspections.
+ * Each read consumes the prior one-use action binding; a close-up result must
+ * be a distinct image/frame and its actual crop region is verified before the
+ * model sees it. A close-up action is translated and sent through the bound
+ * full-screen Guard dispatcher, never through a separate unguarded executor.
+ */
 class View {
   #client;
   #source;
@@ -105,11 +146,21 @@ class View {
   #bounds;
   #last;
 
+  /** Store the provider/Guard client and initialize the per-request zoom count. */
   constructor(client) {
     this.#client = client;
     this.count = 0;
   }
 
+  /**
+   * Read a full frame or one detailed crop for the current request.
+   *
+   * Drop the previous one-use binding first. A requested close-up requires the
+   * original full-screen data URL and invokes client.zoom(); an outdated target
+   * falls back to a fresh full-screen frame with an explicit prompt. Validate
+   * returned image/frame distinction and crop geometry, associate the image
+   * with client.observe(), then create the next bound action dispatcher.
+   */
   async read(current, box) {
     const client = this.#client;
     // Drop the previous one-use binding before requesting any new image.
@@ -169,6 +220,13 @@ class View {
     return { image, prompt, hint: box ? "" : hint };
   }
 
+  /**
+   * Resolve a provider tool batch into either a local zoom request or validated
+   * action steps. Zoom must be a single effect:none step, on a full-screen view,
+   * with a valid region and fewer than three prior close-ups. Actions produced
+   * from a close-up must be one step and are translated back into full-screen
+   * coordinates before normal command validation.
+   */
   resolve(batch) {
     if (Array.isArray(batch) && batch.some((s) => s?.action === "zoom")) {
       const step = batch[0];
@@ -200,16 +258,23 @@ class View {
     };
   }
 
+  // Preserve Guard/reference comparison semantics when a zoom frame is active.
   forComparison(steps) {
     return this.#run?.forComparison?.(steps) ?? steps;
   }
 
   // Whether those steps may come again, because they werengt sent. See lookAgain
   // in guard.js.
+  // Expose whether the previous bound dispatcher sent no native action.
   get unsent() {
     return !!this.#last?.unsent?.();
   }
 
+  /**
+   * Consume the current one-use dispatcher and hand it the validated actions.
+   * Clear the screenshot source/binding before invoking so it cannot be replayed
+   * after success, error or a late model response.
+   */
   act(steps) {
     const run = this.#run;
     this.#run = this.#source = null;
