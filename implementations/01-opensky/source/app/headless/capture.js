@@ -1,3 +1,10 @@
+/**
+ * Electron-free screen geometry, cursor and screenshot adapter for the CLI.
+ *
+ * The backend is selected by OS/session: ffmpeg + xdotool for X11, grim and the
+ * Linux driver for Hyprland, CoreGraphics/screencapture/sips for macOS, and
+ * PowerShell/System.Drawing plus user32 DPI/cursor APIs for Windows.
+ */
 // Screen capture without Electron. Frames and crops come from system tools,
 // geometry from the same API the input driver uses, so the 0–1000 grid maps
 // onto the space that move() expects on each platform.
@@ -8,6 +15,12 @@ const path = require("node:path");
 const { linux } = require("../linux");
 
 // A cancel stops the helper, so the files it writes can be removed.
+/**
+ * Run one system capture helper and return its raw stdout buffer.
+ * Each child has a 15-second timeout and 64-MiB output cap; AbortSignal is
+ * forwarded to execFile. Missing tools produce an install hint, cancellation
+ * is normalized, and PowerShell's known AV-block response is sanitized.
+ */
 function run(file, args, signal) {
   return new Promise((resolve, reject) => {
     execFile(
@@ -44,17 +57,27 @@ function run(file, args, signal) {
 
 // Setup such as a geometry lookup can outlast a cancel, so the request's
 // signal is checked right before each capture helper starts.
+/**
+ * Wrap an injected execution function with a pre-launch abort check.
+ * This catches cancellation that occurred while geometry/setup work was being
+ * awaited before the external screenshot helper was started.
+ */
 const guard = (exec, signal) => (file, args) => {
   if (signal?.aborted) throw Error("Cancelled");
   return exec(file, args, signal);
 };
 
+// Package a raw image buffer as a data URL for the agent/UI transport.
 const jpeg = (buffer) =>
   "data:image/jpeg;base64," + Buffer.from(buffer).toString("base64");
 const png = (buffer) =>
   "data:image/png;base64," + Buffer.from(buffer).toString("base64");
 
 // Same scaling as bar.js media(): longest side at most 1440 px.
+/**
+ * Preserve the aspect ratio while limiting a full screenshot to 1440 pixels
+ * on its longest edge. This limits image payload size sent to the model.
+ */
 function fit(width, height) {
   const scale = Math.min(1, 1440 / Math.max(width, height));
   return {
@@ -64,6 +87,11 @@ function fit(width, height) {
 }
 
 // Map a 0–1000 grid rectangle onto a width × height area, kept inside it.
+/**
+ * Convert a normalized 0..1000 rectangle into a pixel crop fully inside an
+ * image/display. The origin is floored, dimensions are clamped to remaining
+ * space, and at least one pixel is retained for each dimension.
+ */
 function region({ x, y, w, h }, width, height) {
   const left = Math.min(width - 1, Math.max(0, Math.floor((width * x) / 1000)));
   const top = Math.min(
@@ -83,9 +111,16 @@ function region({ x, y, w, h }, width, height) {
 
 // A window ID in the backend's format, or null when no window has focus or
 // the answer can't be read. Zero means no window on both backends.
+// Validate a backend-specific foreground-window ID and normalize zero to null.
 const windowId = (value, format) =>
   format.test(value) && !/^(0x)?0+$/i.test(value) ? value : null;
 
+/**
+ * Build the X11 capture backend.
+ * It rejects Wayland unless the Hyprland backend is selected and requires
+ * DISPLAY. xdotool supplies display size, active window and pointer; ffmpeg
+ * x11grab produces one frame/crop without drawing the mouse cursor.
+ */
 function x11(exec, env) {
   if (env.WAYLAND_DISPLAY)
     throw Error("Screen capture requires Hyprland or an X11 session.");
@@ -167,6 +202,11 @@ function x11(exec, env) {
 }
 
 // grim works in logical layout coordinates, like hyprctl and the driver.
+/**
+ * Build the Hyprland backend using the project's Linux driver for monitor and
+ * cursor geometry. hyprctl supplies active-window identity; grim captures the
+ * named monitor in logical layout coordinates, without an overlay pointer.
+ */
 function hyprland(exec, env) {
   const driver = linux(env, exec);
   return {
@@ -219,6 +259,12 @@ function hyprland(exec, env) {
   };
 }
 
+/**
+ * Create the macOS CoreGraphics geometry/cursor adapter through koffi FFI.
+ * CGMainDisplayID/CGDisplayBounds provide the primary display bounds;
+ * CGEventCreate/CGEventGetLocation read cursor position, and each created
+ * CoreGraphics event is released in finally.
+ */
 function quartz() {
   const ffi = require("koffi");
   const lib = ffi.load(
@@ -249,11 +295,16 @@ function quartz() {
 }
 
 // The PNG header stores the pixel size at a fixed offset.
+// Read width/height from the PNG IHDR chunk at its fixed byte offsets.
 const pngSize = (b) => ({
   width: b.readUInt32BE(16),
   height: b.readUInt32BE(20),
 });
 
+/**
+ * Run screenshot work inside a unique temporary directory and recursively
+ * remove it in finally, including when capture, conversion or file reads fail.
+ */
 async function scratch(work) {
   const dir = await fs.mkdtemp(path.join(tmpdir(), "opensky-capture-"));
   try {
@@ -265,6 +316,11 @@ async function scratch(work) {
 
 // Bounds and pointer are CoreGraphics points, the space CGEventCreateMouseEvent
 // uses in native.js. screencapture -R also takes points.
+/**
+ * Build the macOS capture backend using CoreGraphics for coordinate geometry
+ * and native screencapture/sips commands for image bytes. Full frames are
+ * converted to JPEG quality 78 and reduced to at most 1440 px; crops remain PNG.
+ */
 function mac(exec, cg) {
   const bounds = async () => {
     const b = cg.bounds();
@@ -328,6 +384,11 @@ function mac(exec, cg) {
 // metrics all use physical pixels, the same space PowerShell captures in.
 // If awareness was already fixed by a manifest the call fails harmlessly and
 // the three calls still agree with each other.
+/**
+ * Create the Windows user32 geometry/cursor adapter through koffi.
+ * It requests per-monitor-v2 DPI awareness so screen metrics, GetCursorPos and
+ * the native input driver's SetCursorPos coordinate system remain consistent.
+ */
 function user32() {
   const ffi = require("koffi");
   const lib = ffi.load("user32.dll");
@@ -347,6 +408,12 @@ function user32() {
 }
 
 // Only finite numbers reach the script, never model text.
+/**
+ * Generate the fixed PowerShell/System.Drawing capture script.
+ * Only numeric crop coordinates are interpolated by the caller; no model text
+ * or user-supplied PowerShell fragments enter this script. Full-frame images
+ * are resized to 1440 px max and encoded JPEG quality 78; crops are PNG.
+ */
 function shot(kind, r) {
   const head = `$ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
@@ -388,6 +455,12 @@ $t.Save($o,$c,$p)
   );
 }
 
+/**
+ * Build the Windows image-capture backend.
+ * PowerShell writes base64 image bytes to stdout; its output is validated
+ * before decoding. Bounds/cursor come from the user32 adapter. crop() coerces
+ * x/y/w/h to finite numbers before passing them into the script generator.
+ */
 function windows(exec, win) {
   const powershell = async (script, signal) => {
     const out = String(
@@ -420,6 +493,12 @@ function windows(exec, win) {
   };
 }
 
+/**
+ * Select and construct the platform/session capture backend.
+ * macOS and Windows use native geometry adapters unless one is injected.
+ * Linux chooses Hyprland when HYPRLAND_INSTANCE_SIGNATURE is present,
+ * otherwise the X11 backend (which explicitly rejects Wayland).
+ */
 function createScreen({
   platform = process.platform,
   env = process.env,
