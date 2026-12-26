@@ -1,3 +1,11 @@
+/**
+ * Provider configuration, credential precedence, model catalogs and privacy
+ * defaults used by the desktop app and headless CLI.
+ *
+ * This module does not make provider requests. It resolves which provider/model
+ * and credential should be used, keeps API keys out of child-process
+ * environments, validates saved settings and filters remote model catalogs.
+ */
 const { languageCode } = require("./languages");
 const { localModel, studioId } = require("./local-services");
 const { normalizeBaseUrl } = require("./gateway-url");
@@ -5,17 +13,31 @@ const { normalizeBaseUrl } = require("./gateway-url");
 const reviewModes = ["matters", "all", "never"];
 // Earlier versions also had “clicks”, or saved no answer at all. Both ask only
 // when it matters, like a new setup.
+/**
+ * Resolve the persisted approval mode against the supported vocabulary.
+ * Legacy/unknown values fail back to the conservative "matters" mode.
+ */
 const reviewLevel = (config) =>
   reviewModes.includes(config.reviewMode) ? config.reviewMode : "matters";
 // 0.8.0 saved “all” for everyone, so it doesn't show what somebody wants. Move
 // it once. `asksLess` is false until the bar has said so, and true after that or
 // after any choice in Settings, which then stays.
+/**
+ * One-time migration for older configurations that inherited "all" by default.
+ * The migration only changes a legacy config without an explicit asksLess value.
+ */
 const askLess = (config) =>
   config.reviewMode === "all" && config.asksLess === undefined
     ? { ...config, reviewMode: "matters", asksLess: false }
     : config;
 // Opening the bar starts listening, unless someone turned that off. A live
 // conversation sends sound and the screen away, so there it waits for a yes.
+/**
+ * Decide whether opening the app should begin listening automatically.
+ * Voice can be disabled outright; otherwise an explicit autoListen preference
+ * wins, falling back to voice availability only when this is not a direct/live
+ * conversation that requires a fresh opt-in.
+ */
 const listensOnOpen = (config, { voiceHere, direct }) =>
   config.voice !== false && (config.autoListen ?? (voiceHere && !direct));
 const names = {
@@ -57,6 +79,16 @@ const variables = {
 };
 // Read only the provider settings we use. Keep credentials out of the
 // environment inherited by helpers, browsers and other apps we start.
+/**
+ * Extract only the provider-related environment values this app recognizes,
+ * then remove credential-like keys from the environment inherited by child
+ * helpers, browsers and launched apps.
+ *
+ * The returned object retains known provider variables, custom base URL and
+ * model override. Deletion is case-insensitive for known names and also removes
+ * any variable whose name ends in _API_KEY, even if this module does not use it.
+ * This function intentionally mutates the supplied env object.
+ */
 function takeProviderEnvironment(env) {
   const settings = Object.create(null);
   const names = new Set(Object.values(variables));
@@ -76,6 +108,7 @@ const liveModels = {
 };
 // Button names make Gemini Live click worse. Where several buttons share a
 // name, it often picks the wrong one. MiniCPM can't click at all.
+// Whether a provider can safely use named UI controls in addition to coordinates.
 const sharesNames = (id) => id !== "gemini" && id !== "minicpm";
 const defaults = {
   openai: "gpt-6.1-terra",
@@ -96,6 +129,11 @@ const defaults = {
 };
 
 // Keep existing fallback priority so adding another key does not reroute requests.
+/**
+ * Preserve the existing provider-key fallback order for the app's default
+ * provider selection. A provider qualifies when either its environment
+ * variable or its saved credential slot is present.
+ */
 function availableKey(config, env = process.env) {
   return [
     "gemini",
@@ -106,6 +144,11 @@ function availableKey(config, env = process.env) {
     "trustedrouter",
   ].find((id) => env[variables[id]] || config[slots[id]]);
 }
+/**
+ * Combine provider model defaults, the local Ollama model preference, the
+ * OPENSKY_MODEL API override and per-provider saved model selections.
+ * The final config.models spread takes precedence over earlier defaults.
+ */
 function modelSettings(config, env = process.env) {
   return {
     ...defaults,
@@ -115,6 +158,10 @@ function modelSettings(config, env = process.env) {
   };
 }
 // A custom key only applies to its configured root, including any tenant path.
+/**
+ * Normalize the configured custom gateway root only when both its API key and
+ * base URL are present. Invalid/missing configuration returns the empty string.
+ */
 function customEnvRoot(env) {
   if (!env.OPENSKY_CUSTOM_API_KEY || !env.OPENSKY_CUSTOM_BASE_URL) return "";
   try {
@@ -125,6 +172,11 @@ function customEnvRoot(env) {
 }
 // A key set on the computer comes before a saved one, unless somebody entered
 // theirs while it was set. Two ways to use one service still share that choice.
+/**
+ * Determine whether a provider should use an environment variable instead of
+ * its saved encrypted key. Custom API keys are bound to one normalized root;
+ * an explicitly entered saved key can override a key inherited from env.
+ */
 function activeVariable(id, config, env) {
   if (
     id === "custom" &&
@@ -136,11 +188,19 @@ function activeVariable(id, config, env) {
   return env[variables[id]] ? variables[id] : null;
 }
 // Without the saved key, the one set on the computer counts again.
+/**
+ * Remove one encrypted provider slot and its enteredKeys priority marker while
+ * preserving other saved credentials and markers.
+ */
 function forgetKey(config, slot) {
   const { [slot]: _, enteredKeys = [], ...next } = config;
   const rest = enteredKeys.filter((name) => name !== slot);
   return rest.length ? { ...next, enteredKeys: rest } : next;
 }
+/**
+ * Return safe credential availability metadata, not credential values.
+ * saved is only a boolean; env names identify the selected source variable.
+ */
 function credentials(config, env = process.env) {
   const result = Object.fromEntries(
     Object.keys(slots).map((id) => [
@@ -154,6 +214,12 @@ function credentials(config, env = process.env) {
   result.custom.envBaseUrl = customEnvRoot(env);
   return result;
 }
+/**
+ * Resolve one provider key from the selected environment variable or decrypt
+ * its saved encrypted slot. Custom gateway secrets are prefixed with the
+ * normalized base URL and are returned only if that prefix still matches the
+ * currently configured customBaseUrl.
+ */
 function readKey(id, config, storage, env = process.env) {
   if (!Object.hasOwn(slots, id)) return null;
   const variable = activeVariable(id, config, env);
@@ -167,6 +233,12 @@ function readKey(id, config, storage, env = process.env) {
   return secret.startsWith(prefix) ? secret.slice(prefix.length) : "";
 }
 
+/**
+ * Apply provider-specific model ID rules.
+ * Studio delegates to studioId; local-only providers accept only their
+ * configured default identifiers; custom gateways allow up to 256 non-control
+ * characters; other providers use a restricted 1..160-character ID grammar.
+ */
 function validModel(id, model) {
   if (typeof model !== "string") return false;
   if (id === "studio") return studioId(model);
@@ -176,6 +248,14 @@ function validModel(id, model) {
     return !!model.trim() && /^[^\p{Cc}]{1,256}$/u.test(model);
   return /^[~a-zA-Z0-9._:/-]{1,160}$/.test(model);
 }
+/**
+ * Validate and persist provider settings.
+ *
+ * Checks provider/model compatibility, local model presence and live-model
+ * allowlists; normalizes custom gateway roots; handles approval/listening/
+ * control-sharing/language preferences; validates credential-provider prefixes;
+ * and encrypts API keys through the selected OS/system secret store.
+ */
 function saveConfig(config, prefs, storage, env = process.env) {
   const { provider: id, model, key, remove } = prefs;
   if (!Object.hasOwn(defaults, id)) throw Error("Unknown connection.");
@@ -283,6 +363,11 @@ function saveConfig(config, prefs, storage, env = process.env) {
   }
   return next;
 }
+/**
+ * Filter and shape the Codex subscription model catalog.
+ * Only visible image-capable models with valid IDs are retained; audio/default
+ * preference and supported service tiers are projected into the UI shape.
+ */
 function codexModels(data) {
   if (!Array.isArray(data)) return [];
   return data
@@ -311,9 +396,18 @@ function codexModels(data) {
 }
 // One malformed catalog entry should not hide the other models. Strings also
 // have includes(), but only an array can declare individual capabilities.
+/**
+ * Check a model capability only when the source field is an actual array.
+ * A string with includes() is deliberately not accepted as a capability list.
+ */
 function hasCapability(list, name) {
   return Array.isArray(list) && list.includes(name);
 }
+/**
+ * Filter OpenRouter catalog entries to models with image input and tool support.
+ * Batch-only variants are excluded, then audio-capable models sort first and
+ * remaining models sort by ID for stable presentation.
+ */
 function routerModels(data) {
   return data
     .filter(
