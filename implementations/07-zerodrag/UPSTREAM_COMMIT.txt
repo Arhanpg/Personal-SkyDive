@@ -1,6 +1,7 @@
-Repository: GeekLuffy/ZeroDrag
-Branch: main
-Commit: 093387563446894d4eada32a67bb1870d409bea9
-Snapshot date: 2026-12-26
-Stars: 44
-Forks: 9
+Upstream: GeekLuffy/ZeroDrag
+Source version: 1.4.1
+Uploaded ZIP: ZeroDrag-main(1).zip
+Uploaded ZIP SHA-256: 36ad542e2642adfe45664d4facc186b186920e185bf61d81fdd6dd85108cd416
+Commit SHA: NOT RECOVERABLE FROM ZIP EXPORT (no .git metadata)
+Files catalogued: 145
+Audit comment headers: 82
