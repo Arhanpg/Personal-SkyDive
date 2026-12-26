@@ -1,10 +1,3 @@
-/**
- * Headless CLI action approval.
- *
- * Unlike desktop mode, the CLI cannot use the app's approval window, so it
- * reads an explicit one-time code from the controlling terminal (/dev/tty),
- * never from stdin. This keeps piped model input from answering its own prompt.
- */
 // The desktop reviews guarded steps in its own window. Headless, the only
 // channel the model and a pipe can't answer is the controlling terminal, so
 // approval is read from /dev/tty and never from stdin. Each prompt shows a new
@@ -14,11 +7,6 @@ const tty = require("node:tty");
 const { randomInt } = require("node:crypto");
 const { createInterface } = require("node:readline");
 
-/**
- * Open the controlling terminal for a separate human approval prompt.
- * Return null when the path cannot be opened or is not a TTY; callers then
- * refuse guarded actions instead of falling back to stdin or an untrusted pipe.
- */
 function openTerminal(file = "/dev/tty") {
   let fd;
   try {
@@ -36,11 +24,6 @@ function openTerminal(file = "/dev/tty") {
   };
 }
 
-/**
- * Convert terminal control/format code units into visible \\uXXXX escapes.
- * Newline and tab are retained for readable multi-line output. This is applied
- * to model-provided text before it is written into the approval terminal.
- */
 // Escape control and format characters so model text can't move the cursor,
 // clear a line or reorder what the terminal shows. Newlines and tabs stay.
 const escapeCodeUnit = (u) =>
@@ -53,8 +36,6 @@ const printable = (text) =>
   );
 // Match the desktop approval's hidden characters. Keep the quoted text
 // reversible, including a literal backslash followed by an escape.
-// JSON-quote a value, then escape invisible separators so the displayed text
-// remains unambiguous and can be interpreted without terminal formatting.
 const quote = (text) =>
   printable(JSON.stringify(text)).replace(
     /[\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0]/gu,
@@ -63,11 +44,6 @@ const quote = (text) =>
 const pointer = (a) => a === "move" || a.includes("click") || a === "scroll";
 
 // Only the fields the runner uses for this action, already validated.
-/**
- * Render the action fields the person is being asked to approve.
- * Coordinates are shown as percentages; text-bearing actions are quoted and
- * escaped so model text cannot impersonate terminal control sequences.
- */
 function describe({ action, x, y, dy, text }) {
   return [
     action.replaceAll("_", " "),
@@ -83,11 +59,6 @@ function describe({ action, x, y, dy, text }) {
 const wait = 24000;
 
 // Null if nobody answered in time.
-/**
- * Wait for one terminal line, timeout or AbortSignal.
- * Listeners/timer are removed on every settlement path. A line received after
- * the 24-second deadline (including after machine sleep) is treated as no vote.
- */
 function answer(lines, signal) {
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -117,21 +88,10 @@ function answer(lines, signal) {
   });
 }
 
-/**
- * Create the headless approval callback.
- * Every approval generates a fresh random four-digit code. Only an exact
- * trimmed match allows the batch; timeout, closed TTY, wrong input or abort
- * rejects the action. The TTY and code generator are injectable for tests.
- */
 function terminalApprover({
   open = openTerminal,
   code = () => String(randomInt(1000, 10000)),
 } = {}) {
-  /**
-   * Display the action summary and block until the person explicitly approves.
-   * The prompt is closed and the input stream destroyed in finally, regardless
-   * of approval, refusal, timeout or cancellation.
-   */
   return async function approve(steps, signal) {
     // A cancelled batch must not show its prompt over the next request's.
     if (signal?.aborted) throw Error("Cancelled");
