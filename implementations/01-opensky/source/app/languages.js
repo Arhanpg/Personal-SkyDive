@@ -1,3 +1,11 @@
+/**
+ * Language and multilingual local-command utilities.
+ *
+ * It normalizes locale identifiers, maps supported languages to ASR/provider
+ * IDs, creates language-aware model instructions, and maintains a small local
+ * phrase table for safe short commands and Stop/refusal recognition. It does
+ * not perform speech recognition itself.
+ */
 const phrases = require("./phrases.json");
 
 // The picker and the prompt use the same closed list. Never interpolate a raw
@@ -34,9 +42,19 @@ const english = new Intl.DisplayNames("en", {
   fallback: "none",
 });
 const name = (code) => writingSystems[code] || english.of(code) || code;
+/**
+ * Normalize a locale/language name to a supported BCP-47-style identifier.
+ * Accepts common language names/codes and aliases; unsupported values fall back
+ * to the configured default rather than passing arbitrary text to ASR.
+ */
 function languageCode(value) {
   return supported.has(value) ? value : "auto";
 }
+/**
+ * Convert the normalized locale into the language token supported by Whisper.
+ * Some regional variants use an alias/base code; unknown/auto returns the
+ * provider's automatic-detection value.
+ */
 function whisperLanguage(value) {
   const id = languageCode(value);
   if (id === "auto") return "auto";
@@ -44,6 +62,11 @@ function whisperLanguage(value) {
   const token = aliases[base] || base;
   return whisperCodes.has(token) ? token : null;
 }
+/**
+ * Build the model-facing language policy for the selected language.
+ * The prompt tells the assistant which language to answer in while preserving
+ * app/action tool syntax and allowing explicit language changes by the user.
+ */
 function languageInstructions(value) {
   const id = languageCode(value);
   const rule =
@@ -60,6 +83,7 @@ function languageInstructions(value) {
   );
 }
 // Resolve UI wording only for scripts in the bundled phrasebook.
+// Map regional locale IDs to the phrase-table key used by phrases.json.
 function phraseId(id) {
   if (Object.hasOwn(phrases, id)) return id;
   if (id === "zh-Hans") return "zh";
@@ -67,17 +91,30 @@ function phraseId(id) {
 }
 // Whisper uses zh for both scripts. Share only the exact shortcuts and
 // keep the selected script for examples, status text and model replies.
+/**
+ * Determine whether short local phrase commands should use a language-specific
+ * vocabulary. This is intentionally narrower than general model language support.
+ */
 function shortcutLanguage(id) {
   return id === "zh-Hant" ? "zh" : phraseId(id);
 }
+/**
+ * Remove sentence-ending punctuation while preserving punctuation that can be
+ * an intentional key/shortcut token at the end of the utterance.
+ */
 function withoutTrailingPunctuation(text) {
   return text.replace(/[。.!！?？؟۔।።]+$/u, "");
 }
+// Normalize one phrase for exact local matching without changing its meaning.
 function sentence(text) {
   return withoutTrailingPunctuation(
     text.replace(/\s+/gu, " ").trimEnd(),
   ).trim();
 }
+/**
+ * Canonicalize whitespace/case/punctuation for the local phrase registry.
+ * It is used for exact phrase lookup, not semantic/fuzzy text matching.
+ */
 function normalize(text) {
   return sentence(
     text
@@ -90,6 +127,7 @@ function normalize(text) {
 // Match only the whole command, in any language, whichever one is selected. Keep
 // every character inside the words. The phrasebook leaves out words that also
 // mean “close it”, such as “বন্ধ করো”.
+// Normalize spoken Stop/Cancel variants independently of the active UI language.
 const stopText = (text) =>
   sentence(
     text
@@ -101,6 +139,7 @@ const stopText = (text) =>
 const stops = new Set(
   Object.values(phrases).flatMap(({ stop }) => [stop].flat().map(stopText)),
 );
+// A single shared Stop detector used by audio, approval and request handlers.
 const spokenStop = (text) => stops.has(stopText(text));
 // Never fuzzy-match a transcript or treat a fragment of a request as an action.
 // Keep the phrasebook limited to scroll and opening two known applications.
@@ -117,6 +156,11 @@ for (const [code, row] of Object.entries(phrases)) {
     }
   }
 }
+/**
+ * Resolve one utterance against the registered multilingual local phrase map.
+ * Language-specific IDs are tried first, followed by permitted shared aliases.
+ * Unrecognized phrases return null so they can be handled by the model.
+ */
 function quickCommand(text, language) {
   const hit = shortcuts.get(normalize(text));
   if (!hit) return;
@@ -132,6 +176,11 @@ function quickCommand(text, language) {
   return { action: "open", text: hit.command };
 }
 let catalog;
+/**
+ * Build the UI language catalog from the supported language-code set and
+ * phrase metadata. Names are localized through Intl.DisplayNames with a
+ * fallback to English display names/code when Intl has no label.
+ */
 function languageCatalog() {
   catalog ??= [...supported]
     .map((id) => {
