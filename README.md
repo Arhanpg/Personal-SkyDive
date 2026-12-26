@@ -38,14 +38,14 @@ The source-first process has two separate measures: (1) source files actually im
 
 | Implementation | Source files imported into GitHub | ZIP catalogue size | Review checkpoint |
 |---|---:|---:|---|
-| 01 Opensky | 61 / 671 | 671 | Batch 67 |
+| 01 Opensky | 65 / 671 | 671 | Batch 68 |
 | 02–10 | Not yet imported as complete source trees | 3,731 combined | Pending detailed source-first review |
 
-The current GitHub source import remains limited to the Opensky files explicitly committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count. A recursive Git tree recount at the start of batch 67 found 57 existing Opensky source files (rather than the previous README's over-count of 63); the four batch-67 imports bring the verified count to 61 of 671.
+The current GitHub source import remains limited to the Opensky files explicitly committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count. A recursive Git tree recount after batch 67 verified 61 Opensky source paths; the four batch-68 imports bring the tracked count to 65 of 671. Two batch-68 files (`codex.js` and `complete.js`) use a clearly labelled upstream snapshot that is not byte-identical to the archived ZIP copy; see the batch report for the exact provenance boundary.
 
-**Latest detailed checkpoint:** [Opensky batch 67](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_67.md) reviews `app/browser/control.js`, `app/browser/index.js`, `app/certificates.js` and `app/chat-completions.js`, including ZIP SHA-256 checks, implementation risks and test recommendations. All four verified source snapshots were imported into GitHub; only a non-executable audit header was added to each. The previous [batch 66 report](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_66.md) remains available. The tracked Opensky source import is now 61 of 671 files; the remaining 610 Opensky files and all other project files are pending.
+**Latest detailed checkpoint:** [Opensky batch 68](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_68.md) reviews `app/chat-stream.js`, `app/coach.js`, `app/codex.js` and `app/complete.js`, with source walkthroughs, provenance notes, findings and test results. The batch report distinguishes the two ZIP-equivalent imports from the two imports sourced from upstream commit `6fb9c873135217752efc7925e1d62931d80c469e`. The previous [batch 67 report](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_67.md) remains available. The tracked Opensky source import is now 65 of 671 paths; 606 Opensky paths and all other project files remain pending.
 
-Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–65. The latest report distinguishes static review from runtime verification and records which checks were not run.
+Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–67. Batch 68 ran focused mocked unit tests, but no full desktop application build, live provider session or end-to-end desktop test.
 
 ## Import the ten audited source trees
 
@@ -65,7 +65,7 @@ The script validates the project folders and file-size limit, stages the ten imp
 - Each project bundle contains `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv` and `FUNCTION_AUDIT.csv`.
 - The aggregate package reports Python AST parsing and JavaScript syntax checks after annotation. Those are syntax checks only, not runtime or security certification.
 - Binary assets, JSON/JSONL, lockfiles and generated/vendored outputs were catalogued but not modified.
-- No application was launched or end-to-end test suite executed during batch 67.
+- Batch 68 ran 79 focused unit tests across streaming, early transcription and Codex command/protocol/environment suites. An inert test-only WebSocket stub was used; no live socket, Codex CLI, provider, browser or desktop input was exercised.
 
 ## Licensing and safety
 
