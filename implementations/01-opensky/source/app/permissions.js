@@ -1,6 +1,19 @@
+/**
+ * Platform capability/permission status shown by the onboarding and settings UI.
+ *
+ * This module reports whether the required OS permissions and helper
+ * executables are present, requests microphone permission on macOS, and can
+ * remove a stale per-app TCC entry when an older build with the same bundle ID
+ * has confused the operating system's permission record. It does not itself
+ * grant Accessibility or Screen Recording permission.
+ */
 const { execFile } = require("node:child_process");
 const { accessSync, constants, readFileSync } = require("node:fs");
 const path = require("node:path");
+/**
+ * Check whether a named executable exists in one of the supplied PATH entries
+ * and has the execute bit. The check is filesystem-only; it does not launch it.
+ */
 function available(file) {
   return (process.env.PATH || "").split(path.delimiter).some((dir) => {
     if (!dir) return false;
@@ -12,6 +25,12 @@ function available(file) {
     }
   });
 }
+/**
+ * Build the platform-specific readiness model for input, screen capture and
+ * microphone. Values such as ready/allow/settings/restricted/test/help are UI
+ * states, not proof that a live action will succeed; callers still test the
+ * native capability at runtime.
+ */
 function permissions(
   platform,
   system,
@@ -77,6 +96,11 @@ function permissions(
 }
 // macOS shows the native prompt once per app identity. After a denial
 // only the user can change the switch in Privacy & Security.
+/**
+ * Request macOS microphone access using Electron's systemPreferences adapter.
+ * Existing granted/restricted/denied states are handled separately; after a
+ * denial, only the user's System Settings switch can restore permission.
+ */
 async function requestMicrophone(system, openSettings) {
   const status = system.getMediaAccessStatus("microphone");
   if (status === "granted") return;
@@ -97,12 +121,23 @@ const lists = {
   screen: "ScreenCapture",
   mic: "Microphone",
 };
+/**
+ * One-run macOS TCC cleanup helper for stale app-identity permissions.
+ * It reads the app's CFBundleIdentifier and runs tccutil reset only for that
+ * specific valid bundle ID and one allowed service at most once per process.
+ */
 class OldAccess {
   constructor(plist, run = execFile, read = readFileSync) {
     Object.assign(this, { plist, run, read, done: new Set() });
   }
   // At most once each time Opensky runs. macOS can report new screen access
   // only after a restart, so a second reset could remove a fresh permission.
+  /**
+   * Reset one old Accessibility, ScreenCapture or Microphone TCC record.
+   * Never run a broad reset: without a dot-qualified bundle ID, return false.
+   * The done Set prevents multiple resets during one app run because macOS may
+   * not expose refreshed Screen Capture permission until the app restarts.
+   */
   async clear(kind) {
     if (!Object.hasOwn(lists, kind) || this.done.has(kind)) return false;
     this.done.add(kind);
