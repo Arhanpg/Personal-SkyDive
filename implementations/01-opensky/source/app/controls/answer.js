@@ -1,9 +1,21 @@
+/**
+ * Captures the human's short spoken response to an active approval question.
+ *
+ * Speech audio is locally chunked/gated here, transcribed through an injected
+ * callback, then matched against the exact allow/refuse vocabulary. This module
+ * does not decide which action is risky or show the question UI.
+ */
 // Hears “Allow” or the other button while a question is open. Speech becomes
 // text on this computer, even when a live model was listening before.
 const { Speech } = require("../speech");
 const { measureAudio } = require("../wave");
 const { spokenStop } = require("../languages");
 
+/**
+ * Normalize an approval phrase for exact matching.
+ * NFKC handles compatibility forms; punctuation/spacing is collapsed and
+ * apostrophes are removed so phrases like "don't" match the fixed refusal list.
+ */
 const bare = (text) =>
   String(text)
     .normalize("NFKC")
@@ -14,6 +26,12 @@ const bare = (text) =>
 const refusals = ["no", "cancel", "stop", "dont", "no thanks", "dont do it"];
 
 // “Allow” counts only as the whole sentence. Saying no is easier on purpose.
+/**
+ * Interpret one completed transcript as allow, refuse or no decision.
+ * Refusal phrases and the shared spokenStop() vocabulary win first; approval
+ * requires the entire normalized utterance to equal the configured yes word or
+ * the literal "allow". Partial/ambiguous sentences return null.
+ */
 function spokenAnswer(text, { yes, no }) {
   const said = bare(text);
   if (!said) return null;
@@ -21,7 +39,22 @@ function spokenAnswer(text, { yes, no }) {
   return said === bare(yes) || said === "allow" ? true : null;
 }
 
+/**
+ * Audio gate for a spoken approval question.
+ *
+ * It ignores the audio already in progress when the prompt appeared until
+ * eight quiet 20-ms blocks have arrived. Afterwards the Speech helper batches
+ * short audio, passes a transcript to transcribe(), and invokes answer() only
+ * for a definitive yes/no result. AbortController prevents late transcripts
+ * from answering after the prompt is closed.
+ */
 class Answer {
+  /**
+   * Configure one prompt's speech listener.
+   * rate/words identify the accepted audio format and response vocabulary;
+   * transcribe and answer are injected so provider/local speech is selected by
+   * the caller. level is an optional callback for the approval meter.
+   */
   constructor({ rate, words, transcribe, answer, level }) {
     this.controller = new AbortController();
     // Whatever was being said when the question appeared isn't an answer to it.
@@ -42,6 +75,11 @@ class Answer {
     // A short approval answer keeps its own 360 ms pause.
     this.speech.pauseBlocks = 18;
   }
+  /**
+   * Accept one full Speech-sized audio block and update the voice meter.
+   * Invalid lengths/types are ignored. Loudness resets the pre-question quiet
+   * counter; after eight quiet blocks, the audio is forwarded to Speech.push().
+   */
   audio(bytes) {
     if (this.controller.signal.aborted) return;
     // Only the same complete 20 ms blocks that Speech accepts can count
@@ -62,6 +100,10 @@ class Answer {
     }
     this.speech.push(data);
   }
+  /**
+   * Abort future/late transcription results and reset the underlying Speech
+   * pipeline so buffered audio cannot answer a later question.
+   */
   close() {
     this.controller.abort();
     this.speech.reset();
