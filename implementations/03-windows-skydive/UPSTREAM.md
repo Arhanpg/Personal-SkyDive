@@ -1,18 +1,12 @@
-# 03-windows-skydive — DollarAkshay/Windows-Skydive
+# Uploaded source snapshot — DollarAkshay/Windows-Skydive
 
-- Rank: 3 of 10
-- Upstream: https://github.com/DollarAkshay/Windows-Skydive
-- Branch: master
-- Pinned commit: `854a179d646a4604df76f25c94458e86b9bc3d61`
-- Stars on 2026-12-26: 25; forks: 1
-- License: MIT
-- Recursive Git tree file entries: 64
-- Inclusion rationale: Windows-native Rust/Tauri MCP server focused on accessibility/UIA, screenshots, mouse and keyboard; specialist building block.
+- Upstream repository: https://github.com/DollarAkshay/Windows-Skydive
+- Uploaded ZIP: Windows-Skydive-master.zip
+- ZIP SHA-256: `69b3333a877fcd87a84c796439bae022c5a48962b735bbf2e50aa2e81a27104d`
+- Version identified inside archive: 0.2.3
+- License observed: MIT
+- Files catalogued: 64
+- Source/config files annotated in audited bundle: 32
+- Exact Git commit SHA: **not recoverable from uploaded ZIP** (archive has no `.git` metadata).
 
-## Source code
-
-Run `scripts/clone-upstreams.ps1 -Only 03-windows-skydive` from the repository root to clone the actual upstream source into this directory's `source/` folder at the pinned commit. The collection uses pinned checkouts rather than copied blobs or a fake submodule.
-
-## Attribution
-
-The checkout preserves upstream history, copyright notices and its own LICENSE file. The top-level collection license does not replace the upstream license. Inspect security/build docs before execution.
+The uploaded ZIP is the source of truth for this collection. Extract its audited bundle into this directory's `source/` folder to restore the complete source tree. The bundle preserves upstream LICENSE/copyright files and adds project/file/function audit documents beside it.
