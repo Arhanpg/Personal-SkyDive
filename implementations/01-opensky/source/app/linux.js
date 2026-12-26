@@ -1,3 +1,12 @@
+/**
+ * Linux platform input, app-launch and keyboard-focus adapter.
+ *
+ * Supports GNOME Wayland through its dedicated native bridge, Hyprland Wayland
+ * through wtype/wlrctl/hyprctl, and X11 through xdotool. Other Wayland
+ * compositors fail explicitly rather than falling through to X11 commands.
+ * Helpers run as the current user; request/model text is sent through stdin or
+ * fixed argument arrays, not interpolated into shell source.
+ */
 // Linux input is deliberately unprivileged. Never interpolate a prompt into a shell.
 const { execFile, spawn } = require("node:child_process");
 const { homedir } = require("node:os");
@@ -6,6 +15,12 @@ const { normalizeShortcut } = require("./commands");
 const { waylandCommands, scrollSteps } = require("./wayland");
 const { spareKeys } = require("./x11-keys");
 
+/**
+ * Execute one native helper with bounded output/time and optional cancellation.
+ * Uses execFile (no shell), a six-second timeout and a 48-MiB output limit. If
+ * an AbortSignal fires, wait for the child to close before rejecting so any
+ * partially emitted key-down sequence has a chance to finish/release.
+ */
 function run(file, args, stdin, signal) {
   signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
@@ -41,6 +56,7 @@ function run(file, args, stdin, signal) {
     child.stdin.end(stdin);
   });
 }
+// Canonical action key names translated into XKB/X11 key symbols.
 const symbols = {
   enter: "Return",
   tab: "Tab",
@@ -71,6 +87,11 @@ const modifiers = {
   shift: "shift",
   meta: "super",
 };
+/**
+ * Normalize and validate a Linux key chord before invoking the OS tool.
+ * At most four modifiers are accepted; only the shared modifier vocabulary and
+ * one alphanumeric/punctuation/navigation key are allowed.
+ */
 function chord(value) {
   const parts = normalizeShortcut(value)
     .split("+")
@@ -115,6 +136,11 @@ const desktopSettings = {
   MATE: "mate-control-center",
 };
 // omarchy-menu only exists on Omarchy. Other desktops have their own settings.
+/**
+ * Select the desktop-specific Settings launcher.
+ * Hyprland/Omarchy uses its own menu; KDE/Cinnamon/XFCE/MATE use their control
+ * panel; GNOME is the default fallback for other supported Linux environments.
+ */
 function desktopApps(env) {
   if (env.HYPRLAND_INSTANCE_SIGNATURE) return apps;
   const desktop = (env.XDG_CURRENT_DESKTOP || "")
@@ -124,6 +150,12 @@ function desktopApps(env) {
     ? { ...apps, settings: [desktopSettings[desktop]] }
     : gnomeApps;
 }
+/**
+ * Launch one allowlisted Linux GUI program detached from the CLI.
+ * No shell is used and the returned promise resolves on spawn, not app exit.
+ * A failure is associated with the specific binary so launch() can try the
+ * next known alias only when the candidate program was genuinely missing.
+ */
 function start([bin, ...args]) {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { stdio: "ignore", detached: true });
@@ -136,6 +168,11 @@ function start([bin, ...args]) {
     });
   });
 }
+/**
+ * Launch one app ID from a fixed desktop table.
+ * Alternate Chrome/Chromium executables are attempted in order, but only
+ * ENOENT advances to another binary; an installed program's failure is final.
+ */
 async function launch(name, list = apps) {
   if (!Object.hasOwn(list, name)) throw Error("Unknown Linux application");
   const command = list[name];
@@ -156,6 +193,11 @@ async function launch(name, list = apps) {
 // so it would take the keys, end up in the next picture and pause the request
 // when the mouse passes over it. These rules cover Opensky's own windows only.
 // They live in the running compositor, never in a file, and a reload drops them.
+/**
+ * Trusted Lua rules applied only to Opensky's own Hyprland bar window.
+ * They stabilize the bar without focus-follows-mouse and allow the app to
+ * temporarily disable its initial-focus rule during request handoff.
+ */
 const barRules = `
 if not opensky_quiet then
   local function rule(name, effects)
@@ -177,6 +219,11 @@ opensky_quiet:set_enabled(true)
 hl.timer(function() opensky_quiet:set_enabled(false) end, { timeout = 400, type = "oneshot" })`;
 // Changing the focus moves the pointer to the middle of the window. Put it back
 // if it was over that window. Elsewhere, it would take the keyboard along.
+/**
+ * Generate fixed Hyprland Lua that restores focus to the prior app/window and
+ * returns the cursor to its prior position when it was over that window. The
+ * optional address is an internal compositor identity, not arbitrary model text.
+ */
 const giveBack = (window) => `
 local at = hl.get_cursor_pos()
 hl.dispatch(hl.dsp.focus({ ${window} }))
@@ -186,7 +233,15 @@ if at and now and at.x >= now.at.x and at.y >= now.at.y
   hl.dispatch(hl.dsp.cursor.move({ x = at.x, y = at.y }))
 end`;
 
+/**
+ * Construct the Linux driver for the current session.
+ *
+ * Chooses GNOME Wayland first, then detects Hyprland/X11/unsupported Wayland;
+ * exposes only capabilities valid for that session. The injected exec/keys
+ * dependencies let tests inspect exact commands and simulate abort/focus state.
+ */
 function linux(env = process.env, exec = run, keys = spareKeys({ env })) {
+  // GNOME has its own Mutter/AT-SPI bridge; do not try wtype or xdotool here.
   if (isGnomeWayland(env)) {
     const driver = gnome();
     return {
@@ -212,6 +267,11 @@ function linux(env = process.env, exec = run, keys = spareKeys({ env })) {
     if (unsupported)
       throw Error("Input requires GNOME, Hyprland or an X11 session.");
   }
+  /**
+   * Send one fixed Hyprland dispatcher expression and require an "ok" response.
+   * Callers construct expressions only from validated numeric values or known
+   * compositor window addresses; never pass raw model/user text into expr.
+   */
   async function dispatch(expr, ...options) {
     const output = await exec("hyprctl", ["dispatch", expr], ...options);
     if (output.toString().trim() !== "ok")
@@ -219,11 +279,21 @@ function linux(env = process.env, exec = run, keys = spareKeys({ env })) {
   }
   // Runs in one go, so nothing can come in between. Never put text in it that
   // came from a window or a model.
+  /**
+   * Run one trusted bundled Lua block atomically through hyprctl eval.
+   * The code strings above are static app policy; action/text payloads are
+   * carried separately and never inserted into Lua.
+   */
   async function script(lua, signal) {
     const output = await exec("hyprctl", ["eval", lua], undefined, signal);
     if (output.toString().trim() !== "ok")
       throw Error("Hyprland rejected the action. Check your Hyprland version.");
   }
+  /**
+   * Read Hyprland activewindow JSON and project only validated PID, address,
+   * XWayland flag and frame geometry. Malformed JSON is treated as unknown so
+   * private window titles/errors are not echoed back to the user.
+   */
   async function hyprWindow(signal) {
     const data = await exec(
       "hyprctl",
@@ -253,6 +323,11 @@ function linux(env = process.env, exec = run, keys = spareKeys({ env })) {
       ? window.pid + ":" + window.address
       : null;
   }
+  /**
+   * Require exactly one active Hyprland output and convert its resolution into
+   * logical coordinates using scale and rotation metadata. Multiple outputs
+   * are explicitly unsupported by this particular input path.
+   */
   async function hyprMonitor(signal) {
     const data = await exec("hyprctl", ["-j", "monitors"], undefined, signal);
     let monitors;
@@ -288,6 +363,10 @@ function linux(env = process.env, exec = run, keys = spareKeys({ env })) {
       ? { source, frame: window.frame, bounds }
       : null;
   }
+  /**
+   * Query the actual X11 keyboard-focus window with xdotool getwindowfocus -f.
+   * Reject None, PointerRoot, non-numeric, zero and out-of-range XIDs.
+   */
   async function x11Focus(signal) {
     // Ask X for the actual input focus. A window manager's active window
     // can lag behind it, and the focused child may have no WM_CLASS.
@@ -305,6 +384,11 @@ function linux(env = process.env, exec = run, keys = spareKeys({ env })) {
   }
   // Which window that is and where. X11 has one coordinate space for all
   // displays. Undefined if no window has the keyboard, and null if it's unclear.
+  /**
+   * Resolve focused X11 window geometry and verify the keyboard focus did not
+   * change during the geometry request. The focused child window ID is retained
+   * separately from its parent/outer window so typing is tied to the right field.
+   */
   async function windowAt(signal) {
     const focused = await x11Focus(signal);
     if (!focused) return;
@@ -444,6 +528,12 @@ function linux(env = process.env, exec = run, keys = spareKeys({ env })) {
           dy > 0 ? "5" : "4",
         ]);
     },
+    /**
+     * Dispatch one validated shortcut through the session's input backend.
+     * Hyprland rechecks the same active PID/address immediately before wtype;
+     * X11 uses xdotool --clearmodifiers and releases a partially held chord if
+     * cancellation interrupts the helper.
+     */
     async press(value, signal, expected) {
       supported();
       signal?.throwIfAborted();
@@ -478,6 +568,13 @@ function linux(env = process.env, exec = run, keys = spareKeys({ env })) {
     },
     // Characters that aren't on the keyboard get their keys in one go.
     ...(x11 && { letters: (text) => keys(text) }),
+    /**
+     * Type text without a shell and revalidate the keyboard recipient.
+     * Hyprland re-reads activewindow after any caller wait, requires an approved
+     * native Wayland target and refuses XWayland text entry. X11 uses the spare
+     * key-mapping helper for characters outside the current layout, passes text
+     * over stdin and forwards cancellation through the child process.
+     */
     async type(text, signal, expected, check) {
       supported();
       signal?.throwIfAborted();
