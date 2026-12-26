@@ -1,3 +1,12 @@
+/**
+ * Windows UI Automation adapters used by the Guard and Access wrapper.
+ *
+ * This file communicates with the prebuilt opensky-controls.exe helper through
+ * a newline-delimited JSON protocol. One-shot calls provide control snapshots,
+ * target matching and optional native InvokePattern activation; a separate
+ * persistent read-only helper reports foreground focus/key destination.
+ * It does not compile PowerShell or run UIA code inside the Electron process.
+ */
 const { spawn } = require("node:child_process");
 const { win32: path } = require("node:path");
 const { cleanName, focusData } = require("./map");
@@ -12,9 +21,20 @@ const roles = new Set([
   "switch",
   "listitem",
 ]);
+/**
+ * Accept only a 64-character lowercase hexadecimal helper identity token.
+ * The Windows helper generates these opaque IDs; callers cannot substitute
+ * arbitrary window/control names or paths as target identities.
+ */
 const token = (value) =>
   typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 
+/**
+ * Validate and project one control record returned by the native helper.
+ * Requires a token ID, allowlisted role, optional boolean state, privacy-clean
+ * name, finite coordinates/extents within the signed one-million-pixel range,
+ * and positive dimensions. Extra native fields are deliberately discarded.
+ */
 function item(value) {
   if (!value) return null;
   const { id, name, role, x, y, width, height, state } = value;
@@ -42,6 +62,12 @@ function item(value) {
   };
 }
 
+/**
+ * Validate a full helper snapshot before returning it to the accessibility map.
+ * Named walks may return up to 512 controls; ordinary snapshots are capped at
+ * 96. Duplicate IDs, malformed/truncated-flag types and oversize lists reject
+ * the whole snapshot instead of exposing an ambiguous partial result.
+ */
 function snapshotData(value, named) {
   if (
     !token(value?.window) ||
@@ -59,6 +85,11 @@ function snapshotData(value, named) {
   };
 }
 
+/**
+ * Confirm that a native helper response contains exactly one valid control in
+ * the requested window and that all expected fields (including state when
+ * supplied) still match. This is the final local identity check before press.
+ */
 function sameTarget(reply, window, expected) {
   if (
     reply?.window !== window ||
@@ -78,12 +109,24 @@ function sameTarget(reply, window, expected) {
 // Windows UI Automation for good. An installed copy has it signed beside the
 // archive that this file is in. From source, npm start builds it into vendor.
 const helperFile = "opensky-controls.exe";
+/**
+ * Resolve the prebuilt helper location for packaged and source layouts.
+ * Packaged app.asar uses the adjacent resources/controls folder; source mode
+ * uses vendor/controls/win-<arch>. The helper is expected to be ready-made and
+ * signed rather than compiled during application startup.
+ */
 function helperPath(arch = process.arch, folder = __dirname) {
   const root = path.join(folder, "../..");
   return path.basename(root) === "app.asar"
     ? path.join(root, "../controls", helperFile)
     : path.join(root, "vendor/controls", "win-" + arch, helperFile);
 }
+/**
+ * Spawn the native UIA helper with a minimal environment and no shell.
+ * It receives JSON over stdin and returns protocol lines over stdout. Its cwd
+ * is Windows System32, console windows are hidden, stderr is ignored, and only
+ * SystemRoot/WINDIR are inherited (not model-provider credentials or PATH).
+ */
 function openHelper(start) {
   const { SystemRoot = "C:\\Windows" } = process.env;
   return start(helperPath(), [], {
@@ -98,10 +141,31 @@ function openHelper(start) {
 
 const maxStartupFailures = 3;
 
+/**
+ * Create the one-shot snapshot/matches/press adapter.
+ *
+ * Each operation starts the prebuilt helper, sends a single JSON request and
+ * validates its response under a deadline. Snapshot is read-only. A press is
+ * two-stage: first identify and verify the exact current button, then run the
+ * caller's takeover check, and only then send the separate "invoke" command.
+ * A result of "pointer" means the control matched but has no safe native invoke
+ * path; "unsent"/"late" distinguish startup uncertainty from an actual action.
+ *
+ * reader can delegate read-only, non-background match probes to the persistent
+ * focus helper. names can delegate unscoped named scans there. startup.failures
+ * is shared by these helpers to stop repeated failing process launches.
+ */
 function createAdapter(
   start = process.platform === "win32" && spawn,
   { timeout = 1850, reader, names, startup = { failures: 0 } } = {},
 ) {
+  /**
+   * Execute one snapshot, matches or press request with strict protocol checks.
+   * Invalid targets return false without launching a process; invalid/aborted
+   * snapshot reads return null. Background probes use the persistent reader
+   * when available, while ordinary button invocation stays on the one-shot
+   * helper so the read-only process never performs input.
+   */
   function run(method, options) {
     const { window, control, signal, check } = options ?? {};
     const reading = method === "snapshot",
@@ -152,6 +216,11 @@ function createAdapter(
         confirmed = false,
         result,
         done = false;
+      /**
+       * Settle once, clear both deadlines/listeners and kill an unfinished child.
+       * Failed startup/pipe/protocol events increment the shared failure count
+       * once; Stop and ordinary request deadlines do not count as startup failure.
+       */
       const finish = (value, failed = false) => {
         if (done) return;
         done = true;
@@ -173,6 +242,14 @@ function createAdapter(
       // that keeps it waiting is a different matter and counts as a no.
       const unknown = reading ? null : press ? "unsent" : "late";
       let ready, stuck;
+      /**
+       * Map a timeout/start failure to the correct unknown state.
+       * Before a press can be sent, a delayed startup means "unsent"; a delayed
+       * match check means "late". Once the helper is ready and the requested
+       * action is stuck/confirmed, silence is a negative/unknown-safe result.
+       * Access-denied launch errors are classified as broken, not as a pointer
+       * fallback opportunity.
+       */
       const late = (error) => {
         if (error?.code === "EACCES" || error?.code === "EPERM")
           return broken();
@@ -190,6 +267,13 @@ function createAdapter(
           if (code !== 0 || result === undefined || buffer) return broken();
           finish(signal?.aborted ? failure : result);
         });
+        /**
+         * Consume one bounded newline-delimited helper response.
+         * The first "ready" handshake resets startup failure history. Snapshot
+         * data is sanitized before return; target checks must match the original
+         * window/control. For press, the user takeover callback runs before the
+         * explicit invoke message, and a second response is awaited afterwards.
+         */
         child.stdout.setEncoding("utf8").on("data", async (chunk) => {
           if (done) return;
           buffer += chunk;
@@ -252,6 +336,13 @@ function createAdapter(
   };
 }
 
+/**
+ * Sanitize Windows foreground/focused-field metadata and, when possible,
+ * replace invisible DWM resize borders with the matching visible rectangle.
+ * Border correction is allowed only when the visible rectangle is contained
+ * in the exact outer frame and any focused field remains inside it; there is
+ * no guessed padding or clipping to the selected display.
+ */
 function windowsFocus(value) {
   const focus = focusData(value, token);
   if (!focus?.frame || !value.outer || !value.visible) return focus;
@@ -280,6 +371,15 @@ function windowsFocus(value) {
 
 // One helper that stays ready between requests, because starting it takes a
 // moment. It only looks when asked, and leaves after a while without work.
+/**
+ * Create the persistent, read-only Windows focus/key-destination helper.
+ *
+ * It stays alive between requests, correlates newline-delimited replies by
+ * numeric request ID, has separate warmup/read timeouts and closes after an
+ * idle period. It is not used to invoke buttons; matches may use it only as a
+ * read-only probe. Named accessibility walks are cancelled by killing their
+ * helper so a partial map cannot be reused by the next request.
+ */
 function createKeys(
   start = process.platform === "win32" && spawn,
   idle = 600_000,
@@ -287,6 +387,12 @@ function createKeys(
 ) {
   let helper,
     count = 0;
+  /**
+   * Tear down exactly one helper generation.
+   * Resolve all pending request callbacks with null, clear the idle timer and
+   * kill the process. A late close event from an older generation cannot clear
+   * or dispose a replacement helper.
+   */
   function close(old = helper) {
     if (!old) return;
     if (helper === old) helper = undefined;
@@ -295,6 +401,11 @@ function createKeys(
     old.waiting.clear();
     if (old.child.exitCode === null) old.child.kill();
   }
+  /**
+   * Start (or reuse) the resident helper and attach its JSON-line protocol.
+   * Each reply is routed by its request ID. The first successful ready response
+   * resets shared startup failures; malformed/oversized lines kill the helper.
+   */
   function open() {
     if (helper) return helper;
     const current = (helper = {
@@ -337,6 +448,13 @@ function createKeys(
     child.unref?.();
     return current;
   }
+  /**
+   * Send one read-only request to the resident helper.
+   * A warm request has no window identity; focus/snapshot requests include the
+   * current process ID. Each has an ID, timeout and AbortSignal listener.
+   * Aborting a named walk closes the process to prevent partial/late map reuse;
+   * ordinary cancelled reads resolve null without accepting the old reply.
+   */
   function ask(request, signal) {
     if (
       !start ||
@@ -382,6 +500,10 @@ function createKeys(
   }
   // Warming up never reads a window. A command that needs the display can
   // wait for this handshake, then ask about focus as it is at that moment.
+  /**
+   * Wait for the helper's no-window ready handshake, never querying the desktop.
+   * The caller's signal is combined with a 4.8-second startup deadline.
+   */
   function warm(signal) {
     if (helper?.ready) return;
     const deadline =
@@ -391,6 +513,11 @@ function createKeys(
   return {
     // Until it's ready, the answer is unknown. Waiting would only hold up the
     // request, and by then the picture is too old for the answer.
+    /**
+     * Return a validated foreground-window/focused-field snapshot only when
+     * the resident helper is already ready. A cold helper is warmed in the
+     * background and this call returns null rather than using a stale picture.
+     */
     async focus({ signal } = {}) {
       if (helper?.ready) {
         const reply = await ask({ self: process.pid }, signal);
@@ -399,11 +526,13 @@ function createKeys(
       if (!helper && !signal?.aborted) warm();
       return null;
     },
+    // A named full-tree walk is delegated to the resident read-only helper.
     async snapshot(signal) {
       const reply = await ask({ self: process.pid, named: true }, signal);
       return signal?.aborted ? null : snapshotData(reply?.view, true);
     },
     // Only use an already running helper. A failed probe is final.
+    // Background match probes reuse the resident helper only when it is ready.
     probe(request, signal) {
       if (helper?.ready)
         return ask(request, signal).then((reply) => reply?.view);
