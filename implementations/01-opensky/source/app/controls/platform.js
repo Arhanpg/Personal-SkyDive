@@ -1,7 +1,25 @@
+/**
+ * Platform selection and serialized accessibility-operation adapters.
+ *
+ * On macOS this uses an isolated worker for native AX calls; on Windows and
+ * Linux it composes the project-specific adapter and a separate focus reader.
+ * Access serializes individual operations, applies platform timeouts and uses
+ * AbortController to discard slow/late native responses.
+ */
 const { Worker } = require("node:worker_threads");
 
+/**
+ * Build the macOS accessibility adapter around a worker thread.
+ * The worker owns the native AX connection. behindMarks temporarily hides/
+ * handles the app's own annotation windows before screenshots/AX reads.
+ */
 function macAdapter(behindMarks = (read) => read()) {
   let worker;
+  /**
+   * Close an active worker unless keepWarm preserves one that has not yet been
+   * asked to perform work. Request graceful close first, then force terminate
+   * after 500 ms; clear the timer when the worker exits.
+   */
   function close({ keepWarm } = {}) {
     const old = worker;
     // One that nobody asked anything yet holds nothing. Leave it for the
@@ -13,6 +31,10 @@ function macAdapter(behindMarks = (read) => read()) {
     timeout.unref();
     old.once("exit", () => clearTimeout(timeout));
   }
+  /**
+   * Lazily start one isolated worker. A single reset callback clears the shared
+   * worker reference only when the exiting worker is still the current one.
+   */
   function start() {
     if (worker) return worker;
     const created = (worker = new Worker(require.resolve("./worker"), {
@@ -30,6 +52,11 @@ function macAdapter(behindMarks = (read) => read()) {
   // The first start after the Mac or Opensky did can take longer than an answer
   // may. Starting early reads nothing. Resolves to whether it runs now, and is
   // undefined if it did already.
+  /**
+   * Warm the worker early without making a native accessibility request.
+   * Resolves true only if that worker is online/current and the warm was not
+   * aborted; returns undefined when it was already running.
+   */
   function warm(signal) {
     const current = start();
     if (current.running) return;
@@ -44,6 +71,12 @@ function macAdapter(behindMarks = (read) => read()) {
       signal?.addEventListener("abort", done, { once: true });
     });
   }
+  /**
+   * Send one method/target request to the worker.
+   * A four-byte SharedArrayBuffer lets the worker observe cancellation; the
+   * caller also receives null on AbortSignal, worker error or worker exit.
+   * Non-snapshot/focus work is not started after cancellation/no worker.
+   */
   function invoke(method, { signal, check, ...target }) {
     if (signal.aborted || (!worker && !["snapshot", "focus"].includes(method)))
       return null;
@@ -66,6 +99,11 @@ function macAdapter(behindMarks = (read) => read()) {
       current.postMessage({ method, target, aborted });
     });
   }
+  /**
+   * Wrap a native operation with annotation-window handling and visible-window
+   * geometry validation. Invalid Electron BrowserWindow bounds close the worker
+   * and fail to null rather than reuse a partial/unsafe native snapshot.
+   */
   async function hit(method, options) {
     try {
       return await behindMarks(() => {
@@ -100,9 +138,21 @@ function macAdapter(behindMarks = (read) => read()) {
 
 // Exactly one operation can access the active snapshot. A timeout invalidates
 // subsequent targeting. Never replay input if the outcome is uncertain.
+/**
+ * Serialize calls into one active accessibility snapshot/worker.
+ *
+ * `adapter` handles controls and native activation; `keys` is a separate
+ * focus/key-state reader so a slow full AX walk cannot cancel an unrelated
+ * focus observation. One pending operation owns an AbortController; timeouts
+ * and close() invalidate it so a late response cannot be reused.
+ */
 class Access {
   // `keys` is a second line for asking where keys go. Looking at the buttons
   // can take a while, and neither question may cancel the other.
+  /**
+   * Store the control adapter, default operation timeout, separate key/focus
+   * reader and longer limit for a full named accessibility walk.
+   */
   constructor(adapter, limit, keys, namedLimit) {
     this.namedLimit = namedLimit;
     this.adapter = adapter;
@@ -110,6 +160,10 @@ class Access {
     this.keys = keys;
     this.focusVersion = 0;
   }
+  /**
+   * Invalidate queued focus reads, abort the current adapter operation and
+   * close both control and focus adapters with the same lifecycle options.
+   */
   close(options) {
     this.focusVersion++;
     this.pending?.abort();
@@ -118,6 +172,11 @@ class Access {
   }
   // The window and the control that would get a key now, and where they are.
   // Null when the system can't say. One question at a time, oldest first.
+  /**
+   * Queue a focus query behind the previous one, preserving oldest-first order.
+   * focusVersion ensures a queued query from a closed request cannot start after
+   * reset/close even though it had not yet received its own AbortController.
+   */
   focus() {
     if (!this.keys) return null;
     // A queued request has no AbortController until it starts. Closing this
@@ -130,10 +189,21 @@ class Access {
   // Only a cold reader needs time to start, on Windows and on a Mac. In that
   // case, return a promise so an input can wait without delaying ordinary
   // picture reads.
+  /**
+   * Ask both adapters to warm when they support it. The focus adapter's warm
+   * promise is returned so a keyboard action can wait for that reader if needed.
+   */
   warm(signal) {
     this.adapter?.warm?.(signal);
     return this.keys?.adapter.warm?.(signal);
   }
+  /**
+   * Run one serialized accessibility operation with an operation-specific timer.
+   * snapshot may preempt pending work; other methods return null while another
+   * operation is pending. Named full-tree scans get namedLimit; otherwise use
+   * the configured limit or short snapshot/match/press defaults. Errors/timeouts
+   * return null, and only the still-current controller clears pending state.
+   */
   async run(method, target = {}) {
     if (!this.adapter || (this.pending && method !== "snapshot")) return null;
     this.pending?.abort();
@@ -158,6 +228,13 @@ class Access {
   }
 }
 
+/**
+ * Compose the correct control/focus adapters for the current OS.
+ * macOS gets a worker-backed control reader plus a separate focus worker;
+ * Windows shares a startup/failure state between its UIA control adapter and
+ * reader, with a longer named-tree timeout; Linux uses its native adapter and
+ * a second independent access wrapper. Unsupported OSes get a null adapter.
+ */
 function platformAccess(behindMarks) {
   switch (process.platform) {
     case "darwin":
