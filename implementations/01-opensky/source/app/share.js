@@ -1,8 +1,17 @@
+/**
+ * Chooses and validates the display/source used for screen capture.
+ *
+ * Manual display choice is kept in session memory, separate from saved
+ * preferences because OS display IDs can be reused. Automatic mode follows the
+ * display containing the active window when possible; explicit selection fails
+ * closed if its display disappears or becomes ambiguous.
+ */
 // Without a choice, Opensky works on the screen with the window in use. A choice
 // lasts until quit. Keep it separate from saved preferences: the same display ID
 // on another day can mean a different screen.
 const missing = "Choose a screen in Settings → More.";
 class WorkScreen {
+  /** Track the Electron screen adapter and X11-specific source-ID rules. */
   constructor(screen, { x11 = false } = {}) {
     this.screen = screen;
     this.x11 = x11;
@@ -10,9 +19,11 @@ class WorkScreen {
   get automatic() {
     return this.id == null;
   }
+  /** Return the latest Electron display inventory. */
   all() {
     return this.screen.getAllDisplays?.() ?? [];
   }
+  /** Build the settings selector with one entry per usable display. */
   options() {
     const displays = this.all();
     if (displays.length < 2 && this.automatic) return [];
@@ -34,6 +45,11 @@ class WorkScreen {
   }
   // X11 builds an ID from the display's maker and model. It can be too long for
   // JavaScript to hold exactly, but it's still the same number each time.
+  /**
+   * Resolve a display ID only when it is valid and appears exactly once.
+   * X11 EDID IDs may exceed Number.MAX_SAFE_INTEGER, so X11 accepts an integer
+   * while other platforms require exact safe-integer precision.
+   */
   unique(id, displays = this.all()) {
     if (
       !(this.x11 ? Number.isInteger(id) : Number.isSafeInteger(id)) ||
@@ -44,6 +60,7 @@ class WorkScreen {
     const matches = displays.filter((d) => d.id === id);
     if (matches.length === 1) return matches[0];
   }
+  /** Store a valid manual selection for this process and clear disconnect state. */
   choose(id) {
     if (!this.options().some((d) => d.id === id)) throw Error(missing);
     this.id = id === "auto" ? undefined : id;
@@ -52,17 +69,23 @@ class WorkScreen {
   }
   // Work on this display from now on, unless the person chose one. Returns
   // whether that's another screen than before.
+  /** In automatic mode, follow the display containing the current foreground window. */
   follow(id) {
     if (!this.automatic || !this.unique(id) || id === this.display().id)
       return false;
     this.followed = id;
     return true;
   }
+  /**
+   * Mark a manually selected display disconnected and drop a followed display.
+   * Reuse of an OS display ID does not authorize sharing a replacement monitor.
+   */
   removed(id) {
     // Even if the OS reuses the ID, don't share a replacement unasked.
     if (this.id === id) this.disconnected = true;
     if (this.followed === id) this.followed = undefined;
   }
+  /** Return the selected/followed/primary display, or fail closed. */
   display() {
     if (this.automatic)
       return this.unique(this.followed) ?? this.screen.getPrimaryDisplay();
@@ -71,6 +94,12 @@ class WorkScreen {
     return found;
   }
   // `number` asks Windows for the number of a display.
+  /**
+   * Match one Electron desktop-capturer source to the chosen display.
+   * Uses exact IDs when possible, X11 EDID reconstruction/unique pairing on
+   * X11, or Windows display-number fallback when source enumeration is complete.
+   * Ambiguous matches return null rather than choosing the first source.
+   */
   source(sources, number) {
     const display = this.display();
     const { id } = display;
@@ -105,6 +134,10 @@ class WorkScreen {
 // Electron 45's X11 desktop capturer stores the EDID display ID in a
 // uint32_t map. The screen API returns the full 56-bit ID as a Number.
 // Rebuild it from the source's low bits so both round the same way.
+/**
+ * Reconstruct a full X11 EDID display ID from Electron's truncated uint32 ID.
+ * Only numeric screen sources with the expected primary-surface suffix qualify.
+ */
 function x11Source(source, id) {
   if (
     !Number.isInteger(id) ||
@@ -126,6 +159,10 @@ function x11Source(source, id) {
 // there's just one way to give every display a source of its own, so keep taking
 // a display that a single source is left for. If there is none, several ways
 // would do, and nobody can tell which one is right.
+/**
+ * Resolve ambiguous X11 low-bit IDs by pairing displays with their unique
+ * compatible source. If no unique pairing remains, return null.
+ */
 function pairX11(displays, sources, id) {
   const fits = (source, display) =>
     (display.id <= 0xffffffff && source.display_id === String(display.id)) ||
@@ -147,6 +184,11 @@ function pairX11(displays, sources, id) {
 // Electron names the display of each screen, except on Windows when it
 // captures without DirectX. There `screen:<number>:0` carries the number
 // Windows gives the display, and `number()` asks Windows for the selected one.
+/**
+ * Resolve non-X11 Electron source IDs, using Windows display numbering only
+ * when the complete source list contains unique numbered screen entries and
+ * no explicit display_id values.
+ */
 function primarySource(sources, id, number) {
   const only = (list) => (list.length === 1 ? list[0] : null);
   const named = sources.filter((s) => s.display_id === String(id));
@@ -168,6 +210,11 @@ function primarySource(sources, id, number) {
 
 // Finding the screens can take a second. Speaking or asking for something else
 // in that time must not withdraw the share. Stop and display changes do.
+/**
+ * Create a one-answer capture callback for asynchronous desktop-source lookup.
+ * The session counter invalidates stale results on Stop/display changes, while
+ * ordinary new requests do not cancel a still-pending permission/capture lookup.
+ */
 function createShare(find) {
   let session = 0;
   return {
