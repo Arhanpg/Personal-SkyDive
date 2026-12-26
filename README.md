@@ -38,14 +38,14 @@ The source-first process has two separate measures: (1) source files actually im
 
 | Implementation | Source files imported into GitHub | ZIP catalogue size | Review checkpoint |
 |---|---:|---:|---|
-| 01 Opensky | 69 / 671 | 671 | Batch 69 |
+| 01 Opensky | 89 / 671 | 671 | Batch 74 |
 | 02–10 | Not yet imported as complete source trees | 3,731 combined | Pending detailed source-first review |
 
-The current GitHub source import remains limited to the Opensky files explicitly committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count. A recursive Git tree recount after batch 68 verified 65 Opensky source paths; the four batch-69 imports bring the tracked count to 69 of 671. All four batch-69 source bodies match both the ZIP manifest hashes and upstream commit `6fb9c873135217752efc7925e1d62931d80c469e` exactly.
+The current GitHub source import remains limited to the Opensky files explicitly committed under `implementations/01-opensky/source/`; most source files from that ZIP and all source trees from the other nine ZIPs remain in the companion bundles. Do not interpret the batch number as a completed-file count. A recursive Git tree recount after batch 69 verified 69 Opensky source paths; the 20 imports in batches 70–74 bring the tracked count to 89 of 671. Eighteen imported source bodies are exact ZIP/upstream blob matches. Two (batch 73 `app/local-vision.js` and `app/menu.html`) are clearly labelled upstream snapshots that differ from the ZIP members; their archive SHA-256 values are still recorded in the report.
 
-**Latest detailed checkpoint:** [Opensky batch 69](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_69.md) reviews `app/connections.js`, `app/connector.js`, `app/conversation.js` and `app/deepseek.js`, including source hash verification, detailed trust-boundary findings and focused test results. All four source bodies match the ZIP manifest and upstream commit `6fb9c873135217752efc7925e1d62931d80c469e`; only non-executable audit headers were added. The previous [batch 68 report](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_68.md) remains available. The tracked Opensky source import is now 69 of 671 paths; 602 Opensky paths and all other project files remain pending.
+**Latest detailed checkpoint:** [Opensky batch 74](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_74.md) reviews `app/minicpm.js`, `app/openai.js`, `app/options.js` and `app/overlay.js`. This consolidated push also adds batches [70](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_70.md), [71](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_71.md), [72](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_72.md) and [73](implementations/01-opensky/FILE_LEVEL_AUDIT_BATCH_73.md). The 20 modules cover diagnostics, downloads, gateway policy, Gemini Live, OCR/local services, login startup, local vision, menu rendering, MiniCPM, OpenAI Responses and overlay/option handling. Eighteen source bodies are exact ZIP/upstream blob matches; two batch-73 snapshots are explicitly labelled as differing from the ZIP members. The tracked Opensky source import is now 89 of 671 paths; 582 Opensky paths and all other project files remain pending.
 
-Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–68. Batch 69 ran 52 focused mocked unit tests covering provider connections, settings races, conversation routing, DeepSeek streaming and connector installation. No full desktop application build, live provider session or end-to-end desktop test was run.
+Earlier batch reports are retained in `implementations/01-opensky/`, including batches 63–69. Batches 70–74 ran 253 focused mocked unit tests in total. Their reports distinguish ZIP/source hash verification, exact import parity, known findings and untested runtime boundaries. No full desktop application build, live provider session or end-to-end desktop test was run.
 
 ## Import the ten audited source trees
 
@@ -65,7 +65,7 @@ The script validates the project folders and file-size limit, stages the ten imp
 - Each project bundle contains `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv` and `FUNCTION_AUDIT.csv`.
 - The aggregate package reports Python AST parsing and JavaScript syntax checks after annotation. Those are syntax checks only, not runtime or security certification.
 - Binary assets, JSON/JSONL, lockfiles and generated/vendored outputs were catalogued but not modified.
-- Batch 69 ran 52 focused unit tests across connections, connection saving, conversation routing, DeepSeek streaming and connector extraction/installation. An inert test-only WebSocket stub and mocked provider/download transports were used; no live socket, Codex CLI, provider, browser or desktop input was exercised.
+- Batches 70–74 ran 253 focused unit tests: downloader/diagnostics/gateway, Gemini/shortcuts, local services/login/OCR worker, local vision/menu lifecycle, MiniCPM/OpenAI/option/zoom guards. Tests used mocked sockets, local-service responses, temporary files and synthetic desktop state. No live provider, actual model inference, screen capture, browser session or native desktop input was exercised.
 
 ## Licensing and safety
 

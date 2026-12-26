@@ -1,0 +1,26 @@
+/**
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: app/menu.html
+ * Role: Minimal menu renderer document with a restrictive self-only CSP and local styles/scripts.
+ * Declarations: HTML document; main#menu.
+ * Imports/dependencies: tokens.css, ui.css, menu.css, ui.js and menu.js.
+ * Trust boundary: The document denies remote resource origins by default; all scripts/styles are local. This import uses the known upstream snapshot; its archived HTML differs in byte content from the uploaded ZIP member.
+ * Provenance: Archive manifest SHA-256 64697da6ce4b46238c1466e3951275fa6470200bb3fd688298cab9f00a703178 was verified from the ZIP body; GitHub import is the upstream snapshot saadkamal/opensky@6fb9c873135217752efc7925e1d62931d80c469e and is not byte-identical to the archived member.
+ * Review: FILE_LEVEL_AUDIT_BATCH_73.md
+ */
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+    <title>Opensky</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="menu.css" />
+  </head>
+  <body>
+    <main id="menu" class="surface" role="menu" aria-label="Opensky"></main>
+    <script src="ui.js"></script>
+    <script src="menu.js"></script>
+  </body>
+</html>
