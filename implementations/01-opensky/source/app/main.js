@@ -207,6 +207,11 @@ let auth;
  * Observed code areas: screen capture/source selection; provider/model request flow; resource cleanup/shutdown.
  * Call-site names observed: close, Server, async, codexModels, request, list, URL, reject, resolve, openExternal.
  */
+/**
+ * Request lifecycle map: account(login).
+ * contains cancellation or Stop handling; calls or coordinates a provider/client; settles a request/result; checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: close, Server, async, codexModels, request, list, URL, reject, resolve, openExternal.
+ */
 async function account(login) {
   auth?.close("Sign-in cancelled.");
   const client = (auth = new Server());
@@ -298,6 +303,11 @@ const packagedPrograms = (name) =>
  * Observed code areas: renderer IPC and webContents; voice/audio path.
  * Call-site names observed: WhisperServer, packagedPrograms, available, usePackagedWhisper, send, isDestroyed, toBar, ui.
  */
+/**
+ * Request lifecycle map: packagedWhisper().
+ * checks request/turn identity or late results.
+ * Local call sites: WhisperServer, packagedPrograms, available, usePackagedWhisper.
+ */
 function packagedWhisper() {
   if (linux || process.env.OPENSKY_WHISPER_PORT) return;
   const server = new WhisperServer(packagedPrograms("whisper"), {
@@ -385,6 +395,11 @@ const paused = (message) => ({
  * Observed code areas: provider/model request flow; approval and target verification.
  * Call-site names observed: get, end, tr, unanswered, multiple, paused, screenName, startsWith, replace, trouble.
  */
+/**
+ * Request lifecycle map: problem(message).
+ * contains cancellation or Stop handling; calls or coordinates a provider/client; checks request/turn identity or late results.
+ * Local call sites: get, end, tr, unanswered, multiple, paused, screenName, startsWith, replace, trouble, provider.
+ */
 function problem(message) {
   const original = originals.get(message) || message;
   if (original === lostWindow || original === unsupported) {
@@ -442,6 +457,11 @@ const workScreen = new WorkScreen(screen, { x11: driver.x11 });
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: options, filter, findIndex, tr.
  */
+/**
+ * Request lifecycle map: screenName().
+ * checks request/turn identity or late results.
+ * Local call sites: options, filter, findIndex, tr.
+ */
 function screenName() {
   const screens = workScreen.options().filter((s) => s.id !== "auto");
   const index = screens.findIndex((s) => s.selected);
@@ -462,6 +482,11 @@ let candidate;
  * Observed code areas: approval and target verification.
  * Call-site names observed: focus.
  */
+/**
+ * Request lifecycle map: focusedWindow().
+ * checks request/turn identity or late results.
+ * Local call sites: focus.
+ */
 async function focusedWindow() {
   const { signal } = guard;
   await guard.access.warm?.(signal);
@@ -473,6 +498,11 @@ async function focusedWindow() {
  * Main-process helper: identifyWindow().
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: isFocused, frontWindow, endsWith, frontNow, toString, focusedWindow.
+ */
+/**
+ * Request lifecycle map: identifyWindow().
+ * checks request/turn identity or late results.
+ * Local call sites: isFocused, frontWindow, endsWith, frontNow, toString, return, focusedWindow.
  */
 async function identifyWindow() {
   if (!windowSupported || bar?.isFocused()) return null;
@@ -487,6 +517,11 @@ async function identifyWindow() {
  * Main-process helper: foregroundWindow().
  * Observed code areas: screen capture/source selection; provider/model request flow.
  * Call-site names observed: isFocused, identifyWindow, focusedWindow, split, screenToDipRect, getDisplayMatching, WindowOnly, getSources, all, display.
+ */
+/**
+ * Request lifecycle map: foregroundWindow().
+ * checks request/turn identity or late results.
+ * Local call sites: isFocused, identifyWindow, focusedWindow, split, screenToDipRect, getDisplayMatching.
  */
 async function foregroundWindow() {
   try {
@@ -591,6 +626,11 @@ const coversAll = (frame) =>
  * Observed code areas: request cancellation and stale-result handling; approval and target verification.
  * Call-site names observed: frame, all, some, inView, areaOf.
  */
+/**
+ * Request lifecycle map: x11Frame().
+ * checks request/turn identity or late results.
+ * Local call sites: frame, all, some, inView, areaOf.
+ */
 async function x11Frame() {
   if (!driver.frame) return null;
   const frame = await driver.frame(guard.signal).catch(() => null);
@@ -611,6 +651,11 @@ async function x11Frame() {
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: x11Frame, coversAll, sharedArea, active.
  */
+/**
+ * Request lifecycle map: windowFrame().
+ * checks request/turn identity or late results.
+ * Local call sites: x11Frame, coversAll, sharedArea, active.
+ */
 async function windowFrame() {
   if (linux) {
     const frame = await x11Frame();
@@ -629,6 +674,11 @@ async function windowFrame() {
  * Main-process helper: topFrame().
  * Observed code areas: request cancellation and stale-result handling; provider/model request flow; approval and target verification; clipboard/image handling.
  * Call-site names observed: frontApp, windows, Guard, platformAccess, behind, scrollCheck, provider, sharedArea, async, unusedSince.
+ */
+/**
+ * Request lifecycle map: topFrame().
+ * checks request/turn identity or late results.
+ * Local call sites: frontApp, windows.
  */
 function topFrame() {
   if (!mac) return null;
@@ -759,6 +809,11 @@ const guard = new Guard({
  * Observed code areas: voice/audio path; approval and target verification.
  * Call-site names observed: reviewLevel.
  */
+/**
+ * Request lifecycle map: reviewMode().
+ * checks request/turn identity or late results.
+ * Local call sites: reviewLevel.
+ */
 function reviewMode() {
   return reviewLevel(config);
 }
@@ -769,6 +824,11 @@ let answer, answered;
  * Main-process helper: canHearAnswer(signal).
  * Observed code areas: voice/audio path.
  * Call-site names observed: whisperLanguage, race, ready, then, delay.
+ */
+/**
+ * Request lifecycle map: canHearAnswer(signal).
+ * checks request/turn identity or late results.
+ * Local call sites: whisperLanguage, race, ready, then, delay.
  */
 async function canHearAnswer(signal) {
   if (!voice || !whisperLanguage(config.language)) return false;
@@ -784,6 +844,11 @@ async function canHearAnswer(signal) {
  * Main-process helper: listenForAnswer({ words, answer: reply, level }).
  * Observed code areas: voice/audio path; approval and target verification; workflow/numbered-control path; resource cleanup/shutdown.
  * Call-site names observed: languageCode, Answer, transcribe, close, Numbers, shared, mark, act, unregister, end.
+ */
+/**
+ * Request lifecycle map: listenForAnswer({ words, answer: reply, level }).
+ * checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: languageCode, Answer, transcribe, close.
  */
 function listenForAnswer({ words, answer: reply, level }) {
   const language = languageCode(config.language);
@@ -819,6 +884,11 @@ let numberedEpoch;
  * Main-process helper: navigate(command).
  * Observed code areas: voice/audio path.
  * Call-site names observed: reset, tr, followScreen, isInteger, park, run, permissions, Login, Updates, stop.
+ */
+/**
+ * Request lifecycle map: navigate(command).
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: reset, tr, followScreen, isInteger, park, run.
  */
 async function navigate(command) {
   shortcuts.reset();
@@ -889,6 +959,11 @@ let quietOpen = false;
  * Main-process helper: tellNews().
  * Observed code areas: clipboard/image handling.
  * Call-site names observed: void, ui, tr, shouldTell, installs.
+ */
+/**
+ * Request lifecycle map: tellNews().
+ * checks request/turn identity or late results.
+ * Local call sites: void, ui, tr, shouldTell, installs.
  */
 function tellNews() {
   if (waylandOnly || !config.onboarded || setup?.active) return;
@@ -980,6 +1055,11 @@ function write(next) {
  * Observed code areas: provider/model request flow.
  * Call-site names observed: choose, stop, refreshSettings, settings, setOption, write, schedule, applyPresence, includes.
  */
+/**
+ * Request lifecycle map: change(name, value).
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: choose, stop, refreshSettings, settings, setOption, write, schedule, applyPresence, includes.
+ */
 function change(name, value) {
   if (manyScreens && !windowOnly.active && name === "workScreen") {
     workScreen.choose(value);
@@ -1016,6 +1096,11 @@ function change(name, value) {
  * Main-process helper: settings().
  * Observed code areas: provider/model request flow; voice/audio path; approval and target verification.
  * Call-site names observed: languageCode, languageCatalog, status, provider, getVersion, installs, configured, modelSettings, credentials, hearsDirectly.
+ */
+/**
+ * Request lifecycle map: settings().
+ * contains cancellation or Stop handling; calls or coordinates a provider/client; settles a request/result; checks request/turn identity or late results.
+ * Local call sites: languageCode, languageCatalog, status, provider, getVersion, installs, configured, modelSettings, credentials, hearsDirectly, reviewMode, namesShared.
  */
 function settings() {
   if (waylandOnly)
@@ -1084,6 +1169,11 @@ function settings() {
  * Observed code areas: provider/model request flow; voice/audio path.
  * Call-site names observed: provider, isLive.
  */
+/**
+ * Request lifecycle map: hearsDirectly().
+ * calls or coordinates a provider/client; checks request/turn identity or late results.
+ * Local call sites: provider, return, isLive.
+ */
 function hearsDirectly() {
   const id = provider();
   return (
@@ -1096,6 +1186,11 @@ function hearsDirectly() {
  * Main-process helper: refreshSettings().
  * Observed code areas: renderer IPC and webContents.
  * Call-site names observed: settings, ui, send, isDestroyed, owns, fromBar.
+ */
+/**
+ * Request lifecycle map: refreshSettings().
+ * checks request/turn identity or late results.
+ * Local call sites: settings, ui, send.
  */
 function refreshSettings() {
   if (waylandOnly) return;
@@ -1115,6 +1210,11 @@ const ours = (event) => setup?.owns(event) || fromBar(event);
  * Main-process helper: handle(name, fn).
  * Observed code areas: approval and target verification.
  * Call-site names observed: setupHandler, ours, fn, fromBar, change, account, set, refreshSettings, settings, parse.
+ */
+/**
+ * Request lifecycle map: handle(name, fn).
+ * checks request/turn identity or late results.
+ * Local call sites: setupHandler, ours, fn.
  */
 function handle(name, fn) {
   setupHandler(name, (event, ...args) => {
@@ -1361,6 +1461,11 @@ handle("inspectServer", (address, key, name) =>
  * Observed code areas: provider/model request flow; voice/audio path; approval and target verification.
  * Call-site names observed: normalizeBaseUrl, readKey, handle, async, provider, catalog, deepseekModels, account, discover, map.
  */
+/**
+ * Request lifecycle map: readSavedServerKey(address).
+ * calls or coordinates a provider/client; checks request/turn identity or late results.
+ * Local call sites: normalizeBaseUrl, readKey.
+ */
 function readSavedServerKey(address) {
   const next = { ...config, customBaseUrl: normalizeBaseUrl(address) };
   return readKey("custom", next, safeStorage, providerEnv) || "";
@@ -1455,6 +1560,11 @@ let checkingComputer = false;
  * Observed code areas: approval and target verification.
  * Call-site names observed: reviewing.
  */
+/**
+ * Request lifecycle map: canCheck().
+ * checks request/turn identity or late results.
+ * Local call sites: return, reviewing.
+ */
 function canCheck() {
   return (
     !busy &&
@@ -1469,6 +1579,11 @@ function canCheck() {
  * Main-process helper: testFrame(signal).
  * Observed code areas: screen capture/source selection; voice/audio path; approval and target verification; clipboard/image handling.
  * Call-site names observed: capture, media, throwIfAborted, createFromDataURL, isEmpty, releaseScreen, setupHandler, async, fromBar, canCheck.
+ */
+/**
+ * Request lifecycle map: testFrame(signal).
+ * checks request/turn identity or late results.
+ * Local call sites: capture, media, throwIfAborted, createFromDataURL, isEmpty, releaseScreen.
  */
 async function testFrame(signal) {
   if (driver.hypr) {
@@ -1569,6 +1684,11 @@ function position(size) {
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: show, returnToWindow.
  */
+/**
+ * Request lifecycle map: open().
+ * checks request/turn identity or late results.
+ * Local call sites: show, returnToWindow.
+ */
 function open() {
   if (waylandOnly || config.onboarded) return show();
   if (setup.active) return setup.returnToWindow();
@@ -1579,6 +1699,11 @@ function open() {
  * Main-process helper: presenceState().
  * Observed code areas: voice/audio path; approval and target verification.
  * Call-site names observed: labels, reviewing, tr, assign, permissionState, off, includes.
+ */
+/**
+ * Request lifecycle map: presenceState().
+ * checks request/turn identity or late results.
+ * Local call sites: labels, reviewing, tr, assign, permissionState, off, includes.
  */
 function presenceState() {
   const state = {
@@ -1622,6 +1747,11 @@ function applyPresence() {
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: stop, quit, checkForUpdates, open, openMicrophone, show, ui.
  */
+/**
+ * Request lifecycle map: choose(id).
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: stop, quit, checkForUpdates, open, openMicrophone, show, ui.
+ */
 function choose(id) {
   if (id === "stop") return stop();
   if (id === "quit") return app.quit();
@@ -1643,6 +1773,11 @@ function choose(id) {
  * Main-process helper: show({ listen = true } = {}).
  * Observed code areas: approval and target verification.
  * Call-site names observed: isDestroyed, isVisible, isFocused, await, foregroundWindow, then, identifyWindow, stop, target, noteWindow.
+ */
+/**
+ * Request lifecycle map: show({ listen = true } = {}).
+ * contains cancellation or Stop handling; settles a request/result; checks request/turn identity or late results.
+ * Local call sites: isDestroyed, isVisible, isFocused, await, foregroundWindow, then, identifyWindow, stop, target, noteWindow, all, bringBar.
  */
 async function show({ listen = true } = {}) {
   if (!bar || bar.isDestroyed()) return;
@@ -1726,6 +1861,11 @@ function noteWindow() {
  * General main-process helper; inspect the body for its specific side effects.
  * No obvious local function call was identified in this source block.
  */
+/**
+ * Request lifecycle map: origin().
+ * checks request/turn identity or late results.
+ * Local call sites: none obvious.
+ */
 function origin() {
   if (!previous || driver.cloaked?.(previous))
     previous = driver.latest?.() ?? undefined;
@@ -1736,6 +1876,11 @@ function origin() {
  * Main-process helper: bringBar().
  * Observed code areas: window creation/loading/geometry; request cancellation and stale-result handling; approval and target verification.
  * Call-site names observed: show, windowDisplay, pointerDisplay, open, getBounds, setBounds, trimBar.
+ */
+/**
+ * Request lifecycle map: bringBar().
+ * checks request/turn identity or late results.
+ * Local call sites: show, windowDisplay, pointerDisplay, open, getBounds, setBounds, trimBar.
  */
 async function bringBar() {
   try {
@@ -1759,6 +1904,11 @@ async function bringBar() {
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: ready, isVisible, hide, open, restore.
  */
+/**
+ * Request lifecycle map: share().
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: ready, isVisible, hide, open, restore.
+ */
 async function share() {
   if (!driver.gnome) return;
   const token = epoch;
@@ -1778,6 +1928,11 @@ async function share() {
  * Main-process helper: testSharing(inspect).
  * Observed code areas: screen capture/source selection; resource cleanup/shutdown.
  * Call-site names observed: share, capture, inspect, close, show, delay, max, now.
+ */
+/**
+ * Request lifecycle map: testSharing(inspect).
+ * contains cancellation or Stop handling; performs cleanup/unsubscription.
+ * Local call sites: share, capture, inspect, close, show.
  */
 async function testSharing(inspect) {
   const token = epoch;
@@ -1812,6 +1967,11 @@ let voiceHandoff;
  * Observed code areas: approval and target verification.
  * Call-site names observed: isDestroyed, active, isFocused, foreground, current.
  */
+/**
+ * Request lifecycle map: voiceReleased(target, version, token).
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: isDestroyed, active, isFocused, foreground, current, return.
+ */
 async function voiceReleased(target, version, token) {
   const current = () =>
     token === epoch && version === barFocusVersion && !bar.isDestroyed();
@@ -1845,6 +2005,11 @@ async function voiceReleased(target, version, token) {
  * Observed code areas: request cancellation and stale-result handling; approval and target verification.
  * Call-site names observed: isDestroyed, isFocused, now, hyprlandReleased, barReleased, letGo, origin, voiceReleased.
  */
+/**
+ * Request lifecycle map: handBack().
+ * checks request/turn identity or late results.
+ * Local call sites: isDestroyed, isFocused, now, hyprlandReleased, barReleased, letGo, origin, voiceReleased.
+ */
 function handBack() {
   if (!holding || holding === "interrupted") return;
   holding = false;
@@ -1863,6 +2028,11 @@ function handBack() {
  * Main-process helper: barReleased(version, token).
  * Observed code areas: approval and target verification.
  * Call-site names observed: isDestroyed, release, current, isFocused, delay.
+ */
+/**
+ * Request lifecycle map: barReleased(version, token).
+ * checks request/turn identity or late results.
+ * Local call sites: isDestroyed, release, current, isFocused, delay.
  */
 async function barReleased(version, token) {
   const current = () =>
@@ -1883,6 +2053,11 @@ async function barReleased(version, token) {
  * Main-process helper: hyprlandReleased(version, signal).
  * Observed code areas: approval and target verification.
  * Call-site names observed: isDestroyed, activeWindow, current, isFocused, release, delay.
+ */
+/**
+ * Request lifecycle map: hyprlandReleased(version, signal).
+ * checks request/turn identity or late results.
+ * Local call sites: isDestroyed, activeWindow, current, isFocused, release, delay, return.
  */
 async function hyprlandReleased(version, signal) {
   const current = () =>
@@ -1913,6 +2088,11 @@ async function hyprlandReleased(version, signal) {
  * General main-process helper; inspect the body for its specific side effects.
  * No obvious local function call was identified in this source block.
  */
+/**
+ * Request lifecycle map: barFocused().
+ * checks request/turn identity or late results.
+ * Local call sites: none obvious.
+ */
 function barFocused() {
   // Hyprland did this while the bar came back, and it's being undone.
   if (visibility?.handoff?.expected) return;
@@ -1938,6 +2118,11 @@ function barTyped({ type }) {
  * Main-process helper: release().
  * Observed code areas: window creation/loading/geometry; request cancellation and stale-result handling; approval and target verification.
  * Call-site names observed: share, isDestroyed, isFocused, now, blur, restore, delay, hide, showInactive, letGo.
+ */
+/**
+ * Request lifecycle map: release().
+ * checks request/turn identity or late results.
+ * Local call sites: share, isDestroyed, isFocused, now, blur, restore, delay, hide, showInactive, letGo, origin.
  */
 async function release() {
   await share();
@@ -1982,6 +2167,11 @@ async function release() {
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: isRegistered, register, now, stop, hideBar, unregister, end, tr.
  */
+/**
+ * Request lifecycle map: watchEscape().
+ * contains cancellation or Stop handling; performs cleanup/unsubscription.
+ * Local call sites: isRegistered, register, now, stop, hideBar, unregister, end, tr.
+ */
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
     globalShortcut.register("Escape", () => {
@@ -2006,6 +2196,11 @@ function watchEscape() {
  * Main-process helper: clearOverlay().
  * Observed code areas: renderer IPC and webContents; screen capture/source selection.
  * Call-site names observed: isDestroyed, hide, setContentProtection, send, source, getPrimaryDisplay, primaryScreen, screenNumber, monitorPixels, createShare.
+ */
+/**
+ * Request lifecycle map: clearOverlay().
+ * performs cleanup/unsubscription.
+ * Local call sites: isDestroyed, hide, setContentProtection, send.
  */
 function clearOverlay() {
   clearTimeout(clearMarks);
@@ -2054,6 +2249,11 @@ const barDisplay = () => screen.getDisplayMatching(bar.getBounds());
  * Main-process helper: windowDisplay(signal = guard.signal, noted = false).
  * Observed code areas: request cancellation and stale-result handling; approval and target verification.
  * Call-site names observed: isFocused, inFront, throwIfAborted, topFrame, x11Frame, coversAll, all, filter, areaOf, max.
+ */
+/**
+ * Request lifecycle map: windowDisplay(signal = guard.signal, noted = false).
+ * checks request/turn identity or late results.
+ * Local call sites: isFocused, inFront, throwIfAborted, topFrame, x11Frame, coversAll, all, filter, areaOf, max, min, return.
  */
 async function windowDisplay(signal = guard.signal, noted = false) {
   let frame;
@@ -2109,6 +2309,11 @@ const idleDisplay = () => !busy && executing === undefined && !reviewing();
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: followScreen, run.
  */
+/**
+ * Request lifecycle map: inPlace(run).
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: followScreen, run.
+ */
 async function inPlace(run) {
   const token = epoch;
   await followScreen();
@@ -2119,6 +2324,11 @@ async function inPlace(run) {
  * Main-process helper: followScreen({ pointer = false, idle = false } = {}).
  * Observed code areas: approval and target verification.
  * Call-site names observed: multiple, windowDisplay, pointerDisplay, reviewing, idleDisplay, workOn.
+ */
+/**
+ * Request lifecycle map: followScreen({ pointer = false, idle = false } = {}).
+ * checks request/turn identity or late results.
+ * Local call sites: multiple, windowDisplay, pointerDisplay, reviewing, idleDisplay, workOn.
  */
 async function followScreen({ pointer = false, idle = false } = {}) {
   if (!multiple() || !workScreen.automatic || numbers.active) return;
@@ -2152,6 +2362,11 @@ let left = { pictures };
  * Observed code areas: approval and target verification.
  * Call-site names observed: shared, follow, moved, end, releaseScreen, clearOverlay.
  */
+/**
+ * Request lifecycle map: workOn(display).
+ * checks request/turn identity or late results.
+ * Local call sites: shared, follow, moved, end, releaseScreen, clearOverlay.
+ */
 function workOn(display) {
   const from = shared();
   if (!workScreen.follow(display.id)) return false;
@@ -2172,6 +2387,11 @@ function workOn(display) {
  * Main-process helper: followedStep(action, { hand, atApp }).
  * Observed code areas: approval and target verification.
  * Call-site names observed: shared, hands, some, delay, throwIfAborted, touched, atApp, windowDisplay, isFocused, workOn.
+ */
+/**
+ * Request lifecycle map: followedStep(action, { hand, atApp }).
+ * checks request/turn identity or late results.
+ * Local call sites: shared, hands, some, delay, throwIfAborted, touched, atApp, windowDisplay, isFocused, workOn.
  */
 async function followedStep(action, { hand, atApp }) {
   const from = shared().id;
@@ -2204,6 +2424,11 @@ async function followedStep(action, { hand, atApp }) {
  * Observed code areas: approval and target verification.
  * Call-site names observed: clearThinkingBar, reset, disarm, ui, clearOverlay.
  */
+/**
+ * Request lifecycle map: cancel({ keepWarm = true } = {}).
+ * contains cancellation or Stop handling.
+ * Local call sites: clearThinkingBar, reset, disarm, ui, clearOverlay.
+ */
 function cancel({ keepWarm = true } = {}) {
   clearThinkingBar();
   browser.cancel();
@@ -2220,6 +2445,11 @@ function cancel({ keepWarm = true } = {}) {
  * Main-process helper: stop(message = "").
  * Observed code areas: approval and target verification; resource cleanup/shutdown.
  * Call-site names observed: clear, forgetLesson, stopTrial, reset, cancel, end, close, closeLabelWorker, restore, setToolTip.
+ */
+/**
+ * Request lifecycle map: stop(message = "").
+ * contains cancellation or Stop handling; performs cleanup/unsubscription.
+ * Local call sites: clear, forgetLesson, stopTrial, reset, cancel, end, close, closeLabelWorker, restore, setToolTip, unregister, ui.
  */
 function stop(message = "") {
   const blocked = message && guard.blocked && guard.reason;
@@ -2257,6 +2487,11 @@ function stop(message = "") {
  * Observed code areas: provider/model request flow; voice/audio path.
  * Call-site names observed: provider, tr, isWorkflow.
  */
+/**
+ * Request lifecycle map: listeningTip().
+ * calls or coordinates a provider/client; checks request/turn identity or late results.
+ * Local call sites: provider, tr.
+ */
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
     ? tr("Opensky · Sharing screen and microphone")
@@ -2269,6 +2504,11 @@ const ranHere = (request) =>
  * Main-process helper: finish(message, kind = "done").
  * Observed code areas: provider/model request flow; approval and target verification; tray/menu integration; resource cleanup/shutdown.
  * Call-site names observed: clearThinkingBar, ranHere, paused, tr, unsure, forgetLesson, showProgress, reset, restPointer, restore.
+ */
+/**
+ * Request lifecycle map: finish(message, kind = "done").
+ * performs cleanup/unsubscription.
+ * Local call sites: clearThinkingBar, ranHere, paused, tr, unsure, forgetLesson, showProgress, reset, restPointer, restore, setToolTip, listeningTip.
  */
 function finish(message, kind = "done") {
   clearThinkingBar();
@@ -2364,6 +2604,11 @@ function watchPointer(place) {
  * Observed code areas: tray/menu integration.
  * Call-site names observed: strayed, now, watchPointer.
  */
+/**
+ * Request lifecycle map: sawPointer(place).
+ * checks request/turn identity or late results.
+ * Local call sites: strayed, now, watchPointer.
+ */
 function sawPointer(place) {
   // A first look can't tell a resting pointer from a moving one.
   if (strayed && !strayed(place)) return;
@@ -2376,6 +2621,11 @@ function sawPointer(place) {
  * Main-process helper: pointerRests(check).
  * Observed code areas: provider/model request flow.
  * Call-site names observed: now, check, delay, strokes.
+ */
+/**
+ * Request lifecycle map: pointerRests(check).
+ * checks request/turn identity or late results.
+ * Local call sites: now, check, delay.
  */
 async function pointerRests(check) {
   const deadline = performance.now() + 5000;
@@ -2397,6 +2647,11 @@ const typedDuringVoice = () =>
  * General main-process helper; inspect the body for its specific side effects.
  * No obvious local function call was identified in this source block.
  */
+/**
+ * Request lifecycle map: disarm().
+ * performs cleanup/unsubscription.
+ * Local call sites: none obvious.
+ */
 function disarm() {
   clearInterval(monitor);
   monitor = null;
@@ -2407,6 +2662,11 @@ function disarm() {
  * Main-process helper: arm().
  * Observed code areas: approval and target verification.
  * Call-site names observed: handBack, disarm, countInput, async, cursor, sawPointer, cancelFocus, isDestroyed, typing, typedDuringVoice.
+ */
+/**
+ * Request lifecycle map: arm().
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: handBack, disarm, countInput, async, cursor, sawPointer, cancelFocus, isDestroyed, typing, typedDuringVoice, isFocused, focused.
  */
 function arm() {
   handBack();
@@ -2483,6 +2743,11 @@ function arm() {
  * Observed code areas: renderer IPC and webContents.
  * Call-site names observed: coverage, getBounds, shared, leaving, on, fromBar, get.
  */
+/**
+ * Request lifecycle map: barLeaves(seen).
+ * checks request/turn identity or late results.
+ * Local call sites: coverage, getBounds, shared, leaving.
+ */
 function barLeaves(seen) {
   let area = null;
   try {
@@ -2504,6 +2769,11 @@ ipcMain.on("result", (event, id, value, error) => {
  * Main-process helper: capture(signal).
  * Observed code areas: screen capture/source selection; clipboard/image handling.
  * Call-site names observed: monitor, throwIfAborted, screenshot, createFromBitmap, createFromBuffer, isEmpty, read, takeMedia.
+ */
+/**
+ * Request lifecycle map: capture(signal).
+ * checks request/turn identity or late results.
+ * Local call sites: monitor, throwIfAborted, screenshot, createFromBitmap, createFromBuffer, isEmpty.
  */
 async function capture(signal) {
   const output = await driver.monitor(signal);
@@ -2528,6 +2798,11 @@ const media = (kind, arg) =>
  * Main-process helper: takeMedia(kind, arg).
  * Observed code areas: screen capture/source selection.
  * Call-site names observed: captureMedia, read.
+ */
+/**
+ * Request lifecycle map: takeMedia(kind, arg).
+ * checks request/turn identity or late results.
+ * Local call sites: captureMedia, read.
  */
 async function takeMedia(kind, arg) {
   if (!windowOnly.active) return captureMedia(kind, arg);
@@ -2554,6 +2829,11 @@ function releaseScreen() {
  * Observed code areas: screen capture/source selection.
  * Call-site names observed: shared, monitorPixels, getSources, screenSource, isEmpty.
  */
+/**
+ * Request lifecycle map: still().
+ * checks request/turn identity or late results.
+ * Local call sites: shared, monitorPixels, getSources, screenSource, isEmpty.
+ */
 async function still() {
   const display = shared();
   const { width, height } = monitorPixels(display);
@@ -2570,6 +2850,11 @@ async function still() {
  * Main-process helper: captureMedia(kind, arg).
  * Observed code areas: screen capture/source selection.
  * Call-site names observed: shared, fromStream, part, capture, still, capturesOff.
+ */
+/**
+ * Request lifecycle map: captureMedia(kind, arg).
+ * checks request/turn identity or late results.
+ * Local call sites: shared, fromStream, part, capture, still, capturesOff.
  */
 async function captureMedia(kind, arg) {
   if (driver.gnome && kind === "record") shared();
@@ -2592,6 +2877,11 @@ async function captureMedia(kind, arg) {
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: compositorDetail, jpeg, getSize, crop, floor, max, toDataURL.
  */
+/**
+ * Request lifecycle map: part(img, kind, arg).
+ * checks request/turn identity or late results.
+ * Local call sites: compositorDetail, jpeg, getSize, crop, floor, max, toDataURL.
+ */
 function part(img, kind, arg) {
   if (kind === "zoom") return compositorDetail(img, arg);
   if (kind !== "crop") return jpeg(img);
@@ -2609,6 +2899,11 @@ function part(img, kind, arg) {
  * Main-process helper: fromStream(kind, arg).
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: get, set, delete, reject, resolve, ui.
+ */
+/**
+ * Request lifecycle map: fromStream(kind, arg).
+ * settles a request/result; checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: get, set, delete, reject, resolve, ui.
  */
 function fromStream(kind, arg) {
   return new Promise((resolve, reject) => {
@@ -2640,6 +2935,11 @@ function fromStream(kind, arg) {
  * Observed code areas: renderer IPC and webContents.
  * Call-site names observed: send.
  */
+/**
+ * Request lifecycle map: sendMark(step, point, bounds).
+ * checks request/turn identity or late results.
+ * Local call sites: send.
+ */
 function sendMark(step, point, bounds) {
   if (!point) return overlay.webContents.send("mark", step);
   const x = point.x - bounds.x,
@@ -2654,6 +2954,11 @@ function sendMark(step, point, bounds) {
  * Observed code areas: window creation/loading/geometry.
  * Call-site names observed: shared, isVisible, every, setBounds, multiple.
  */
+/**
+ * Request lifecycle map: coverScreen().
+ * checks request/turn identity or late results.
+ * Local call sites: shared, isVisible, every, setBounds, multiple.
+ */
 function coverScreen() {
   const { bounds } = shared();
   const now = overlay.isVisible() && overlay.getBounds?.();
@@ -2666,6 +2971,11 @@ function coverScreen() {
  * Main-process helper: mark(s, center).
  * Observed code areas: screen capture/source selection.
  * Call-site names observed: isDestroyed, coverScreen, show, monitorPixels, shared, sendMark, gridPoint.
+ */
+/**
+ * Request lifecycle map: mark(s, center).
+ * checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: isDestroyed, coverScreen, show, monitorPixels, shared, sendMark, gridPoint.
  */
 function mark(s, center) {
   if (!overlay || overlay.isDestroyed()) return;
@@ -2688,6 +2998,11 @@ let pointing = false,
  * Main-process helper: showPointer({ x, y }, point, bounds).
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: isDestroyed, coverScreen, setContentProtection, show, sendMark, delay.
+ */
+/**
+ * Request lifecycle map: showPointer({ x, y }, point, bounds).
+ * checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: isDestroyed, coverScreen, setContentProtection, show, sendMark, delay.
  */
 async function showPointer({ x, y }, point, bounds) {
   if (!overlay || overlay.isDestroyed()) return;
@@ -2715,6 +3030,11 @@ function tapPointer() {
  * General main-process helper; inspect the body for its specific side effects.
  * No obvious local function call was identified in this source block.
  */
+/**
+ * Request lifecycle map: restPointer().
+ * checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: none obvious.
+ */
 function restPointer() {
   if (!pointing) return;
   clearTimeout(pointerTimer);
@@ -2724,6 +3044,11 @@ function restPointer() {
  * Main-process helper: openProgram(name).
  * Observed code areas: approval and target verification.
  * Call-site names observed: includes, openPath, getPath, launch, openWindowsApp, promisify, endsWith, spawn, once, unref.
+ */
+/**
+ * Request lifecycle map: openProgram(name).
+ * settles a request/result; checks request/turn identity or late results.
+ * Local call sites: includes, openPath, getPath, launch, openWindowsApp, promisify, endsWith, spawn, once, unref, resolve, openExternal.
  */
 async function openProgram(name) {
   if (folders.includes(name)) {
@@ -2763,6 +3088,11 @@ async function openProgram(name) {
  * Observed code areas: screen capture/source selection.
  * Call-site names observed: frontApp, toLowerCase.
  */
+/**
+ * Request lifecycle map: programInFront(expected).
+ * checks request/turn identity or late results.
+ * Local call sites: frontApp, toLowerCase.
+ */
 function programInFront(expected) {
   const app = frontApp();
   return mac
@@ -2775,6 +3105,11 @@ function programInFront(expected) {
  * Main-process helper: openLocal(name, signal).
  * Observed code areas: approval and target verification.
  * Call-site names observed: openProgram, throwIfAborted, delay, programInFront.
+ */
+/**
+ * Request lifecycle map: openLocal(name, signal).
+ * checks request/turn identity or late results.
+ * Local call sites: openProgram, throwIfAborted, delay, programInFront.
  */
 async function openLocal(name, signal) {
   const expected = await openProgram(name);
@@ -2795,6 +3130,11 @@ async function openLocal(name, signal) {
  * Observed code areas: approval and target verification.
  * Call-site names observed: frontApp, toLowerCase, replace, test.
  */
+/**
+ * Request lifecycle map: alreadyThere(name).
+ * checks request/turn identity or late results.
+ * Local call sites: frontApp, return, toLowerCase, replace, test.
+ */
 function alreadyThere(name) {
   const target = programs[name]?.[mac ? 0 : 1];
   const app = target && frontApp();
@@ -2809,6 +3149,11 @@ function alreadyThere(name) {
  * Main-process helper: doing({ action, text }).
  * Observed code areas: screen capture/source selection; clipboard/image handling.
  * Call-site names observed: tr, replace, toUpperCase.
+ */
+/**
+ * Request lifecycle map: doing({ action, text }).
+ * checks request/turn identity or late results.
+ * Local call sites: tr, replace, toUpperCase.
  */
 function doing({ action, text }) {
   if (action === "open")
@@ -2844,6 +3189,11 @@ const steps = {
  * Observed code areas: screen capture/source selection; provider/model request flow.
  * Call-site names observed: ui, hasOwn, status, tr.
  */
+/**
+ * Request lifecycle map: progress(text).
+ * checks request/turn identity or late results.
+ * Local call sites: ui, hasOwn, status, tr.
+ */
 function progress(text) {
   if (text === "Listening…") return ui("listening");
   if (Object.hasOwn(steps, text)) return status(tr(steps[text]));
@@ -2858,6 +3208,11 @@ let thinkingTimer, beforeNextStep;
  * General main-process helper; inspect the body for its specific side effects.
  * No obvious local function call was identified in this source block.
  */
+/**
+ * Request lifecycle map: clearThinkingBar().
+ * performs cleanup/unsubscription.
+ * Local call sites: none obvious.
+ */
 function clearThinkingBar() {
   clearTimeout(thinkingTimer);
   beforeNextStep = undefined;
@@ -2866,6 +3221,11 @@ function clearThinkingBar() {
  * Main-process helper: hideThinkingBar().
  * Observed code areas: voice/audio path.
  * Call-site names observed: clearThinkingBar.
+ */
+/**
+ * Request lifecycle map: hideThinkingBar().
+ * checks request/turn identity or late results.
+ * Local call sites: clearThinkingBar.
  */
 function hideThinkingBar() {
   const hide = beforeNextStep;
@@ -2880,6 +3240,11 @@ let counting;
  * Main-process helper: countInput().
  * General main-process helper; inspect the body for its specific side effects.
  * No obvious local function call was identified in this source block.
+ */
+/**
+ * Request lifecycle map: countInput().
+ * checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: none obvious.
  */
 function countInput() {
   if (counting || process.platform !== "win32") return;
@@ -2896,6 +3261,11 @@ function countInput() {
  * Main-process helper: act(steps, localOnly = false, checkCapture).
  * Observed code areas: approval and target verification; workflow/numbered-control path.
  * Call-site names observed: validate, every, includes, runBatch, add.
+ */
+/**
+ * Request lifecycle map: act(steps, localOnly = false, checkCapture).
+ * checks request/turn identity or late results.
+ * Local call sites: validate, every, includes, runBatch, add.
  */
 async function act(steps, localOnly = false, checkCapture) {
   validate(steps);
@@ -2924,6 +3294,11 @@ async function act(steps, localOnly = false, checkCapture) {
  * Main-process helper: runBatch(steps, localOnly, resolveStep, checkCapture).
  * Observed code areas: approval and target verification.
  * Call-site names observed: reviewing, countInput, hideThinkingBar, execute, slice, lookAgain, filter, join.
+ */
+/**
+ * Request lifecycle map: runBatch(steps, localOnly, resolveStep, checkCapture).
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: reviewing, countInput, hideThinkingBar, execute, slice, lookAgain, filter, join.
  */
 async function runBatch(steps, localOnly, resolveStep, checkCapture) {
   if (request?.readOnly) throw Error("Look again only checks the result.");
@@ -2966,6 +3341,11 @@ const contains = ({ x, y, width, height }, point) =>
  * Observed code areas: approval and target verification.
  * Call-site names observed: focused, max, min, middle, contains, gridPoint, isTrustedAccessibilityClient.
  */
+/**
+ * Request lifecycle map: windowMiddle(bounds).
+ * checks request/turn identity or late results.
+ * Local call sites: focused, max, min, middle, contains, gridPoint.
+ */
 async function windowMiddle(bounds) {
   const at = await guard.focused();
   const frame = at?.frame;
@@ -2984,6 +3364,11 @@ const trusted = () => systemPreferences.isTrustedAccessibilityClient(false);
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: active, foreground.
  */
+/**
+ * Request lifecycle map: frontNow().
+ * checks request/turn identity or late results.
+ * Local call sites: active.
+ */
 function frontNow() {
   const window = process.platform === "win32" && driver.active();
   return window && !driver.passing?.(window) ? window : null;
@@ -2998,6 +3383,11 @@ const inFront = (check, expected) =>
  * Main-process helper: keyboardTarget(signal, check, expected).
  * Observed code areas: approval and target verification.
  * Call-site names observed: throwIfAborted, inFront, settledWindow.
+ */
+/**
+ * Request lifecycle map: keyboardTarget(signal, check, expected).
+ * checks request/turn identity or late results.
+ * Local call sites: throwIfAborted, inFront, settledWindow.
  */
 async function keyboardTarget(signal, check, expected) {
   signal.throwIfAborted();
@@ -3017,6 +3407,11 @@ async function keyboardTarget(signal, check, expected) {
  * Main-process helper: screenForInput(signal).
  * Observed code areas: approval and target verification.
  * Call-site names observed: windowFrame, otherScreen, hands, inFront, throwIfAborted, isFocused, active, pressing, typing.
+ */
+/**
+ * Request lifecycle map: screenForInput(signal).
+ * checks request/turn identity or late results.
+ * Local call sites: windowFrame, otherScreen, hands, inFront, throwIfAborted, isFocused, active, pressing, typing.
  */
 async function screenForInput(signal) {
   const starting = windows && guard.access.warm?.(signal);
@@ -3063,6 +3458,11 @@ async function soundsClear(signal) {
  * Main-process helper: execute(steps, localOnly, resolveStep, checkCapture, progress).
  * Observed code areas: screen capture/source selection; provider/model request flow; approval and target verification; workflow/numbered-control path; clipboard/image handling.
  * Call-site names observed: scopedBatch, typedDuringVoice, disarm, reset, throwIfAborted, some, includes, shared, monitorPixels, monitor.
+ */
+/**
+ * Request lifecycle map: execute(steps, localOnly, resolveStep, checkCapture, progress).
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: scopedBatch, typedDuringVoice, disarm, reset, throwIfAborted, some, includes, shared, monitorPixels, monitor, area, multiple.
  */
 async function execute(steps, localOnly, resolveStep, checkCapture, progress) {
   checkCapture?.();
@@ -3658,6 +4058,11 @@ let chosen = "";
  * Observed code areas: provider/model request flow.
  * Call-site names observed: Boolean, availableKey.
  */
+/**
+ * Request lifecycle map: configured().
+ * calls or coordinates a provider/client; checks request/turn identity or late results.
+ * Local call sites: Boolean, availableKey.
+ */
 function configured() {
   return Boolean(config.provider || availableKey(config, providerEnv));
 }
@@ -3668,6 +4073,11 @@ const privatePace = { slow: false };
  * Main-process helper: connect().
  * Observed code areas: renderer IPC and webContents; screen capture/source selection; provider/model request flow; voice/audio path; approval and target verification; workflow/numbered-control path; clipboard/image handling.
  * Call-site names observed: tr, configured, provider, apiKey, serviceName, prepare, reviewing, park, setToolTip, listeningTip.
+ */
+/**
+ * Request lifecycle map: connect().
+ * contains cancellation or Stop handling; calls or coordinates a provider/client; checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: tr, configured, provider, apiKey, serviceName, prepare, reviewing, park, setToolTip, listeningTip, contains, getBounds.
  */
 function connect() {
   if (waylandOnly) throw Error(tr(localOnlyMessage));
@@ -4035,6 +4445,11 @@ ipcMain.handle("voice", async (event, automatic = false, trialId) => {
  * Observed code areas: renderer IPC and webContents; screen capture/source selection; provider/model request flow; voice/audio path; approval and target verification; resource cleanup/shutdown.
  * Call-site names observed: end, tr, configured, open, hearsDirectly, whisperLanguage, requestMicrophone, reject, connect, clear.
  */
+/**
+ * Request lifecycle map: startListening(requested, automatic).
+ * contains cancellation or Stop handling; calls or coordinates a provider/client; checks request/turn identity or late results.
+ * Local call sites: end, tr, configured, open, hearsDirectly, whisperLanguage, requestMicrophone, reject, connect, clear, watchEscape, ui.
+ */
 async function startListening(requested, automatic) {
   if (windowOnly.active) {
     if (!automatic)
@@ -4149,6 +4564,11 @@ ipcMain.on("warm", () => {
  * Observed code areas: provider/model request flow; approval and target verification; workflow/numbered-control path.
  * Call-site names observed: reset, clear, workflow, getPath, every, act, runBatch.
  */
+/**
+ * Request lifecycle map: runWorkflow(input, voice, failed).
+ * checks request/turn identity or late results.
+ * Local call sites: reset, clear, workflow, getPath, every, act, runBatch.
+ */
 function runWorkflow(input, voice, failed) {
   shortcuts.reset();
   numbers.clear();
@@ -4175,6 +4595,11 @@ function runWorkflow(input, voice, failed) {
  * Main-process helper: waylandCommand(event, input).
  * Observed code areas: renderer IPC and webContents; request cancellation and stale-result handling; approval and target verification; clipboard/image handling.
  * Call-site names observed: isFocused, match, includes, end, tr, cancel, ui, validate, hide, openLocal.
+ */
+/**
+ * Request lifecycle map: waylandCommand(event, input).
+ * contains cancellation or Stop handling; settles a request/result; checks request/turn identity or late results.
+ * Local call sites: isFocused, match, includes, end, tr, cancel, ui, validate, hide, openLocal, mark, send.
  */
 async function waylandCommand(event, input) {
   if (!bar?.isFocused() || event.sender !== bar.webContents) return;
@@ -4216,6 +4641,11 @@ async function waylandCommand(event, input) {
  * Observed code areas: provider/model request flow; approval and target verification; workflow/numbered-control path.
  * Call-site names observed: getCursorScreenPoint, isDestroyed, isFocused, active, tookMouse, lifted, inFront, throwIfAborted, interrupted, typing.
  */
+/**
+ * Request lifecycle map: waitKeys(lifted, { signal, window, releasing, ...options }).
+ * checks request/turn identity or late results.
+ * Local call sites: getCursorScreenPoint, isDestroyed, isFocused, active, return, tookMouse, lifted, inFront, throwIfAborted, interrupted, typing, pressing.
+ */
 async function waitKeys(lifted, { signal, window, releasing, ...options }) {
   const origin = screen.getCursorScreenPoint();
   // A forced Windows handoff may be acknowledged by the OS before Electron
@@ -4256,6 +4686,11 @@ async function waitKeys(lifted, { signal, window, releasing, ...options }) {
  * Main-process helper: runBrowser(command).
  * Observed code areas: approval and target verification; resource cleanup/shutdown.
  * Call-site names observed: reviewing, stop, ui, watchEscape, countInput, hands, throwIfAborted, finish, tr, browserMessage.
+ */
+/**
+ * Request lifecycle map: runBrowser(command).
+ * contains cancellation or Stop handling; checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: reviewing, stop, ui, watchEscape, countInput, hands, throwIfAborted, return, finish, tr, browserMessage, open.
  */
 async function runBrowser(command) {
   if (reviewing()) return;
@@ -4326,6 +4761,11 @@ let editorSequence = 0;
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: ui.
  */
+/**
+ * Request lifecycle map: forgetLesson().
+ * checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: ui.
+ */
 function forgetLesson() {
   if (!lesson) return;
   clearTimeout(lessonTimer);
@@ -4337,6 +4777,11 @@ function forgetLesson() {
  * Main-process helper: showProgress().
  * General main-process helper; inspect the body for its specific side effects.
  * Call-site names observed: ui, forgetLesson, end, tr.
+ */
+/**
+ * Request lifecycle map: showProgress().
+ * checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: ui, forgetLesson, end, tr.
  */
 function showProgress() {
   ui("lesson", { count: lesson.lines.length });
@@ -4355,6 +4800,11 @@ function showProgress() {
  * Main-process helper: saveLesson(input, current).
  * Observed code areas: workflow/numbered-control path.
  * Call-site names observed: workflow, getPath, forgetLesson, end, tr.
+ */
+/**
+ * Request lifecycle map: saveLesson(input, current).
+ * checks request/turn identity or late results.
+ * Local call sites: workflow, getPath, forgetLesson, end, tr.
  */
 async function saveLesson(input, current) {
   current.saving = true;
@@ -4390,6 +4840,11 @@ async function saveLesson(input, current) {
  * Main-process helper: manageLearning(input, editor).
  * Observed code areas: provider/model request flow; approval and target verification; workflow/numbered-control path.
  * Call-site names observed: learningCommand, stop, end, tr, reviewing, saveLesson, isWorkflow, WorkflowLesson, showProgress, configured.
+ */
+/**
+ * Request lifecycle map: manageLearning(input, editor).
+ * contains cancellation or Stop handling; calls or coordinates a provider/client; checks request/turn identity or late results.
+ * Local call sites: learningCommand, stop, end, tr, reviewing, saveLesson, isWorkflow, WorkflowLesson, showProgress, configured, serviceName, provider.
  */
 function manageLearning(input, editor) {
   // An edit in flight during Stop must never become a new task or a
@@ -4458,6 +4913,11 @@ function manageLearning(input, editor) {
  * Main-process helper: computerCommand(task).
  * Observed code areas: renderer IPC and webContents; voice/audio path; approval and target verification; workflow/numbered-control path.
  * Call-site names observed: reviewing, stop, ui, end, tr, watchEscape, release, rested, select, finish.
+ */
+/**
+ * Request lifecycle map: computerCommand(task).
+ * contains cancellation or Stop handling; checks request/turn identity or late results.
+ * Local call sites: reviewing, stop, ui, end, tr, watchEscape, release, rested, select, finish.
  */
 async function computerCommand(task) {
   if (reviewing()) return;
@@ -4585,6 +5045,11 @@ ipcMain.on("next", (event, act, updateRequest) => {
  * Observed code areas: request cancellation and stale-result handling; provider/model request flow; approval and target verification; workflow/numbered-control path.
  * Call-site names observed: desktopCommand, end, tr, browserCommand, clear, match, pointTarget, isWorkflow, managesWorkflows, configured.
  */
+/**
+ * Request lifecycle map: run(input, command).
+ * contains cancellation or Stop handling; calls or coordinates a provider/client; checks request/turn identity or late results; performs cleanup/unsubscription.
+ * Local call sites: desktopCommand, end, tr, browserCommand, clear, match, pointTarget, isWorkflow, managesWorkflows, configured, ui, open.
+ */
 async function run(input, command) {
   if (desktopCommand(input))
     return end("note", tr("Type computer commands in the bar."));
@@ -4709,6 +5174,11 @@ async function run(input, command) {
  * Observed code areas: window creation/loading/geometry; renderer IPC and webContents.
  * Call-site names observed: BrowserWindow, join, onTop, everywhere, setWindowOpenHandler, on, preventDefault, loadFile.
  */
+/**
+ * Request lifecycle map: windowFor(file, options).
+ * checks request/turn identity or late results.
+ * Local call sites: BrowserWindow, join, onTop, everywhere, setWindowOpenHandler, on, preventDefault, loadFile.
+ */
 function windowFor(file, options) {
   const type = mac ? "panel" : driver.windowTypes?.[file];
   const win = new BrowserWindow({
@@ -4739,6 +5209,11 @@ function windowFor(file, options) {
  * Main-process helper: cleanup().
  * Observed code areas: window creation/loading/geometry; renderer IPC and webContents; provider/model request flow; voice/audio path; approval and target verification; tray/menu integration; resource cleanup/shutdown.
  * Call-site names observed: clearThinkingBar, close, clear, reset, disarm, closeLabelWorker, requestSingleInstanceLock, includes, quit, whenReady.
+ */
+/**
+ * Request lifecycle map: cleanup().
+ * contains cancellation or Stop handling; performs cleanup/unsubscription.
+ * Local call sites: clearThinkingBar, close, clear, reset, disarm, closeLabelWorker.
  */
 function cleanup() {
   clearThinkingBar();
