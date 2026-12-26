@@ -1,6 +1,7 @@
-Repository: ThinkFlowLab/openSkydive
-Branch: main
-Commit: f634ef91e06fcb47b4f159ac98a3acbd815d3a44
-Snapshot date: 2026-12-26
-Stars: 373
-Forks: 71
+Upstream: ThinkFlowLab/openSkydive
+Source version: 0.3.2
+Uploaded ZIP: openSkydive-main.zip
+Uploaded ZIP SHA-256: d5723c6b5d7920b0c7381ca95cbca64ebd5ce1c879be4e6d488ccf3f0987efac
+Commit SHA: NOT RECOVERABLE FROM ZIP EXPORT (no .git metadata)
+Files catalogued: 1017
+Audit comment headers: 805
