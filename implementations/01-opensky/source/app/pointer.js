@@ -8,11 +8,27 @@ const { setTimeout: wait } = require("node:timers/promises");
 // pointer got there less than about 45 milliseconds before.
 const wheelRest = 100;
 
+/**
+ * Temporarily borrows the physical desktop pointer for a positioned input.
+ *
+ * The driver owns coordinate-space conversion and optional Windows pinning.
+ * cursor() reports the real pointer; check() is supplied by the calling action
+ * loop so cancellation/target verification can abort the loan at safe points.
+ */
 class Pointer {
+  /**
+   * Store the platform driver and coordinate/timing adapters.
+   * delay is injectable for deterministic tests; toScreen defaults to identity.
+   */
   constructor({ driver, cursor, toScreen = (p) => p, delay = wait }) {
     Object.assign(this, { driver, cursor, toScreen, delay });
   }
   // Never click in the middle of somebody's drag.
+  /**
+   * Wait until no mouse button is held, checking cancellation/takeover each time.
+   * Polls every 50 ms for up to 100 attempts, then fails rather than injecting
+   * input into an active user drag.
+   */
   async free(check) {
     for (let i = 0; i < 100; i++) {
       await check();
@@ -23,6 +39,16 @@ class Pointer {
   }
   // act sends the input. It runs at most once, right after the last check.
   // rest is how long the pointer stays there first.
+  /**
+   * Move the real cursor to a target, run exactly one supplied input callback,
+   * then restore the cursor to the user's apparent destination.
+   *
+   * The method checks for a drag before and during the loan, optionally pins
+   * the pointer for Windows, waits for the target to register, and always
+   * unpins/restores in finally—even if act() throws or cancellation occurs.
+   * The inferred hand movement is ignored when implausibly large or when the
+   * cursor read appears stale at its original home position.
+   */
   async borrow(target, check, act, rest = 15) {
     await this.free(check);
     const home = this.cursor();
@@ -74,10 +100,22 @@ class Pointer {
 // pointer is right there. macOS and Windows 11 leave it out of pictures of the
 // screen. Windows 10 can't do that for a see-through window, so it fades there
 // until the picture is taken.
+/**
+ * Hide the app's visible pointer overlay while a screenshot is captured.
+ *
+ * Used on systems where a transparent overlay may appear in screen capture.
+ * A reference count prevents concurrent screenshot reads from restoring
+ * opacity while another capture is still in progress.
+ */
 class Unseen {
   constructor({ win, needed, showing, delay = wait }) {
     Object.assign(this, { win, needed, showing, delay, reading: 0 });
   }
+  /**
+   * Run a screenshot callback with the overlay hidden when required.
+   * The original opacity is restored in finally, including when capture fails.
+   * Concurrent calls share the same hide/restore interval through reading.
+   */
   async read(picture) {
     if (!this.needed || !this.showing() || this.win.isDestroyed())
       return picture();
@@ -94,6 +132,11 @@ class Unseen {
 
 // Use the driver's coordinate space. Grid 1000 is the last pixel of this
 // display, even when a different display starts immediately beside it.
+/**
+ * Map a normalized 0..1000 point to the input driver's display-pixel space.
+ * Adds the display origin and clamps the normalized far edge to extent - 1,
+ * preventing a 1000 coordinate from spilling into an adjacent monitor.
+ */
 function gridPoint(bounds, { x, y }) {
   const offset = (value, extent) =>
     Math.min(extent - 1, Math.round((value * extent) / 1000));
