@@ -1,3 +1,13 @@
+/**
+ * Renderer-side controller for the floating Opensky bar.
+ *
+ * This file owns UI state, user interaction and presentation only. Privileged
+// Renderer/main-process boundary: use only the fixed methods exposed by bar-preload.
+ * desktop operations are delegated through the narrow `window.sky` bridge
+ * exposed by bar-preload.js; this renderer must not import Node APIs or send
+ * arbitrary IPC channel names. The main process remains authoritative for
+ * permissions, request lifecycle, target validation and native input.
+ */
 const $ = (id) => document.getElementById(id);
 const input = $("prompt");
 const panel = $("bar");
