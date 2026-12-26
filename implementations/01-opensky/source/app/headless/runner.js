@@ -1,4 +1,13 @@
-// Electron-free port of the action loop in main.js. Positions use the space
+/**
+ * Electron-free action executor used by the Opensky CLI.
+ *
+ * It receives an already validated action batch, a native input driver and the
+ * headless screen adapter. Before each input it revalidates the approved target,
+ * checks cancellation/user takeover and verifies pointer/foreground identity.
+ * It intentionally rejects operations that require Electron's desktop capture
+ * or clipboard path (record/copy_region).
+ */
+ // Electron-free port of the action loop in main.js. Positions use the space
 // of screen.bounds() and screen.cursor(), which must match driver.move().
 const { setTimeout: sleep } = require("node:timers/promises");
 const { validate } = require("../commands");
@@ -15,6 +24,11 @@ const { createOpen } = require("./open");
 const unsupported = ["copy_region", "record"];
 const marks = ["label", "box", "line"];
 
+/**
+ * Convert normalized 0..1000 coordinates into the screen adapter's OS-space
+ * pixel coordinates. The display origin is added and values are clamped to
+ * the last addressable pixel rather than allowing an edge overflow.
+ */
 function toScreen(bounds, { x, y }) {
   return {
     x:
@@ -27,6 +41,11 @@ function toScreen(bounds, { x, y }) {
 }
 
 // Rejects the whole batch before any input.
+/**
+ * Validate the complete batch before the first input can be sent.
+ * The shared command validator enforces action schema/ranges; then CLI-only
+ * unsupported actions are rejected as a whole so earlier steps do not run.
+ */
 function supported(steps) {
   validate(steps);
   const blocked = steps.find((s) => unsupported.includes(s.action));
@@ -34,6 +53,11 @@ function supported(steps) {
     throw Error(blocked.action.replace("_", " ") + " needs the desktop app.");
 }
 
+/**
+ * Construct the headless executor around injected driver/screen/open adapters.
+ * Pointer mode, exact-click policy and the single-flight busy state are scoped
+ * to this runner instance. delay and slow are injectable for tests.
+ */
 function createRunner({
   driver,
   screen,
@@ -52,6 +76,12 @@ function createRunner({
 
   // Same policy as alignWindowsPointer, without Electron's DIP conversion:
   // the headless screen already reports the space SetCursorPos uses.
+  /**
+   * Correct a cursor position to an exact target when a click/scroll is delivered
+   * at the physical pointer rather than by coordinates. It permits one retry
+   * only when the observed discrepancy is still within the configured pointer
+   * tolerance; otherwise it stops instead of accepting a near-miss target.
+   */
   async function align(target, current, { send, read }) {
     const atTarget = (p) => p.x === target.x && p.y === target.y;
     if (atTarget(current)) return;
@@ -65,6 +95,15 @@ function createRunner({
     throw Error("Paused · The pointer moved off target");
   }
 
+  /**
+   * Execute one ordered batch and recheck safety around every asynchronous wait.
+   *
+   * verify(step,method) is called before each native input and may throw when
+   * the reviewed screenshot/target/focus is no longer valid. geometry pins the
+   * batch to the display bounds captured when its targets were bound. The loop
+   * handles marks/open/wait, smooth pointer movement, clicks, scrolls, key
+   * presses and platform-specific text chunking.
+   */
   async function execute(steps, signal, verify = async () => {}, geometry) {
     let step, keyTarget;
     const cancelled = () => {
@@ -72,6 +111,12 @@ function createRunner({
     };
     // A cancel can land during any await, so check right before every input.
     // verify() can take a while, so look at the pointer again after it.
+    /**
+     * Central input gate: revalidate the current step, check cancellation,
+     * reject pointer drift for exact click/positioned scroll, and on Windows
+     * confirm the foreground key target before calling the native driver.
+     * Every driver operation passes through this wrapper.
+     */
     const send = async (method, ...args) => {
       await verify(step, method);
       cancelled();
@@ -93,11 +138,13 @@ function createRunner({
       await driver[method](...args);
       cancelled();
     };
+    // Read the physical pointer and check cancellation before using the result.
     const read = async () => {
       const point = await screen.cursor();
       cancelled();
       return point;
     };
+    // Cancellable pacing delay shared by movement, typing and action settling.
     const pause = async (ms) => {
       await delay(ms);
       cancelled();
@@ -106,12 +153,20 @@ function createRunner({
     const bounds = geometry ?? (await screen.bounds());
     cancelled();
     let last = await screen.cursor();
+    /**
+     * Compare the current cursor with the last successfully dispatched point
+     * and ask the driver whether the person is typing. Do not advance the
+     * baseline on a failed/blocked move; this makes takeover detection relative
+     * to the last known safe position.
+     */
     const check = async () => {
       const current = await read();
       if (movedDuringAction(mode, last, current) || driver.typing())
         throw Error("Paused · You took control");
       return current;
     };
+    // Steps are processed in order; every branch below either completes or throws
+    // before the next step can be reached.
     for (const s of steps) {
       step = s;
       const a = s.action;
@@ -123,11 +178,13 @@ function createRunner({
       const pointerInput = a.includes("click") || a === "scroll";
       let observed;
       if (!marks.includes(a) && a !== "open") observed = await check();
+      // Visual annotations are reported to the caller and send no OS input.
       if (marks.includes(a)) {
         const { action, x, y, w, h, text } = s;
         onMark({ action, x, y, w, h, text });
         continue;
       }
+      // App/folder opening is a separately guarded, allowlisted operation.
       if (a === "open") {
         await verify(s, "open");
         cancelled();
@@ -136,10 +193,16 @@ function createRunner({
         await pause(220);
         continue;
       }
+      // Explicit wait actions pause without moving the pointer or typing.
       if (a === "wait") {
         await pause(400);
         continue;
       }
+      /**
+       * Move to the normalized action point. Slow mode interpolates 16 points;
+       * each successful intermediate move advances the pointer baseline. Click
+       * and Windows wheel delays allow the OS/app to settle before final checks.
+       */
       if (s.x != null && (a === "move" || pointerInput)) {
         const p = toScreen(bounds, s);
         const start = last;
@@ -163,6 +226,8 @@ function createRunner({
       // error here, before send() verifies the exact point one last time.
       if ((windows && pointerInput) || (a === "scroll" && s.x != null))
         await align(last, observed, { send, read });
+      // Click uses the re-read exact pointer; right/double-click variants map to
+      // button/count arguments on the injected platform driver.
       if (a.includes("click")) {
         const current = await check();
         if (exactClick) await align(last, current, { send, read });
@@ -173,6 +238,7 @@ function createRunner({
           a === "double_click" ? 2 : 1,
         );
       }
+      // Scroll always rechecks before the wheel event because the OS uses cursor position.
       if (a === "scroll") {
         await check();
         await send("scroll", s.dy);
@@ -180,6 +246,7 @@ function createRunner({
       if (a === "press") await send("press", s.text, signal);
       // Paced like the app, stopping once the foreground window changes. Each
       // character still goes through send(), so cancel and verify apply.
+      // Windows text uses per-character VK_PACKET typing with target-window rechecks.
       if (a === "type" && windows)
         await typeWindowsText(
           s.text,
@@ -188,6 +255,7 @@ function createRunner({
           pause,
           keyTarget,
         );
+      // Linux uses one code point per helper call; macOS uses grapheme-aware chunks.
       else if (a === "type") {
         // One code point per helper on Linux, so focus, takeover and cancel
         // are checked before each one, and a cancel stops the running helper.
@@ -212,6 +280,11 @@ function createRunner({
 
   // verify(step, method) runs before every input and throws to stop the batch.
   // `bounds` is the geometry verify() checks the display against.
+  /**
+   * Public single-flight batch entry point.
+   * Revalidate all actions before dispatch, reject concurrent act() calls and
+   * always release busy state in finally, including cancellation/errors.
+   */
   async function act(steps, { signal, verify, bounds } = {}) {
     supported(steps);
     if (busy) throw Error("Paused · Another action is pending.");
