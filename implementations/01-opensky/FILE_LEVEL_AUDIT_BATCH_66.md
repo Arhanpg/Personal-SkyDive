@@ -13,7 +13,9 @@ The source ZIP is `Personal-SkyDive-01-opensky.zip`. For each file, the packaged
 | `app/bar-bounds.js` | 5,345 | `216e9762c0c0f738425e4a58c215edbcfd9dff2ba1a023502404de581547ee33` |
 | `app/browser-commands.js` | 3,221 | `e02b2893611c75fdbb5927303c350c21a2d2ccd6b42142519199ac63de15b306` |
 
-This verifies the four underlying source payloads against the archive's recorded original-byte hashes. It does not establish the ZIP's upstream Git commit: the archive has no `.git` metadata. The annotated copies remain in the companion source bundle.
+This verifies the four underlying source payloads against the archive's recorded original-byte hashes. It does not establish the ZIP's upstream Git commit: the archive has no `.git` metadata.
+
+**GitHub source import in this batch:** `app/ai.js`, `app/audio.js` and `app/browser-commands.js` were added to `implementations/01-opensky/source/app/` from the uploaded annotated source ZIP. The existing `app/bar-bounds.js` was already tracked and was intentionally left unchanged because it contains additional repository-specific explanatory comments. The three new files retain the packaged source and its static audit header; no application logic was modified in this batch.
 
 ## 1. `app/ai.js` — provider and model catalogue
 
