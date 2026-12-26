@@ -1,3 +1,10 @@
+/**
+ * Headless implementation of the app/folder opening operation.
+ *
+ * It accepts names already normalized/allowlisted by app/commands.js and uses
+ * platform launchers with argument arrays. It does not pass names through a
+ * shell. Linux folder destinations honor the user's XDG user-directory file.
+ */
 // Headless replacement for openProgram in main.js. Names are checked against
 // fixed tables and nothing goes through a shell.
 const { execFile, spawn } = require("node:child_process");
@@ -18,6 +25,13 @@ const folderNames = {
 const launchers = { darwin: "/usr/bin/open", win32: "explorer.exe" };
 
 // Read the desktop's quoted paths as data. Never source the file in a shell.
+/**
+ * Resolve one XDG user-directory assignment from user-dirs.dirs.
+ * Only the matching XDG key is used. A "$HOME/..." value is joined to the
+ * supplied home directory; absolute paths are returned as configured.
+ * Missing/unrecognized entries return null for the caller's home-folder
+ * fallback. The file is parsed as data and is never evaluated by a shell.
+ */
 function linuxFolder(text, name, home) {
   const key = name === "downloads" ? "DOWNLOAD" : name.toUpperCase();
   for (const line of text.split(/\r?\n/)) {
@@ -31,6 +45,12 @@ function linuxFolder(text, name, home) {
   return null;
 }
 
+/**
+ * Resolve a known virtual folder to its platform-specific filesystem path.
+ * macOS maps Videos to Movies. Linux reads an absolute XDG_CONFIG_HOME (or
+ * ~/.config) and user-dirs.dirs; absent config falls back to the conventional
+ * home path, while a non-file config path is rejected.
+ */
 function folderPath(name, platform, home, env) {
   const folder =
     platform === "darwin" && name === "videos" ? "Movies" : folderNames[name];
@@ -46,6 +66,11 @@ function folderPath(name, platform, home, env) {
   return linuxFolder(fs.readFileSync(file, "utf8"), name, home) ?? fallback;
 }
 
+/**
+ * Launch a child process detached from the CLI without waiting for its exit.
+ * Resolves after the child emits "spawn", unreferences it, and converts a
+ * launch error into a path-safe message that does not expose private paths.
+ */
 function detach(file, args, run = spawn) {
   return new Promise((resolve, reject) => {
     const child = run(file, args, {
@@ -62,6 +87,12 @@ function detach(file, args, run = spawn) {
   });
 }
 
+/**
+ * Build a platform-specific opener with injectable OS/process dependencies.
+ * The returned function handles only known folders and entries in the shared
+ * programs table; Windows additionally delegates registered Windows app IDs
+ * to openWindowsApp. The injection points let tests substitute process calls.
+ */
 function createOpen({
   platform = process.platform,
   driver,
@@ -73,6 +104,12 @@ function createOpen({
 } = {}) {
   const mac = platform === "darwin";
   const launcher = launchers[platform] || "xdg-open";
+  /**
+   * Open one normalized allowlisted app or user folder.
+   * Folder lookup errors fail closed instead of opening a different location.
+   * Windows .exe targets are launched directly; protocol targets use the
+   * platform launcher; Linux app names are delegated to the native driver.
+   */
   return async function open(name) {
     if (folders.includes(name)) {
       let dir;
