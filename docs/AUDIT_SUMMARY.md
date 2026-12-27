@@ -26,7 +26,7 @@ This report describes the ten ZIP archives uploaded for Personal-SkyDive. Each a
 
 ## GitHub source import status (2026-12-28)
 
-| Rank | Project | Readable text source files in Git | Coverage |
+| Rank | Project | Readable text source paths in Git | Path coverage |
 |---:|---|---:|---:|
 | 01 | Opensky | 515 | 100% |
 | 02 | Open Skydive (Valen) | 395 | 100% |
@@ -40,7 +40,7 @@ This report describes the ten ZIP archives uploaded for Personal-SkyDive. Each a
 | 10 | Jiwa | 369 | 100% |
 | | **Total** | **3,953** | **100%** |
 
-The import processed 4,024 readable text files in total (3,953 source-tree files and 71 audit sidecars). It added 3,728 new paths and retained 296 existing paths unchanged. The complete per-project commit ledger and source path counts are in FULL_SOURCE_IMPORT_REPORT_2026-12-28.md. The 449 binary/non-UTF-8 assets remain inventoried, not imported, in SOURCE_BINARY_ASSET_MANIFEST.csv.
+The import processed 4,024 readable text files in total (3,953 source-tree files and 71 audit sidecars). It added 3,728 new paths and retained 296 existing paths unchanged. Coverage is path-level; byte-for-byte equivalence of those 296 pre-existing blobs with the current ZIP snapshot has not been certified. The complete per-project commit ledger and source path counts are in FULL_SOURCE_IMPORT_REPORT_2026-12-28.md. The 449 binary/non-UTF-8 assets remain inventoried, not imported, in SOURCE_BINARY_ASSET_MANIFEST.csv.
 
 ## What the audit means
 
