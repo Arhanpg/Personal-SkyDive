@@ -99,3 +99,8 @@ A third sample reviewed 50 additional upstream commits (five per ranked implemen
 ### Finding reproduction and remediation
 
 A follow-up validation reproduced F-01's lost stop request and F-03's hostname-prefix false positives using temporary minimal harnesses based on the current upstream source semantics. F-02 and F-04 remain source-confirmed but require Windows-specific thread/Job Object failure injection. The new report records deterministic regression tests, proposed fixes, commands and strict NOT RUN boundaries: [finding reproduction and remediation plan](docs/FINDING_REPRODUCTION_AND_REMEDIATION_2026-12-28.md). No upstream source was modified.
+
+
+### Upstream patch proposals for F-01 to F-04
+
+A follow-up proposal converts all four findings into scoped upstream remediation plans and regression-test requirements. It includes code sketches for the stop-watcher ordering change, fail-closed Escape watcher startup, shared parsed-URL loopback classification, and fail-closed Windows Job Object supervision. The document is a proposal only: upstream repositories remain untouched, and Windows-specific failure injection plus upstream builds/tests remain pending. See [upstream patch proposals F-01 to F-04](docs/UPSTREAM_PATCH_PROPOSALS_F01_F04_2026-12-28.md).
