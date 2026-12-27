@@ -259,3 +259,6 @@ A complete unified-diff patch and handoff guide are now committed on the review 
 The patch adds a watcher-before-PID-publication helper, uses it in the Windows Electron startup path, retains the watcher disposer for before-quit cleanup, and adds two upstream regression tests: immediate stop delivery after PID publication and watcher cleanup when PID publication throws. Unified-diff hunk counts were mechanically checked and all hunk counts match their content.
 
 A minimal Node semantic harness passed **2/2** checks for the corresponding behavior. This is not the upstream TypeScript build or application test suite. Direct branch creation in BOT-HARI-01/opendive was rejected by GitHub with HTTP 403, and cloning the public repository from the runtime failed because github.com could not be resolved. Therefore the patch is staged in the Personal-SkyDive review branch only; no upstream file was modified, and upstream tests remain NOT RUN. F-01 remains **PATCH PROPOSED**, not PATCHED or FIX VERIFIED.
+
+
+The patch was subsequently re-checked against the fetched upstream files: all seven old-side hunk contexts matched exactly and all seven unified-diff hunk counts matched. This is an API-content/context check, not a full local git apply or project build.
