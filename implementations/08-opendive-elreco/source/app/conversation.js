@@ -1,0 +1,80 @@
+/**
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: app/conversation.js
+ * Role: Application/window discovery, browser integration or desktop workspace management.
+ * Declarations: callables: conversation, scopedHistory, remember
+ * Imports/dependencies detected: none detected
+ * Execution context: Electron main at app/main.js; CLI bin/opendive.cjs; scripts/start.js orchestrates launch. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+ * Full path/function/import inventory: FILE_AUDIT.md
+ * Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+ */
+
+// A new desktop frame can drown out a correction to the previous answer.
+// Recognize only explicit conversation cues. An ambiguous follow-up, a visual
+// question or a request to act still goes through the normal desktop path.
+const followUps = [
+  /^(?:what|which (?:one|option|name)) did (?:i|you|we) (?:just |originally )?(?:say|ask|mean|mention|choose|pick|recommend|call|decide|discuss)\b/,
+  /^what (?:was|were) (?:my|your|our) (?:last|previous|original|first) (?:answer|question|message|choice)\b/,
+  /^(?:what were we (?:talking about|discussing)|do you remember what (?:i|we) (?:said|asked|discussed))\b/,
+  /^(?:can you )?(?:repeat|rephrase|explain|summarize) (?:that answer|your (?:last |previous )?(?:answer|reply)|our conversation)\b/,
+  /^(?:(?:no|actually|sorry)[, ]+)?(?:i (?:meant|was (?:asking|talking) about|had that backwards)|that(?:'s| is) not what i (?:meant|asked)|you misunderstood (?:me|my question))\b/,
+  /^why (?:did you |do you (?:keep )?)(?:misunderstand|misread) (?:me|my question)\b/,
+];
+const visual =
+  /\b(?:screen|screenshot|display|visible|selected|highlighted|window|tab|page|link|button|dialog|menu|field|panel|cursor|icon|sidebar|error|heading|document|image|on the (?:left|right))\b/;
+const action =
+  /\b(?:click|press|select|open|close|launch|switch|scroll|type|copy|paste|move|drag|search|show|point|read|send|save|delete|run|play|do it|do that|try again|go to|bring up|navigate|take me|fill in)\b/;
+
+function conversation(text, history, preferences) {
+  if (typeof text !== "string" || !history.length) return;
+  const question = text
+    .trim()
+    .toLowerCase()
+    .replaceAll("’", "'")
+    .replace(/\s+/g, " ");
+  if (
+    visual.test(question) ||
+    action.test(question) ||
+    !followUps.some((pattern) => pattern.test(question))
+  )
+    return;
+  return [
+    {
+      role: "system",
+      content: [
+        "Answer briefly from the conversation. Use the user's latest correction to resolve references, even if it contradicts an earlier answer. If the conversation does not say, ask for clarification. No current screen or desktop actions are available for this reply.",
+        preferences,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    },
+    ...history,
+    { role: "user", content: text },
+  ];
+}
+// Position refers to the previous result. A new picture can have a different
+// order. Never carry an old element token or coordinates as the reference.
+function scopedHistory(client) {
+  const scope = client.contextScope?.();
+  if (client.historyScope !== scope || scope === null) client.history = [];
+  client.historyScope = scope;
+  return client.history;
+}
+// Keep only completed text pairs in this adapter's session. Screen and
+// microphone payloads and tool arguments stay in the current request.
+function remember(client, text, answer, display = answer) {
+  if (client.done(display, true) === false || client.closed) return;
+  if (
+    client.historyScope !== client.contextScope?.() ||
+    client.historyScope === null
+  ) {
+    client.history = [];
+    return;
+  }
+  client.history = [
+    ...client.history,
+    { role: "user", content: text || "Previous spoken request" },
+    { role: "assistant", content: answer },
+  ].slice(-8);
+}
+module.exports = { conversation, remember, scopedHistory };

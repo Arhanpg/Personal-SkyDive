@@ -1,0 +1,22 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: .github/release.yml
+# Role: Repository automation, CI/CD or issue workflow configuration.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: GitHub Actions / repository workflow event.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+changelog:
+  categories:
+    - title: Fixes
+      labels: [bug]
+    - title: Accessibility
+      labels: [accessibility]
+    - title: Features and improvements
+      labels: [enhancement]
+    - title: Documentation
+      labels: [documentation]
+    - title: Dependencies and build tools
+      labels: [dependencies, github_actions]
+    - title: Other changes
+      labels: ["*"]

@@ -1,0 +1,206 @@
+<!doctype html>
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: app/overlay.html
+  Role: Desktop UI, floating overlay, pointer guidance or visual target annotation.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: Electron main at app/main.js; CLI bin/opendive.cjs; scripts/start.js orchestrates launch. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<html>
+  <head>
+    <title>OpenDive Overlay</title>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self';style-src 'self' 'unsafe-inline'"
+    />
+    <link rel="stylesheet" href="label.css" />
+    <style>
+      @font-face {
+        font-family: "DM Sans";
+        src: url("../assets/dm-sans.woff2") format("woff2");
+        font-weight: 100 1000;
+        font-display: optional;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      div {
+        position: absolute;
+        box-sizing: border-box;
+      }
+      .box {
+        border: 3px solid #eb4828;
+        border-radius: 12px;
+        box-shadow: 0 0 0 2px #fff9;
+        background: #ff793d18;
+      }
+      /* A level line is thinner than its stroke. */
+      .line svg {
+        overflow: visible;
+      }
+      .guide span {
+        z-index: 1;
+        background: #291d2c;
+        color: #fffaf4;
+        border: 1px solid #ffbc88;
+        border-radius: 12px;
+        box-shadow: 0 4px 14px #280c1b42;
+      }
+      .guide.label {
+        filter: none;
+      }
+      .guide.box {
+        border-color: var(--ink, #eb4828);
+      }
+      .guide.label::before,
+      .guide.arrow i {
+        background: var(--ink, #f45a30);
+        filter: drop-shadow(0 1px 2px #351d2c80);
+      }
+      .guide.label:not(.arrow, .card, .pen, .marker, [data-step])::after {
+        content: "";
+        position: absolute;
+        inset: -10px;
+        border: 2px solid var(--ink, #f45a30);
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px #fff9;
+      }
+      .guide:is(.arrow, .card, .pen, .marker, [data-step])::before {
+        display: none;
+      }
+      .guide[data-step]::after {
+        content: attr(data-step);
+        position: absolute;
+        top: -15px;
+        left: -15px;
+        width: 26px;
+        height: 26px;
+        background: #291d2c;
+        color: #fffaf4;
+        border: 2px solid var(--ink, #ff9854);
+        border-radius: 50%;
+        font: 700 16px/26px system-ui;
+        text-align: center;
+      }
+      .guide.label svg {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        fill: none;
+        stroke: var(--ink, #f45a30);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .guide.marker svg {
+        stroke: var(--ink, #ffb524);
+        stroke-width: 20;
+        opacity: 0.45;
+      }
+      .guide.arrow i {
+        position: absolute;
+        height: 24px;
+        top: -12px;
+        left: 0;
+        transform-origin: 0 50%;
+        clip-path: polygon(
+          0 50%,
+          min(55%, 22px) 0,
+          min(55%, 22px) 40%,
+          100% 40%,
+          100% 60%,
+          min(55%, 22px) 60%,
+          min(55%, 22px) 100%
+        );
+      }
+      .guide.circle {
+        border-radius: 50%;
+      }
+      .guide.highlight {
+        border: 0;
+        border-radius: 4px;
+        background: #ffba335e;
+        box-shadow: inset 0 -3px #f87627;
+      }
+      .guide.line span {
+        transform: translateY(-110%);
+      }
+      .caption {
+        position: fixed;
+        width: max-content;
+        transform: translateX(-50%);
+        padding: 10px 18px;
+        border-radius: 14px;
+        background: rgba(20, 16, 24, 0.8);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+        color: #fff8f1;
+        font:
+          500 16px/23px "DM Sans",
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        text-align: center;
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+        z-index: 10;
+      }
+      /* Clamp the text inside the padding so the next line stays hidden. */
+      .caption span {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .caption.streaming::after {
+        content: "";
+        position: absolute;
+        inset-inline-end: 7px;
+        bottom: 18px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #ff9e73;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .guide.label:not(.arrow, .card, .pen, .marker, [data-step])::after {
+          animation: focus-ring 850ms ease-out 2;
+        }
+        .caption {
+          animation: caption-in 140ms ease-out;
+        }
+        .caption.streaming::after {
+          animation: caption-blink 900ms ease-in-out infinite alternate;
+        }
+      }
+      @keyframes focus-ring {
+        to {
+          transform: scale(2.2);
+          opacity: 0;
+        }
+      }
+      @keyframes caption-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes caption-blink {
+        to {
+          opacity: 0.35;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <script src="label.js"></script>
+    <script src="overlay.js"></script>
+  </body>
+</html>

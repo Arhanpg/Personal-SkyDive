@@ -1,0 +1,377 @@
+/**
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: test/early-transcription.test.js
+ * Role: Test, benchmark, mock or fixture supporting verification of project behavior.
+ * Declarations: callables: setup, input
+ * Imports/dependencies detected: node:test, node:assert/strict, node:timers/promises, ../app/local-services, ../app/local-vision, ../app/vercel, ../app/openrouter, ../app/i18n, ../app/speech
+ * Execution context: Invoked by the project's test runner; this file is not a production entrypoint.
+ * Full path/function/import inventory: FILE_AUDIT.md
+ * Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+ */
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { setImmediate: tick } = require("node:timers/promises");
+const { endpoint } = require("../app/local-services");
+const LocalVision = require("../app/local-vision");
+const { Vercel, CustomGateway } = require("../app/vercel");
+const { OpenRouter } = require("../app/openrouter");
+
+function setup(Client, recognize) {
+  const actions = [],
+    signals = [],
+    errors = [];
+  const client = new Client(
+    null,
+    {
+      baseUrl: "https://gateway.example.com/v1",
+      arm() {},
+      cancel() {},
+      status() {},
+      done() {},
+      error: (message) => errors.push(message),
+      frame: assert.fail,
+      act: async (steps, local) => {
+        assert.equal(local, true);
+        actions.push(...steps);
+      },
+    },
+    async (url, options) => {
+      signals.push(options.signal);
+      assert.equal(url, endpoint("whisper") + "/inference");
+      const text = await recognize(signals.length);
+      return Response.json({ text });
+    },
+  );
+  const input = (n, loud = false) => {
+    const frame = Buffer.alloc(client.rate / 25, loud ? 20 : 0);
+    for (let i = 0; i < n; i++) client.audio(frame);
+  };
+  input(10, true);
+  return { client, input, actions, signals, errors };
+}
+
+for (const Client of [LocalVision, Vercel, CustomGateway]) {
+  test(
+    Client.name +
+      " explains an empty Whisper result and accepts the next command",
+    async () => {
+      const { client, input, actions, signals, errors } = setup(Client, (n) =>
+        n === 1 ? "[BLANK_AUDIO]" : n === 2 ? "   " : "Scroll down.",
+      );
+      const replies = [],
+        previews = [];
+      client.done = (text) => replies.push(text);
+      client.partial = (text) => previews.push(text);
+      input(12);
+      await tick();
+      assert.deepEqual(replies, []);
+      input(1);
+      await tick();
+      assert.equal(signals.length, 2);
+      assert.deepEqual(actions, []);
+      assert.deepEqual(replies, [
+        "Whisper didn’t recognize a command. Try again or type it.",
+      ]);
+      assert.deepEqual(previews, [""]);
+
+      input(10, true);
+      input(13);
+      await tick();
+      assert.deepEqual(previews, ["", "Scroll down"]);
+      assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+      assert.deepEqual(errors, []);
+    },
+  );
+
+  test(
+    Client.name + " transcribes locally during the pause and waits to act",
+    async () => {
+      const { input, signals, actions, errors } = setup(
+        Client,
+        () => "Scroll down.",
+      );
+      input(5);
+      assert.equal(signals.length, 0);
+      input(7);
+      await tick();
+      assert.equal(signals.length, 1);
+      assert.deepEqual(actions, []);
+      input(1);
+      await tick();
+      assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+      assert.equal(signals.length, 1);
+      assert.deepEqual(errors, []);
+    },
+  );
+
+  test(
+    Client.name + " reports an early Whisper timeout once without retrying",
+    async () => {
+      const late = Promise.withResolvers();
+      const { client, input, signals, actions, errors } = setup(
+        Client,
+        () => late.promise,
+      );
+      const { translate } = require("../app/i18n");
+      client.tr = (key, values) => translate("zh-Hans", key, values);
+      input(13);
+      late.reject(new DOMException("deadline", "TimeoutError"));
+      await tick();
+      assert.equal(signals.length, 1);
+      assert.deepEqual(actions, []);
+      assert.deepEqual(errors, [
+        "本地 Whisper 超过 30 秒未完成识别。请缩短命令或换用更小的 Whisper 模型。",
+      ]);
+    },
+  );
+
+  test(
+    Client.name + " drops the first transcript when speech resumes",
+    async () => {
+      const { input, signals, actions, errors } = setup(Client, (n) =>
+        n === 1 ? "Click." : "Scroll up.",
+      );
+      input(12);
+      await tick();
+      input(5, true);
+      assert(signals[0].aborted);
+      input(13);
+      await tick();
+      assert.deepEqual(actions, [{ action: "scroll", dy: -600 }]);
+      assert.equal(signals.length, 2);
+      assert.deepEqual(errors, []);
+    },
+  );
+
+  test(
+    Client.name + " cancels a late transcript before and after the pause",
+    async () => {
+      for (const quiet of [6, 13]) {
+        const late = Promise.withResolvers();
+        const { client, input, signals, actions, errors } = setup(
+          Client,
+          () => late.promise,
+        );
+        input(quiet);
+        client.close();
+        late.resolve("Click.");
+        await tick();
+        assert.equal(signals.length, 1);
+        assert(signals[0].aborted);
+        assert.deepEqual(actions, []);
+        assert.deepEqual(errors, []);
+      }
+    },
+  );
+}
+
+test("a Simplified Whisper transcript stays local with Traditional Chinese selected", async () => {
+  const { client, input, actions, errors } = setup(
+    CustomGateway,
+    () => "向下滚动。",
+  );
+  client.language = "zh-Hant";
+  input(13);
+  await tick();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+});
+
+test("a Chinese Chrome transcript opens locally without a frame or gateway request", async () => {
+  const { client, input, signals, actions, errors } = setup(
+    CustomGateway,
+    () => "打开 Chrome。",
+  );
+  client.language = "zh-Hant";
+  input(13);
+  await tick();
+  assert.deepEqual(errors, []);
+  assert.equal(signals.length, 1);
+  assert.deepEqual(actions, [{ action: "open", text: "chrome" }]);
+});
+
+test("an early timeout is discarded if the speaker resumes", async () => {
+  const { input, signals, actions, errors } = setup(LocalVision, (n) => {
+    if (n === 1) throw new DOMException("deadline", "TimeoutError");
+    return "Scroll down.";
+  });
+  input(6);
+  await tick();
+  assert.deepEqual(errors, []);
+  input(5, true);
+  input(13);
+  await tick();
+  assert.equal(signals.length, 2);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+});
+
+test("a failed early request retries only the completed clip", async () => {
+  const { input, signals, actions, errors } = setup(LocalVision, (n) => {
+    if (n === 1) throw Error("transient");
+    return "Scroll down.";
+  });
+  input(12);
+  await tick();
+  assert.equal(signals.length, 1);
+  input(1);
+  await tick();
+  assert.equal(signals.length, 2);
+  assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+  assert.deepEqual(errors, []);
+});
+
+test("long speech and repeated pauses bound the amount of early local work", async () => {
+  for (const long of [true, false]) {
+    const { input, signals, actions } = setup(LocalVision, () => "Scroll up.");
+    if (long) input(150, true);
+    for (let pause = 0; pause < 4; pause++) {
+      input(8);
+      input(4, true);
+    }
+    await tick();
+    assert.equal(signals.length, long ? 0 : 2);
+    assert(signals.every((s) => s.aborted));
+    assert.deepEqual(actions, []);
+    input(13);
+    await tick();
+    assert.equal(signals.length, long ? 1 : 3);
+    assert.deepEqual(actions, [{ action: "scroll", dy: -600 }]);
+  }
+});
+
+test("speech reports partial text while the user speaks", async () => {
+  const { Speech } = require("../app/speech");
+  const partials = [];
+  const speech = new Speech(
+    () => {},
+    () => {},
+    undefined,
+    16000,
+  );
+  speech.useLocalTranscription(
+    async () => "open discord",
+    (text) => partials.push(text),
+  );
+  const loud = Buffer.alloc(16000 / 25, 20);
+  for (let i = 0; i < 20; i++) speech.push(loud);
+  await tick();
+  assert.deepEqual(partials, ["open discord"]);
+});
+
+test("a remote audio provider gets no speculative request", async () => {
+  const { client, input, signals, actions } = setup(OpenRouter, assert.fail);
+  input(client.speech.pauseBlocks - 1);
+  await tick();
+  client.close();
+  assert.equal(signals.length, 0);
+  assert.deepEqual(actions, []);
+});
+
+for (const Client of [LocalVision, Vercel, CustomGateway]) {
+  test(
+    Client.name +
+      " preserves both sides of a 260 ms pause, including a correction",
+    async () => {
+      const first = Promise.withResolvers();
+      const { client, input, actions, signals, errors } = setup(Client, (n) =>
+        n === 1 ? first.promise : "for Friday.",
+      );
+      const goals = [];
+      let revisions = 0;
+      // Discard the fixture's initial clip to start with a fresh speech onset.
+      client.interrupt();
+      client.voiceRevision = () => {
+        revisions++;
+        return (text) => "Correction: " + text;
+      };
+      client.workflow = async (text) => goals.push(text);
+      input(10, true);
+      input(13);
+      await tick();
+      input(8, true);
+      first.resolve("Draft a reply.");
+      await tick();
+      assert.equal(signals[0].aborted, false);
+      assert.deepEqual(goals, []);
+      input(13);
+      await tick();
+      assert.equal(revisions, 1);
+      assert.deepEqual(goals, ["Correction: Draft a reply for Friday"]);
+      assert.deepEqual(actions, []);
+      assert.deepEqual(errors, []);
+      client.close();
+    },
+  );
+
+  test(
+    Client.name + " cancels both an early clip and a submitted one on Stop",
+    async () => {
+      const late = Promise.withResolvers();
+      const { client, input, actions, signals, errors } = setup(
+        Client,
+        () => late.promise,
+      );
+      input(13);
+      await tick();
+      input(8, true);
+      input(6);
+      await tick();
+      client.close();
+      late.resolve("Scroll down.");
+      await tick();
+      assert.equal(signals.length, 2);
+      assert(signals.every((s) => s.aborted));
+      assert.deepEqual(actions, []);
+      assert.deepEqual(errors, []);
+    },
+  );
+}
+
+test("a fifth local clip never runs on its own and the next request still works", async () => {
+  const late = Promise.withResolvers();
+  const { client, input, actions, signals, errors } = setup(LocalVision, (n) =>
+    n <= 4 ? late.promise : "Scroll down.",
+  );
+  const replies = [];
+  client.done = (text) => replies.push(text);
+  for (let i = 0; i < 5; i++) {
+    if (i) input(10, true);
+    input(13);
+    await tick();
+  }
+  late.resolve("Scroll up.");
+  await tick();
+  assert.equal(signals.length, 4);
+  assert(signals.every((s) => s.aborted));
+  assert.deepEqual(actions, []);
+  assert.equal(replies.length, 1);
+  assert.match(replies[0], /try again/i);
+  input(8, true);
+  input(13);
+  await tick();
+  assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
+  assert.deepEqual(errors, []);
+  client.close();
+});
+
+test("reset for an approval discards queued and still-recording speech", async () => {
+  const part = Promise.withResolvers();
+  const { client, input, actions, signals, errors } = setup(
+    CustomGateway,
+    () => part.promise,
+  );
+  input(13);
+  await tick();
+  input(8, true);
+  client.speech.reset();
+  part.resolve("Scroll down.");
+  input(13);
+  await tick();
+  assert.equal(signals.length, 1);
+  assert(signals[0].aborted);
+  assert.deepEqual(actions, []);
+  assert.deepEqual(errors, []);
+  client.close();
+});

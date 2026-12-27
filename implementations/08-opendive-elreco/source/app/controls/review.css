@@ -1,0 +1,134 @@
+/*
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: app/controls/review.css
+ * Role: Application/window discovery, browser integration or desktop workspace management.
+ * Declarations: no function/class declarations detected by static scanner
+ * Imports/dependencies detected: none detected
+ * Execution context: Electron main at app/main.js; CLI bin/opendive.cjs; scripts/start.js orchestrates launch. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+ * Full path/function/import inventory: FILE_AUDIT.md
+ * Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+ */
+
+@import url("../theme.css");
+
+body {
+  margin: 0;
+  padding: 14px 16px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--line);
+  background: var(--companion-background);
+  color: var(--ink);
+  font:
+    14px/1.5 "DM Sans",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  font-size: 16px;
+  letter-spacing: -0.55px;
+  font-weight: 700;
+}
+.icon {
+  width: 24px;
+  height: 24px;
+}
+#title {
+  margin-left: auto;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 9px;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+}
+#action {
+  font-size: 15px;
+  letter-spacing: -0.25px;
+  line-height: 1.3;
+}
+#details {
+  white-space: pre-wrap;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  line-height: 19px;
+  scrollbar-width: thin;
+}
+main:has(#preview:not([hidden])) #details {
+  max-height: 38px;
+  flex-shrink: 0;
+}
+#preview {
+  object-fit: contain;
+  object-position: left center;
+  min-height: 0;
+  max-width: 100%;
+  align-self: start;
+  border-radius: 8px;
+}
+p,
+kbd {
+  margin: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+}
+kbd {
+  margin-left: auto;
+  text-align: right;
+}
+button {
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--tray);
+  border: 1px solid var(--line);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#allow {
+  color: var(--inset);
+  background: var(--accent);
+  border-color: transparent;
+}
+button:hover {
+  box-shadow: 0 0 0 3px var(--tint);
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      box-shadow 120ms ease,
+      transform 120ms ease;
+  }
+  button:active {
+    transform: translateY(1px);
+  }
+}
