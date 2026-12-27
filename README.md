@@ -94,3 +94,8 @@ A second commit-level sample reviewed 50 additional upstream commits (five from 
 ### Supplemental regression batch 3
 
 A third sample reviewed 50 additional upstream commits (five per ranked implementation), bringing the three documented samples to **150 unique commit SHAs**. It records one additional P3 ZeroDrag UIA worker-supervision finding; the three earlier findings remain open on current upstream sources. The sample includes code-bearing, test-only, merge and documentation commits, and it explicitly notes that Freefall's sample window contains only one substantive code-bearing commit. No runtime tests or upstream implementation fixes were performed. ZIP source-import counters remain unchanged. See [batch 3 — 50-commit regression audit](docs/REGRESSION_AUDIT_BATCH_3_50_COMMITS_2026-12-28.md).
+
+
+### Finding reproduction and remediation
+
+A follow-up validation reproduced F-01's lost stop request and F-03's hostname-prefix false positives using temporary minimal harnesses based on the current upstream source semantics. F-02 and F-04 remain source-confirmed but require Windows-specific thread/Job Object failure injection. The new report records deterministic regression tests, proposed fixes, commands and strict NOT RUN boundaries: [finding reproduction and remediation plan](docs/FINDING_REPRODUCTION_AND_REMEDIATION_2026-12-28.md). No upstream source was modified.
