@@ -84,3 +84,8 @@ See [Scenario-based browser/desktop QA guide](docs/TESTING_GUIDE.md) for require
 ## Supplemental regression review
 
 A separate commit-level review of **50 recent upstream commits across all ten implementations** was added on 2026-12-28. It records two source-level stop/safety reliability findings, project-specific regression watchpoints, the exact reviewed commit SHAs, and clear runtime-testing limitations: [50-commit regression audit](docs/REGRESSION_AUDIT_50_COMMITS_2026-12-28.md). This supplemental review does not change the ZIP-exact source-import counts above.
+
+
+### Supplemental regression batch 2
+
+A second commit-level sample reviewed 50 additional upstream commits (five from each ranked implementation), bringing the two documented samples to 100 reviewed commits. It records one source-level P3 network-routing finding in ZeroDrag and further regression watchpoints. This does not change the ZIP-exact source-import counters. See [batch 2 — 50-commit regression audit](docs/REGRESSION_AUDIT_BATCH_2_50_COMMITS_2026-12-28.md).
