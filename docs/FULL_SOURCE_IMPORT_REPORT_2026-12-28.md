@@ -44,6 +44,11 @@ Each project was committed as one project-level import commit. Existing paths we
 
 The 296 existing paths were not replaced. This includes the previously imported Opensky source paths and previously present metadata/provenance files. The first project was already partially populated before this bulk import, which explains its higher existing-path count. The two provenance files that differed from the ZIP were left intact rather than overwritten.
 
+
+## Path coverage versus byte identity
+
+The recursive Git-tree count confirms that every readable source-tree path from the bundle is represented under the matching implementation directory. For the 3,728 newly created paths, the file content was transferred from the supplied text snapshot. For the 296 pre-existing paths, the importer deliberately left the existing Git blobs untouched. A separate hash-reconciliation pass is required before claiming that every one of those 296 pre-existing blobs is byte-for-byte identical to the uploaded ZIP member. This distinction is especially relevant to the older Opensky import history and provenance sidecars.
+
 ## Binary and non-text assets
 
 The 449 excluded assets sum to approximately 292.39 MiB. The manifest preserves each exact project-relative path, byte size, SHA-256, extension and MIME type. Main categories:
@@ -70,7 +75,7 @@ The nested `implementations/03-windows-skydive/source/bin/hcu.zip` is included i
 - All ten uploaded ZIPs passed archive integrity checks before extraction.
 - The repository tree was fetched recursively after the ten commits; the response was not truncated.
 - The tree contains 3,953 paths under the ten `source/` directories.
-- The import preserved the original relative paths, UTF-8 content and file bytes as carried in the transfer bundles. Existing Git paths were not overwritten.
+- For each new path, the importer wrote UTF-8 content from the supplied bundle under the same relative path. Existing Git paths were not overwritten. The 296 existing paths were skipped; their byte-for-byte equivalence with the ZIP snapshot was not asserted in this pass. Therefore, the 100% values above mean path coverage, not a fresh hash-identity certification of every pre-existing blob.
 - The per-project `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv`, `FUNCTION_AUDIT.csv`, README/provenance material and earlier detailed Opensky batch reports remain committed.
 - This import operation did **not** run application builds or test suites. It should not be described as runtime certification.
 - Existing bundle-level syntax/audit results remain those recorded in each project's audit sidecars. No new syntax, Rust, TypeScript, Electron, Python runtime or Windows integration tests were executed during the Git import.
