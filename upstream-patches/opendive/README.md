@@ -1,0 +1,44 @@
+# Opendive F-01 patch handoff
+
+This directory contains a focused upstream patch for F-01, the Windows stop-marker startup race.
+
+- Upstream target: BOT-HARI-01/opendive
+- Target base: main
+- Pinned source blobs at preparation: main.ts 3053984346e5ec42b30b51ae51b44a475fe35fdf; stopRequest.ts 6e6b44de89a64938241097dd42938ca56744b2c6; stopRequest.test.ts 13cf6b42d1532aba13e3af59a55158c57e9f1a24.
+- Patch file: F01-stop-request-startup-order.patch
+
+## Patch contents
+
+1. Adds watchStopRequestsBeforePidPublication, which arms the watcher before invoking the PID-file publisher.
+2. Stops the watcher if PID publication throws.
+3. Changes Electron startup to use the helper on Windows; POSIX PID-file behavior is unchanged.
+4. Retains the watcher disposer and invokes it during before-quit.
+5. Adds a deterministic regression test: stale marker cleanup occurs before publication, then a new current-PID stop request is created immediately during publication and must be delivered exactly once.
+
+## Validation completed
+
+A minimal Node.js harness that implements the current stop-watcher semantics and proposed helper passed two checks:
+- Immediate request after publication is delivered exactly once (1 passed).
+- A PID-publication exception stops the watcher and leaves no polling callback active (1 passed).
+
+These are isolated semantic checks, not Opendive's actual TypeScript build or upstream test suite. The full project build/test has not been run: the runtime cannot clone GitHub, and the GitHub integration returned HTTP 403 when creating a branch in BOT-HARI-01/opendive.
+
+## Apply from a local upstream clone
+
+From a fresh local clone of BOT-HARI-01/opendive:
+
+```powershell
+git switch -c fix/f01-stop-request-startup-order
+git apply --check path\to\F01-stop-request-startup-order.patch
+git apply path\to\F01-stop-request-startup-order.patch
+npm run build
+node --test dist/test/stopRequest.test.js
+```
+
+The package test script also runs the focused stopRequest test along with the project's other suites:
+
+```powershell
+npm test
+```
+
+Do not mark F-01 FIX VERIFIED until the patch is applied to an upstream branch and the focused test plus project test suite pass. If upstream main has moved from the pinned source blobs, reconcile the patch rather than forcing it.
