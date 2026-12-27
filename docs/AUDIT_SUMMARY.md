@@ -39,3 +39,7 @@ JSON/JSONL data, lockfiles, generated/minified/vendored content, media, binaries
 ## Licensing and provenance
 
 Preserve each upstream license and copyright notice. Freefall for Windows is a derivative. elreco OpenDive's uploaded LICENSE has Opensky copyright attribution. Jiwa's MIT license includes Jiwa and Opensky attribution. Consult `docs/SECURITY_REVIEW.md` before redistributing.
+
+## Supplemental cross-repository regression review (2026-12-28)
+
+A separate source-backed commit sample reviewed 50 recent commits (five from each of the ten ranked implementations). It identifies two actionable source-level reliability findings: the Windows Opendive stop-file marker can be removed during watcher startup, and Freefall ignores failure to spawn its global Escape watcher. It also records project-specific regression watchpoints and all reviewed commit SHAs. No runtime test suite was executed and no upstream implementation source was modified in this pass. The review is documented in [REGRESSION_AUDIT_50_COMMITS_2026-12-28.md](REGRESSION_AUDIT_50_COMMITS_2026-12-28.md). This review does not change the ZIP-source import counters or certify runtime behavior.
