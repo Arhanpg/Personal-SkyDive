@@ -108,3 +108,14 @@ A follow-up validation reproduced F-01's lost stop request and F-03's hostname-p
 ### Upstream patch proposals for F-01 to F-04
 
 A follow-up proposal converts all four findings into scoped upstream remediation plans and regression-test requirements. It includes code sketches for the stop-watcher ordering change, fail-closed Escape watcher startup, shared parsed-URL loopback classification, and fail-closed Windows Job Object supervision. The document is a proposal only: upstream repositories remain untouched, and Windows-specific failure injection plus upstream builds/tests remain pending. See [upstream patch proposals F-01 to F-04](docs/UPSTREAM_PATCH_PROPOSALS_F01_F04_2026-12-28.md).
+
+
+## Ten-repository source import — completed
+
+The ten audited source snapshots are committed under `implementations/<rank-id>/source/`. A recursive Git tree check verifies **3,953/3,953 readable source files** across all ten repositories, with all ten projects' project/file/function audit sidecars present.
+
+The original archives contain 4,402 files. The remaining **449 binary/non-UTF-8 assets** (292.39 MiB) are not stored as Git blobs; every omitted file is recorded with SHA-256 and byte size in [SOURCE_BINARY_ASSET_MANIFEST.csv](docs/SOURCE_BINARY_ASSET_MANIFEST.csv). The ten-archive provenance/version/license/count ledger is [SOURCE_INDEX.csv](docs/SOURCE_INDEX.csv), and the detailed batch/commit reconciliation is [FULL_SOURCE_IMPORT_REPORT_2026-12-28.md](docs/FULL_SOURCE_IMPORT_REPORT_2026-12-28.md).
+
+Run [verify-source-import.ps1](scripts/verify-source-import.ps1) from Windows PowerShell to verify all ten source counts and audit sidecars, source-index totals, and binary-manifest totals. This verifier does not build or run the upstream applications.
+
+**Testing boundary:** the import and static audit catalogues are complete. Upstream builds, full test suites, Windows desktop automation and runtime validation have not been run by this import. Findings F-01 through F-04 remain PATCH PROPOSED; no upstream fix is claimed.
