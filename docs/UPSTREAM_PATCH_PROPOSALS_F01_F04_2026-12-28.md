@@ -247,3 +247,15 @@ Track finding states as follows:
 - Source-import counts are unchanged: Opensky 278/671; the other nine full source trees remain pending.
 
 Before applying any patch, re-fetch the relevant upstream default branch and confirm the source blob still matches. Update finding status only after the actual upstream patch and required tests have been verified.
+
+
+## F-01 concrete patch artifact (2026-12-28)
+
+A complete unified-diff patch and handoff guide are now committed on the review branch [patches/opendive-f01-stop-watcher-race](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/opendive-f01-stop-watcher-race/upstream-patches/opendive):
+
+- [F01-stop-request-startup-order.patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/opendive-f01-stop-watcher-race/upstream-patches/opendive/F01-stop-request-startup-order.patch)
+- [Patch handoff and apply/test instructions](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/opendive-f01-stop-watcher-race/upstream-patches/opendive/README.md)
+
+The patch adds a watcher-before-PID-publication helper, uses it in the Windows Electron startup path, retains the watcher disposer for before-quit cleanup, and adds two upstream regression tests: immediate stop delivery after PID publication and watcher cleanup when PID publication throws. Unified-diff hunk counts were mechanically checked and all hunk counts match their content.
+
+A minimal Node semantic harness passed **2/2** checks for the corresponding behavior. This is not the upstream TypeScript build or application test suite. Direct branch creation in BOT-HARI-01/opendive was rejected by GitHub with HTTP 403, and cloning the public repository from the runtime failed because github.com could not be resolved. Therefore the patch is staged in the Personal-SkyDive review branch only; no upstream file was modified, and upstream tests remain NOT RUN. F-01 remains **PATCH PROPOSED**, not PATCHED or FIX VERIFIED.
