@@ -1,0 +1,42 @@
+/**
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: crates/zerodrag-core/src/lib.rs
+ * Role: Project support file; inspect the path and project documentation for its exact role.
+ * Declarations: types/classes: AgentMode
+ * Imports/dependencies detected: agent, dsl, fast_path, routines, safety, traits, uia_diff, agent::{AgentEvent, AgentLoop, PlannerBackend}, dsl::{ActionCommand, DslError, MediaAction, SnapDirection, parse_action_line}, fast_path::{FastPathPlan, FastPathStep, format_action_command, try_resolve_local}, routines::{MAX_ROUTINE_STEPS, Routine, RoutineAction, RoutineRecorder, RoutineStep}, traits::{CapturedFrame, InputInjector, ScreenSource, UiElement, UiaProvider, WindowInfo}
+ * Execution context: Rust Cargo workspace; zerodrag-app runtime, zerodrag-win platform backend and zerodrag-llm provider layer. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+ * Full path/function/import inventory: FILE_AUDIT.md
+ * Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+ */
+
+pub mod agent;
+pub mod dsl;
+pub mod fast_path;
+pub mod routines;
+pub mod safety;
+pub mod traits;
+pub mod uia_diff;
+
+pub use agent::{AgentEvent, AgentLoop, PlannerBackend};
+pub use dsl::{ActionCommand, DslError, MediaAction, SnapDirection, parse_action_line};
+pub use fast_path::{FastPathPlan, FastPathStep, format_action_command, try_resolve_local};
+pub use routines::{MAX_ROUTINE_STEPS, Routine, RoutineAction, RoutineRecorder, RoutineStep};
+pub use safety::{
+    PermissionMode, RiskTier, SafetyDecision, SafetyGate, active_permission_mode,
+    set_active_permission_mode,
+};
+pub use traits::{CapturedFrame, InputInjector, ScreenSource, UiElement, UiaProvider, WindowInfo};
+
+/// Operating mode of the ZeroDrag agent.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum AgentMode {
+    /// Visual overlays only; input injection is disabled.
+    #[default]
+    Guide,
+    /// Plans and previews every step on the HUD; awaits explicit approval.
+    DryRun,
+    /// Acts inside the target app in the background without moving your mouse pointer.
+    Background,
+    /// Executes approved actions via UIA and paced SendInput.
+    Drive,
+}

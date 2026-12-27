@@ -1,0 +1,43 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: crates/zerodrag-app/Cargo.toml
+# Role: Application/window discovery, browser integration or desktop workspace management.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: Rust Cargo workspace; zerodrag-app runtime, zerodrag-win platform backend and zerodrag-llm provider layer. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+[package]
+name = "zerodrag-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "zerodrag"
+path = "src/main.rs"
+
+[dependencies]
+async-trait.workspace = true
+base64 = "0.22"
+futures-util = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+tauri = { version = "2", features = ["tray-icon"] }
+tokio.workspace = true
+zerodrag-core = { path = "../zerodrag-core" }
+zerodrag-llm = { path = "../zerodrag-llm" }
+zerodrag-win = { path = "../zerodrag-win" }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation"] }
+
+[dev-dependencies]
+bytes.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+toml = "1"

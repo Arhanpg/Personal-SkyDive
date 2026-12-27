@@ -1,0 +1,46 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: Cargo.toml
+# Role: Build, runtime, dependency or automation configuration.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: Rust Cargo workspace; zerodrag-app runtime, zerodrag-win platform backend and zerodrag-llm provider layer. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+[workspace]
+resolver = "2"
+members = [
+    "crates/zerodrag-core",
+    "crates/zerodrag-llm",
+    "crates/zerodrag-win",
+    "crates/zerodrag-ui",
+    "crates/zerodrag-app",
+    "crates/zerodrag-test-fixture",
+]
+default-members = [
+    "crates/zerodrag-core",
+    "crates/zerodrag-llm",
+    "crates/zerodrag-win",
+    "crates/zerodrag-app",
+    "crates/zerodrag-test-fixture",
+]
+
+[workspace.package]
+version = "1.4.1"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "io-std", "io-util", "net", "process"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+bytes = "1"
+async-trait = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true
+codegen-units = 1

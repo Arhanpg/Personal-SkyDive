@@ -1,0 +1,590 @@
+/**
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: crates/zerodrag-core/src/dsl.rs
+ * Role: Project support file; inspect the path and project documentation for its exact role.
+ * Declarations: types/classes: MediaAction, SnapDirection, ActionCommand, DslError; callables: parse_action_line, strip_trailing_markup, try_parse_element_id, parse_xy, unquote, parses_click_and_type, rejects_unknown_command, strips_trailing_closing_tag_from_element_id, parses_element_and_windows_actions, parses_native_windows_system_actions …
+ * Imports/dependencies detected: serde::{Deserialize, Serialize}, thiserror::Error, super::*
+ * Execution context: Rust Cargo workspace; zerodrag-app runtime, zerodrag-win platform backend and zerodrag-llm provider layer. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+ * Full path/function/import inventory: FILE_AUDIT.md
+ * Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+ */
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+/// Media playback control key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MediaAction {
+    PlayPause,
+    Stop,
+    Next,
+    Prev,
+}
+
+/// Window snap direction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SnapDirection {
+    Left,
+    Right,
+    Maximize,
+    Minimize,
+}
+
+/// Constrained 1-command-per-line action DSL emitted by the planner.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ActionCommand {
+    Click {
+        x: i32,
+        y: i32,
+    },
+    DoubleClick {
+        x: i32,
+        y: i32,
+    },
+    RightClick {
+        x: i32,
+        y: i32,
+    },
+    ClickElement {
+        id: usize,
+    },
+    TypeElement {
+        id: usize,
+        text: String,
+    },
+    Move {
+        x: i32,
+        y: i32,
+    },
+    Scroll {
+        dx: i32,
+        dy: i32,
+    },
+    Type {
+        text: String,
+    },
+    Press {
+        combo: String,
+    },
+    InvokeElement {
+        name: String,
+    },
+    FocusWindow {
+        title: String,
+    },
+    CloseWindow {
+        title: String,
+    },
+    OpenUrl {
+        url: String,
+    },
+    LaunchApp {
+        target: String,
+    },
+    ClipboardRead,
+    ClipboardWrite {
+        text: String,
+    },
+    SetVolume {
+        percent: u8,
+    },
+    ToggleMute,
+    MediaKey {
+        action: MediaAction,
+    },
+    WindowSnap {
+        direction: SnapDirection,
+    },
+    RunPowershellSafe {
+        script: String,
+    },
+    #[cfg(target_os = "linux")]
+    RunShell {
+        script: String,
+    },
+    Wait {
+        ms: u64,
+    },
+    AskUser {
+        question: String,
+    },
+    Done {
+        summary: String,
+    },
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum DslError {
+    #[error("empty command line")]
+    Empty,
+    #[error("unknown command: {0}")]
+    UnknownCommand(String),
+    #[error("invalid arguments for {0}: {1}")]
+    InvalidArgs(String, String),
+}
+
+/// Parses a single planner output line into a typed `ActionCommand`.
+pub fn parse_action_line(line: &str) -> Result<ActionCommand, DslError> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return Err(DslError::Empty);
+    }
+
+    let mut parts = trimmed.splitn(2, char::is_whitespace);
+    let verb = parts.next().unwrap_or_default().to_ascii_lowercase();
+    let rest = parts.next().unwrap_or_default().trim();
+
+    match verb.as_str() {
+        "click" => {
+            if let Some(id) = try_parse_element_id(rest) {
+                Ok(ActionCommand::ClickElement { id })
+            } else {
+                let (x, y) = parse_xy("click", rest)?;
+                Ok(ActionCommand::Click { x, y })
+            }
+        }
+        "click_el" => {
+            let id = try_parse_element_id(rest)
+                .ok_or_else(|| DslError::InvalidArgs("click_el".into(), rest.to_string()))?;
+            Ok(ActionCommand::ClickElement { id })
+        }
+        "double_click" => {
+            let (x, y) = parse_xy("double_click", rest)?;
+            Ok(ActionCommand::DoubleClick { x, y })
+        }
+        "right_click" => {
+            let (x, y) = parse_xy("right_click", rest)?;
+            Ok(ActionCommand::RightClick { x, y })
+        }
+        "move" => {
+            let (x, y) = parse_xy("move", rest)?;
+            Ok(ActionCommand::Move { x, y })
+        }
+        "scroll" => {
+            let (dx, dy) = parse_xy("scroll", rest)?;
+            Ok(ActionCommand::Scroll { dx, dy })
+        }
+        "type" => {
+            let mut split = rest.splitn(2, char::is_whitespace);
+            if let (Some(first), Some(tail)) = (split.next(), split.next())
+                && let Some(id) = try_parse_element_id(first)
+            {
+                return Ok(ActionCommand::TypeElement {
+                    id,
+                    text: unquote(tail),
+                });
+            }
+            let text = unquote(rest);
+            if text.eq_ignore_ascii_case("{ENTER}") {
+                return Ok(ActionCommand::Press {
+                    combo: "enter".to_string(),
+                });
+            }
+            Ok(ActionCommand::Type { text })
+        }
+        "type_el" => {
+            let mut split = rest.splitn(2, char::is_whitespace);
+            let id = split
+                .next()
+                .and_then(try_parse_element_id)
+                .ok_or_else(|| DslError::InvalidArgs("type_el".into(), rest.to_string()))?;
+            let text = split.next().map(unquote).unwrap_or_default();
+            Ok(ActionCommand::TypeElement { id, text })
+        }
+        "press" => {
+            if rest.is_empty() {
+                return Err(DslError::InvalidArgs(
+                    "press".into(),
+                    "missing key combo".into(),
+                ));
+            }
+            Ok(ActionCommand::Press {
+                combo: unquote(rest),
+            })
+        }
+        "invoke" => {
+            if rest.is_empty() {
+                return Err(DslError::InvalidArgs(
+                    "invoke".into(),
+                    "missing element name".into(),
+                ));
+            }
+            Ok(ActionCommand::InvokeElement {
+                name: unquote(rest),
+            })
+        }
+        "focus" => {
+            if rest.is_empty() {
+                return Err(DslError::InvalidArgs(
+                    "focus".into(),
+                    "missing window title".into(),
+                ));
+            }
+            Ok(ActionCommand::FocusWindow {
+                title: unquote(rest),
+            })
+        }
+        "close" => {
+            let title = unquote(rest);
+            if title.is_empty() {
+                return Err(DslError::InvalidArgs(
+                    "close".into(),
+                    "missing window title".into(),
+                ));
+            }
+            Ok(ActionCommand::CloseWindow { title })
+        }
+        "open_url" => {
+            let url = unquote(rest);
+            if url.is_empty() {
+                return Err(DslError::InvalidArgs(
+                    "open_url".into(),
+                    "missing URL".into(),
+                ));
+            }
+            Ok(ActionCommand::OpenUrl { url })
+        }
+        "launch" | "launch_app" => {
+            let target = unquote(rest);
+            if target.is_empty() {
+                return Err(DslError::InvalidArgs(
+                    "launch".into(),
+                    "missing application target".into(),
+                ));
+            }
+            Ok(ActionCommand::LaunchApp { target })
+        }
+        "clipboard_read" => Ok(ActionCommand::ClipboardRead),
+        "clipboard_write" => Ok(ActionCommand::ClipboardWrite {
+            text: unquote(rest),
+        }),
+        "set_volume" => {
+            let raw = unquote(rest);
+            let cleaned = raw.trim().trim_end_matches('%').trim();
+            let percent = cleaned
+                .parse::<u8>()
+                .ok()
+                .filter(|&p| p <= 100)
+                .ok_or_else(|| DslError::InvalidArgs("set_volume".into(), rest.to_string()))?;
+            Ok(ActionCommand::SetVolume { percent })
+        }
+        "mute" | "toggle_mute" => Ok(ActionCommand::ToggleMute),
+        "media" => {
+            let action = match unquote(rest).to_ascii_lowercase().as_str() {
+                "play_pause" | "playpause" | "play" | "pause" => MediaAction::PlayPause,
+                "stop" => MediaAction::Stop,
+                "next" | "next_track" => MediaAction::Next,
+                "prev" | "previous" | "prev_track" => MediaAction::Prev,
+                _ => return Err(DslError::InvalidArgs("media".into(), rest.to_string())),
+            };
+            Ok(ActionCommand::MediaKey { action })
+        }
+        "window_snap" => {
+            let direction = match unquote(rest).to_ascii_lowercase().as_str() {
+                "left" => SnapDirection::Left,
+                "right" => SnapDirection::Right,
+                "max" | "maximize" => SnapDirection::Maximize,
+                "min" | "minimize" => SnapDirection::Minimize,
+                _ => {
+                    return Err(DslError::InvalidArgs(
+                        "window_snap".into(),
+                        rest.to_string(),
+                    ));
+                }
+            };
+            Ok(ActionCommand::WindowSnap { direction })
+        }
+        #[cfg(target_os = "linux")]
+        "run_sh" => {
+            let script = unquote(rest);
+            if script.trim().is_empty()
+                || script.contains(char::is_control)
+                || script.starts_with('-')
+            {
+                return Err(DslError::InvalidArgs(
+                    "run_sh".into(),
+                    "expected a single shell command".into(),
+                ));
+            }
+            Ok(ActionCommand::RunShell { script })
+        }
+        "run_ps" => {
+            let script = unquote(rest);
+            if script.is_empty() {
+                return Err(DslError::InvalidArgs(
+                    "run_ps".into(),
+                    "missing script".into(),
+                ));
+            }
+            Ok(ActionCommand::RunPowershellSafe { script })
+        }
+        "wait" => {
+            let ms = rest
+                .parse::<u64>()
+                .map_err(|_| DslError::InvalidArgs("wait".into(), rest.to_string()))?;
+            Ok(ActionCommand::Wait { ms })
+        }
+        "ask" => Ok(ActionCommand::AskUser {
+            question: unquote(rest),
+        }),
+        "done" => Ok(ActionCommand::Done {
+            summary: unquote(rest),
+        }),
+        _ => Err(DslError::UnknownCommand(verb)),
+    }
+}
+
+fn strip_trailing_markup(token: &str) -> &str {
+    let trimmed = token.trim();
+    if let Some(idx) = trimmed.rfind("[/")
+        && trimmed.ends_with(']')
+    {
+        return trimmed[..idx].trim();
+    }
+    trimmed
+}
+
+fn try_parse_element_id(token: &str) -> Option<usize> {
+    let trimmed = strip_trailing_markup(token);
+    let num = trimmed.strip_prefix('#')?;
+    let id = num.parse::<usize>().ok()?;
+    (id > 0).then_some(id)
+}
+
+fn parse_xy(verb: &str, rest: &str) -> Result<(i32, i32), DslError> {
+    let coords: Vec<&str> = rest.split_whitespace().collect();
+    if coords.len() != 2 {
+        return Err(DslError::InvalidArgs(verb.into(), rest.to_string()));
+    }
+    let x = coords[0]
+        .parse::<i32>()
+        .map_err(|_| DslError::InvalidArgs(verb.into(), rest.to_string()))?;
+    let y = coords[1]
+        .parse::<i32>()
+        .map_err(|_| DslError::InvalidArgs(verb.into(), rest.to_string()))?;
+    Ok((x, y))
+}
+
+fn unquote(s: &str) -> String {
+    let trimmed = s.trim();
+    if trimmed.len() >= 2 && trimmed.starts_with('"') && trimmed.ends_with('"') {
+        let inner = &trimmed[1..trimmed.len() - 1];
+        if !inner.contains('\\') {
+            return inner.to_string();
+        }
+        let mut out = String::with_capacity(inner.len());
+        let mut chars = inner.chars();
+        while let Some(ch) = chars.next() {
+            if ch == '\\' {
+                match chars.next() {
+                    Some('"') => out.push('"'),
+                    Some('\\') => out.push('\\'),
+                    Some(other) => {
+                        out.push('\\');
+                        out.push(other);
+                    }
+                    None => out.push('\\'),
+                }
+            } else {
+                out.push(ch);
+            }
+        }
+        out
+    } else {
+        trimmed.to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_click_and_type() {
+        assert_eq!(
+            parse_action_line("click 420 680").unwrap(),
+            ActionCommand::Click { x: 420, y: 680 }
+        );
+        assert_eq!(
+            parse_action_line(r#"type "hello world""#).unwrap(),
+            ActionCommand::Type {
+                text: "hello world".into()
+            }
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_command() {
+        assert!(matches!(
+            parse_action_line("eval rm -rf /"),
+            Err(DslError::UnknownCommand(_))
+        ));
+    }
+
+    #[test]
+    fn strips_trailing_closing_tag_from_element_id() {
+        assert_eq!(
+            parse_action_line("click #20[/command]").unwrap(),
+            ActionCommand::ClickElement { id: 20 }
+        );
+        assert_eq!(
+            parse_action_line("click_el #7[/action]").unwrap(),
+            ActionCommand::ClickElement { id: 7 }
+        );
+    }
+
+    #[test]
+    fn parses_element_and_windows_actions() {
+        assert_eq!(
+            parse_action_line("click #4").unwrap(),
+            ActionCommand::ClickElement { id: 4 }
+        );
+        assert_eq!(
+            parse_action_line(r#"type #2 "search query""#).unwrap(),
+            ActionCommand::TypeElement {
+                id: 2,
+                text: "search query".into()
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"open_url "https://www.youtube.com""#).unwrap(),
+            ActionCommand::OpenUrl {
+                url: "https://www.youtube.com".into()
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"launch "notepad.exe""#).unwrap(),
+            ActionCommand::LaunchApp {
+                target: "notepad.exe".into()
+            }
+        );
+        assert_eq!(
+            parse_action_line("clipboard_read").unwrap(),
+            ActionCommand::ClipboardRead
+        );
+        assert_eq!(
+            parse_action_line(r#"close "Calculator""#).unwrap(),
+            ActionCommand::CloseWindow {
+                title: "Calculator".into()
+            }
+        );
+        assert!(matches!(
+            parse_action_line("close"),
+            Err(DslError::InvalidArgs(_, _))
+        ));
+    }
+
+    #[test]
+    fn parses_native_windows_system_actions() {
+        assert_eq!(
+            parse_action_line("set_volume 40").unwrap(),
+            ActionCommand::SetVolume { percent: 40 }
+        );
+        assert!(matches!(
+            parse_action_line("set_volume 120"),
+            Err(DslError::InvalidArgs(_, _))
+        ));
+        assert_eq!(
+            parse_action_line("mute").unwrap(),
+            ActionCommand::ToggleMute
+        );
+        assert_eq!(
+            parse_action_line(r#"media "play_pause""#).unwrap(),
+            ActionCommand::MediaKey {
+                action: MediaAction::PlayPause
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"media "next""#).unwrap(),
+            ActionCommand::MediaKey {
+                action: MediaAction::Next
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"media "prev""#).unwrap(),
+            ActionCommand::MediaKey {
+                action: MediaAction::Prev
+            }
+        );
+        assert!(matches!(
+            parse_action_line(r#"media "shuffle""#),
+            Err(DslError::InvalidArgs(_, _))
+        ));
+        assert_eq!(
+            parse_action_line(r#"window_snap "left""#).unwrap(),
+            ActionCommand::WindowSnap {
+                direction: SnapDirection::Left
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"window_snap "right""#).unwrap(),
+            ActionCommand::WindowSnap {
+                direction: SnapDirection::Right
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"window_snap "max""#).unwrap(),
+            ActionCommand::WindowSnap {
+                direction: SnapDirection::Maximize
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"window_snap "min""#).unwrap(),
+            ActionCommand::WindowSnap {
+                direction: SnapDirection::Minimize
+            }
+        );
+        assert!(matches!(
+            parse_action_line(r#"window_snap "up""#),
+            Err(DslError::InvalidArgs(_, _))
+        ));
+        assert_eq!(
+            parse_action_line(r#"run_ps "Get-Date""#).unwrap(),
+            ActionCommand::RunPowershellSafe {
+                script: "Get-Date".into()
+            }
+        );
+        assert!(matches!(
+            parse_action_line("run_ps"),
+            Err(DslError::InvalidArgs(_, _))
+        ));
+    }
+
+    #[test]
+    fn unquote_unescapes_quotes_and_backslashes_without_breaking_paths() {
+        assert_eq!(
+            parse_action_line(r#"type "say \"hi\"""#).unwrap(),
+            ActionCommand::Type {
+                text: "say \"hi\"".into()
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"type "C:\\Users\\demo\\file.txt""#).unwrap(),
+            ActionCommand::Type {
+                text: r"C:\Users\demo\file.txt".into()
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"run_ps "Get-Item C:\new\test.txt""#).unwrap(),
+            ActionCommand::RunPowershellSafe {
+                script: r"Get-Item C:\new\test.txt".into()
+            }
+        );
+    }
+
+    #[test]
+    fn normalizes_lone_type_enter_to_press_enter() {
+        assert_eq!(
+            parse_action_line(r#"type "{ENTER}""#).unwrap(),
+            ActionCommand::Press {
+                combo: "enter".into()
+            }
+        );
+        assert_eq!(
+            parse_action_line(r#"type "{enter}""#).unwrap(),
+            ActionCommand::Press {
+                combo: "enter".into()
+            }
+        );
+    }
+}

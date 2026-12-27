@@ -1,7 +1,6 @@
-Upstream: GeekLuffy/ZeroDrag
-Source version: 1.4.1
-Uploaded ZIP: ZeroDrag-main(1).zip
-Uploaded ZIP SHA-256: 36ad542e2642adfe45664d4facc186b186920e185bf61d81fdd6dd85108cd416
-Commit SHA: NOT RECOVERABLE FROM ZIP EXPORT (no .git metadata)
-Files catalogued: 145
-Audit comment headers: 82
+Repository: https://github.com/GeekLuffy/ZeroDrag
+Source version: README labels release v1.4.1; confirm Cargo package versions from manifests when building.
+Uploaded archive: ZeroDrag-main(1).zip
+Uploaded archive SHA-256: 36ad542e2642adfe45664d4facc186b186920e185bf61d81fdd6dd85108cd416
+Commit SHA: NOT RECOVERABLE FROM ZIP EXPORT (no .git metadata embedded)
+Snapshot file count: 145

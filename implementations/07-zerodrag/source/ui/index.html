@@ -1,0 +1,952 @@
+<!doctype html>
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: ui/index.html
+  Role: Application entry point, startup wiring or command-line bootstrap.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: Rust Cargo workspace; zerodrag-app runtime, zerodrag-win platform backend and zerodrag-llm provider layer. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<html lang="en" data-theme="dark" data-density="comfortable" data-contrast="normal" data-motion="full">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroDrag</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="usage.css" />
+</head>
+<body>
+  <div class="os-shell">
+    <!-- Custom Frameless Windows 11 Titlebar -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="titlebar-left">
+        <button id="brandMenuBtn" class="brand-menu-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="brandMenu">
+          <img class="brand-mark" src="logo.svg" alt="" width="22" height="22" aria-hidden="true" />
+          <span class="brand-name">ZeroDrag</span>
+          <span class="brand-caret" aria-hidden="true">▾</span>
+        </button>
+        <div id="brandMenu" class="brand-menu" role="menu" hidden>
+          <button id="menuSettingsBtn" class="brand-menu-item" type="button" role="menuitem">
+            <span>Settings</span>
+            <span class="brand-menu-kbd">Ctrl+5</span>
+          </button>
+          <button id="menuHudBtn" class="brand-menu-item" type="button" role="menuitem">
+            <span>Compact HUD</span>
+            <span class="brand-menu-kbd">Ctrl+H</span>
+          </button>
+          <div class="brand-menu-sep" role="separator"></div>
+          <div id="menuVersionText" class="brand-menu-meta">Version 1.4.1</div>
+          <button id="menuCheckUpdatesBtn" class="brand-menu-item" type="button" role="menuitem">
+            <span>Check for Updates</span>
+          </button>
+          <button id="menuReportIssueBtn" class="brand-menu-item" type="button" role="menuitem">
+            <span>Report an Issue</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="titlebar-center" data-tauri-drag-region>
+        <div class="segmented" role="group" aria-label="Agent Mode">
+          <button class="seg-btn" data-mode="Guide" data-tip="Highlights where to click · never moves your mouse">Guide</button>
+          <button class="seg-btn" data-mode="DryRun" data-tip="Previews every action & asks before running">Dry-Run</button>
+          <button class="seg-btn active" data-mode="Drive" data-tip="Acts directly with your mouse & keyboard · Esc × 2 stops">Drive</button>
+        </div>
+      </div>
+
+      <div class="titlebar-controls">
+        <button id="themeToggleBtn" class="win-util-btn" title="Toggle Dark/Light" aria-label="Toggle dark or light theme"><span class="sun-icon"><svg class="zd-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7a5 5 0 1 0 .01 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.6 1.6M18.4 18.4 20 20M4 20l1.6-1.6M18.4 5.6 20 4"/></svg></span><span class="moon-icon"><svg class="zd-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9.1 9.1 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg></span></button>
+        <button id="winMinBtn" class="win-ctrl-btn" title="Minimize" aria-label="Minimize">─</button>
+        <button id="winMaxBtn" class="win-ctrl-btn" title="Maximize" aria-label="Maximize">□</button>
+        <button id="winCloseBtn" class="win-ctrl-btn win-close" title="Close" aria-label="Close">✕</button>
+      </div>
+    </header>
+
+    <!-- Main OS-like Workspace Stage -->
+    <main class="workspace-stage">
+      <!-- Page 1: Command & Live Perception (Ctrl+1) -->
+      <section id="page-command" class="page active" aria-label="Command Workspace">
+        <div class="command-grid">
+          <div class="panel panel-main">
+            <!-- Command Control Bar -->
+            <div class="command-hero-bar">
+              <div class="command-hero-left">
+                <h1>Command center</h1>
+                <span id="statusPill" class="pill pill-status">
+                  <span class="status-dot"></span>
+                  <span id="statusText" aria-live="polite">Ready</span>
+                </span>
+              </div>
+              <div class="command-hero-right">
+                <button id="activeModelPill" type="button" class="pill pill-model" title="Choose a model (Ctrl+3)">Choose model</button>
+                <button id="voiceToggleBtn" class="pill pill-voice" type="button" data-tip="Turn continuous voice listening on or off" aria-pressed="false">
+                  <svg class="voice-mic-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3"/>
+                    <path d="M5 11a7 7 0 0 0 14 0"/>
+                    <line x1="12" y1="18" x2="12" y2="21"/>
+                  </svg>
+                  <span class="voice-dot"></span>
+                  <span id="voiceLabel">Voice</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="composer-card">
+              <form id="goalForm" class="composer-row"><svg class="zd-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6 6-6 6m9 0h7"/></svg>
+                <input
+                  id="goalInput"
+                  type="text"
+                  placeholder="What would you like to do?"
+                  aria-label="Command input"
+                  autocomplete="off"
+                />
+                <button id="runGoalBtn" type="submit" class="btn btn-primary" data-tip="Run this command now">Run <svg class="zd-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+                <button id="stopAgentBtn" type="button" class="btn btn-danger hidden" data-tip="Stop the running task (or press Esc twice)" title="Stop current task (Esc×2)">Stop</button>
+              </form>
+              <div class="quick-row launchers">
+                <button type="button" class="chip" data-goal="open Gmail">Gmail</button>
+                <button type="button" class="chip" data-goal="open Google Meet">Meet</button>
+                <button type="button" class="chip" data-goal="open Google Sheets">Sheets</button>
+                <button type="button" class="chip" data-goal="open Calculator">Calculator</button>
+                <button type="button" class="chip" data-goal="open YouTube">YouTube</button>
+                <button type="button" class="chip" data-goal="describe what is on my screen">Describe Screen</button>
+              </div>
+              <div class="route-strip">
+                <button type="button" id="routeSettings" title="Open fast path settings">
+                  <span class="route-indicator" aria-hidden="true"></span>
+                  <span id="routeLabel">Checking routing</span>
+                </button>
+                <button type="button" id="routeLedger" title="Open usage and savings">
+                  <span><b id="routeLocal">–</b> local runs</span>
+                  <span><b id="routeCalls">–</b> model calls</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+              <div id="commandRoutinesRow" class="quick-row hidden" aria-label="Pinned Routines"></div>
+            </div>
+
+            <!-- Tier 2/3 Approval Card -->
+            <div id="approvalCard" class="approval-card hidden">
+              <div class="approval-head">
+                <span class="approval-title">Check before running</span>
+                <span id="approvalRiskBadge" class="pill pill-warn" title="Risk tier">Needs review</span>
+              </div>
+              <code id="approvalCommand" class="approval-cmd"></code>
+              <p id="approvalReason" class="approval-reason"></p>
+              <div class="approval-actions">
+                <button id="rejectActionBtn" class="btn btn-ghost">Cancel</button>
+                <button id="approveActionBtn" class="btn btn-emerald">Allow</button>
+              </div>
+            </div>
+
+            <!-- Live Step Feed -->
+            <div class="panel-subhead">
+              <span class="activity-heading"><svg class="zd-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Activity</span>
+              <div class="row-actions">
+                <button id="saveLastRoutineBtn" type="button" class="btn btn-xs btn-ghost hidden" title="Save the most recent command as a reusable routine">Save as routine</button>
+                <button id="toggleInspectorBtn" class="btn btn-xs btn-ghost" aria-pressed="false" title="Show or hide clickable screen items"><svg class="zd-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12q10-15 20 0-10 15-20 0Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg>On screen</button>
+                <button id="refreshPerceptionBtn" class="btn btn-xs btn-ghost hidden">Refresh</button>
+              </div>
+            </div>
+            <div id="stepStream" class="step-stream">
+              <div class="empty-state empty-clean">
+                <div class="empty-clean-main">Hold <kbd class="keycap">Right Ctrl</kbd> anywhere to speak</div>
+                <div class="empty-clean-sub">Or type a command above · Press <kbd class="keycap keycap-sm">Esc × 2</kbd> anytime to stop</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Inspector (hidden by default for clean user UX) -->
+          <aside id="inspectorPanel" class="panel panel-inspector hidden">
+            <div class="panel-subhead">
+              <span>On Screen</span>
+              <span id="uiaCountBadge" class="badge">0 items</span>
+            </div>
+            <div id="uiaList" class="uia-list">
+              <div class="empty-state">Click "Refresh" or run a command to see clickable items.</div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Page 2: Execution Trace & Logs (Ctrl+2) -->
+      <section id="page-logs" class="page" aria-label="Execution Logs">
+        <div class="logs-subtabs" role="tablist" aria-label="Logs view">
+          <button type="button" class="logs-subtab active" role="tab" aria-selected="true" data-logs-tab="overview">Overview</button>
+          <button type="button" class="logs-subtab" role="tab" aria-selected="false" data-logs-tab="raw">Raw Logs</button>
+        </div>
+        <div id="usageShell" class="usage-shell panel" aria-label="Token and Cost Ledger">
+          <div class="usage-head">
+            <div class="usage-title-group">
+              <span class="usage-dot" aria-hidden="true"></span>
+              <span class="usage-title">Usage since reset</span>
+              <span class="usage-note">Costs and savings are estimates.</span>
+            </div>
+            <div class="row-actions">
+              <button id="refreshUsageBtn" type="button" class="btn btn-xs btn-ghost">Refresh</button>
+              <button id="resetUsageBtn" type="button" class="btn btn-xs btn-ghost">Reset</button>
+            </div>
+          </div>
+          <div class="usage-grid">
+            <div class="usage-card usage-card-spend">
+              <div class="usage-label">Est. Spend</div>
+              <div id="usageSpendVal" class="usage-value">$0.0000</div>
+              <div id="usageSavedSub" class="usage-sub">Saved $0.0000 locally</div>
+            </div>
+            <div class="usage-card">
+              <div class="usage-label">Tokens</div>
+              <div id="usageTokensVal" class="usage-value">0</div>
+              <div id="usageTokensSub" class="usage-sub">0 in &middot; 0 out &middot; 0 cached</div>
+            </div>
+            <div class="usage-card usage-card-fast">
+              <div class="usage-label">Local runs</div>
+              <div class="usage-value-row">
+                <span id="usageFastVal" class="usage-value">0</span>
+                <span id="usageHitRate" class="usage-pill">0% local</span>
+              </div>
+              <div class="usage-bar" aria-hidden="true"><div id="usageHitBar" class="usage-bar-fill" style="width: 0%;"></div></div>
+            </div>
+            <div class="usage-card">
+              <div class="usage-label">Frames Skipped</div>
+              <div id="usageSkippedVal" class="usage-value">0</div>
+              <div id="usageCallsSub" class="usage-sub">0 LLM calls</div>
+            </div>
+          </div>
+          <div class="usage-history">
+            <div class="usage-caption">
+              <strong id="usageRange">Recent activity</strong>
+              <span class="usage-key">Local run</span>
+              <span class="usage-key model-key">Model call</span>
+            </div>
+            <div id="usageTimeline" role="list" aria-label="Activity from oldest to newest"></div>
+          </div>
+          <div class="usage-caption"><strong>Model breakdown</strong><span>Sorted by calls</span></div>
+          <div id="usageModelsRow" class="usage-models">
+            <span class="usage-empty">Waiting for usage data…</span>
+          </div>
+        </div>
+        <div id="rawLogsPanel" class="panel panel-full hidden">
+          <div class="toolbar-row logs-toolbar-top">
+            <div class="filter-group">
+              <button class="filter-btn active" data-filter="all">All</button>
+              <button class="filter-btn" data-filter="info">Info</button>
+              <button class="filter-btn" data-filter="action">Actions</button>
+              <button class="filter-btn" data-filter="abort">Abort</button>
+              <button class="filter-btn" data-filter="error">Errors</button>
+            </div>
+            <input id="logSearchInput" class="logs-search-input" type="text" placeholder="Search logs..." aria-label="Search logs" autocomplete="off" />
+          </div>
+          <div class="toolbar-meta-row">
+            <span id="diskLogPath" class="mono-muted logs-path-trunc">%LOCALAPPDATA%\ZeroDrag\logs\zerodrag.log</span>
+            <div class="toolbar-actions">
+              <button id="refreshLogsBtn" class="btn btn-xs btn-ghost">Refresh</button>
+              <button id="openLogDirBtn" class="btn btn-xs btn-ghost">Open Folder</button>
+              <button id="copyLogsBtn" class="btn btn-xs btn-ghost">Copy</button>
+              <button id="clearLogsBtn" class="btn btn-xs btn-ghost">Clear</button>
+              <button id="reportIssueLogsBtn" type="button" class="btn btn-xs btn-ghost" title="Open GitHub issue form with version &amp; model info">Report Issue</button>
+            </div>
+          </div>
+          <div id="logStream" class="log-stream"></div>
+        </div>
+      </section>
+
+      <!-- Page 3: BYOK & Model Router (Ctrl+3) -->
+      <section id="page-byok" class="page" aria-label="BYOK and Model Router">
+        <div class="byok-grid">
+          <div class="panel">
+            <div class="panel-subhead">
+              <span>AI Providers</span>
+              <span class="badge badge-emerald">Encrypted</span>
+            </div>
+            <div id="providerList" class="provider-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-subhead">
+              <span id="selectedProviderTitle">Google Gemini</span>
+              <span id="selectedProviderStatus" class="badge">Checking...</span>
+            </div>
+            <p id="selectedProviderNote" class="muted-note"></p>
+
+            <div class="form-stack">
+              <label class="field-label">
+                <span>Fast model · normal steps</span>
+                <input id="modelInput" list="availableModels" type="text" placeholder="Leave blank for the provider default" />
+              </label>
+              <div id="modelPresetsRow" class="quick-row"></div>
+              <label class="field-label">
+                <span>Smart fallback · after two failed or stalled actions</span>
+                <input id="smartModelInput" list="availableModels" type="text" placeholder="Leave blank to keep the fast model" />
+              </label>
+              <datalist id="availableModels"></datalist>
+              <div class="row-actions">
+                <button type="button" id="discoverModelsBtn" class="btn">Fetch models</button>
+                <span class="muted-note" id="modelDiscoveryStatus" role="status">Load available IDs for either field.</span>
+              </div>
+              <div class="row-actions" id="modelPickerRow" hidden>
+                <select id="liveModelPicker" aria-label="Available models"></select>
+                <button type="button" id="useFastModel" class="chip">Use fast</button>
+                <button type="button" id="useSmartModel" class="chip">Use smart</button>
+              </div>
+
+              <label class="field-label">
+                <span>Base URL (optional override)</span>
+                <input id="baseUrlInput" type="text" placeholder="https://..." />
+              </label>
+
+              <label class="field-label">
+                <span>API Key (never sent back to UI after saving)</span>
+                <div class="key-input-row">
+                  <input id="apiKeyInput" type="password" placeholder="Paste API key..." autocomplete="off" />
+                  <button id="saveKeyBtn" class="btn btn-emerald">Verify & Save</button>
+                </div>
+              </label>
+
+              <div class="row-actions">
+                <button id="applyRouterBtn" class="btn btn-primary">Activate Provider & Model</button>
+                <span id="byokFeedback" class="feedback-msg"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Page 4: Windows & Safety (Ctrl+4) -->
+      <section id="page-windows" class="page" aria-label="Windows and Safety">
+        <div class="windows-grid">
+          <div class="panel">
+            <div class="panel-subhead">
+              <span>Open Apps &amp; Windows</span>
+              <button id="refreshWindowsBtn" class="btn btn-xs btn-ghost">Refresh</button>
+            </div>
+            <div id="windowList" class="window-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-subhead">
+              <span>Safety Guards</span>
+              <span class="badge badge-emerald">Active</span>
+            </div>
+            <div class="safety-cards safety-grid">
+              <div class="info-row">
+                <span class="safety-label">Emergency Stop</span>
+                <span class="badge badge-danger">Esc × 2</span>
+              </div>
+              <div class="info-row">
+                <span class="safety-label">API Key Storage</span>
+                <span class="badge badge-emerald">Windows Vault</span>
+              </div>
+              <div class="info-row">
+                <span class="safety-label">Password Privacy</span>
+                <span class="badge badge-emerald">Auto-hidden</span>
+              </div>
+              <div class="info-row">
+                <span class="safety-label">Push-to-Talk</span>
+                <span class="badge badge-emerald">Right Ctrl</span>
+              </div>
+            </div>
+
+            <div class="panel-subhead section-gap">
+              <span>Saved Routines</span>
+              <button id="refreshRoutinesBtn" type="button" class="btn btn-xs btn-ghost">Refresh</button>
+            </div>
+            <details class="routine-creator">
+              <summary>+ Add routine manually</summary>
+              <form id="newRoutineForm" class="form-stack routine-form">
+                <div class="routine-input-pair">
+                  <input id="routineRequestInput" type="text" placeholder="Request (e.g. play lofi)" aria-label="Routine request" />
+                  <input id="routineTargetInput" type="text" placeholder="Target (e.g. Spotify)" aria-label="Routine target" />
+                </div>
+                <textarea id="routineStepsInput" class="setting-textarea" rows="2" placeholder="Steps (one per line, e.g. Click Button: Play or Plan)"></textarea>
+                <div class="routine-form-foot">
+                  <span id="routineFormStatus" class="feedback-msg"></span>
+                  <button id="saveRoutineBtn" type="submit" class="btn btn-xs btn-primary">Save Routine</button>
+                </div>
+              </form>
+            </details>
+            <div id="routineList" class="routine-list">
+              <div class="empty-state">No saved routines yet.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-settings" class="page" aria-label="Settings">
+        <div class="settings-shell">
+          <aside class="settings-nav" aria-label="Settings Sections">
+            <input id="settingsSearchInput" class="settings-search" type="search" placeholder="Search settings..." aria-label="Search settings" autocomplete="off" />
+            <div class="settings-nav-group">Preferences</div>
+            <button class="settings-nav-item active" type="button" data-settings-tab="general">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>General</span>
+            </button>
+            <button class="settings-nav-item" type="button" data-settings-tab="appearance">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 7a5 5 0 0 1 0 10"/></svg>
+              <span>Appearance</span>
+            </button>
+            <button class="settings-nav-item" type="button" data-settings-tab="voice">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              <span>Voice</span>
+            </button>
+            <button class="settings-nav-item" type="button" data-settings-tab="privacy">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Privacy &amp; Rules</span>
+            </button>
+            <button class="settings-nav-item" type="button" data-settings-tab="shortcuts">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8"/></svg>
+              <span>Shortcuts</span>
+            </button>
+            <div class="settings-nav-spacer"></div>
+            <div id="settingsStatus" class="settings-nav-status feedback-msg"></div>
+          </aside>
+
+          <div class="settings-content">
+            <!-- General -->
+            <div class="settings-pane active" data-settings-pane="general">
+              <div class="settings-header">
+                <h2>General</h2>
+                <p>Configure runtime behavior, cursor motion, startup, and updates.</p>
+              </div>
+
+              <div class="setting-section-title">Application</div>
+              <div class="setting-group">
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Fast path execution</div>
+                    <div class="setting-desc">Run common app launches and shortcuts locally without calling the LLM.</div>
+                  </div>
+                  <label class="switch">
+                    <input id="cfgFastPathEnabled" type="checkbox" />
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Show cursor movement</div>
+                    <div class="setting-desc">Smoothly glide the pointer to targets before clicking (turns off Background mode).</div>
+                  </div>
+                  <label class="switch">
+                    <input id="cfgShowCursorMovement" type="checkbox" />
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Background mode</div>
+                    <div class="setting-desc">Send clicks without moving your physical mouse pointer (turns off cursor glide).</div>
+                  </div>
+                  <label class="switch">
+                    <input id="cfgBackgroundMode" type="checkbox" />
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Private capture</div>
+                    <div class="setting-desc">Hide everything outside the active window before sending frames to AI models.</div>
+                  </div>
+                  <label class="switch">
+                    <input id="cfgPrivateCapture" type="checkbox" />
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Auto-startup on login</div>
+                    <div class="setting-desc">Launch ZeroDrag automatically when you sign in to Windows.</div>
+                  </div>
+                  <label class="switch">
+                    <input id="cfgAutoStartup" type="checkbox" />
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Max agent steps</div>
+                    <div class="setting-desc">Upper limit on actions per single goal before stopping automatically.</div>
+                  </div>
+                  <input id="cfgMaxAgentSteps" class="setting-num" type="number" min="1" max="100" step="1" />
+                </div>
+              </div>
+
+              <div class="setting-section-title">Local Permissions</div>
+              <div id="permissionModeGroup" class="perm-group" role="radiogroup" aria-label="Local Permissions">
+                <button type="button" class="perm-option" data-perm="request_review" role="radio" aria-checked="false">
+                  <span class="perm-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                  </span>
+                  <span class="perm-body">
+                    <span class="perm-title">Request Review</span>
+                    <span class="perm-desc">Ask before sensitive operations (Tier 2 and Tier 3).</span>
+                  </span>
+                  <span class="perm-check" aria-hidden="true">✓</span>
+                </button>
+                <button type="button" class="perm-option active" data-perm="auto" role="radio" aria-checked="true">
+                  <span class="perm-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </span>
+                  <span class="perm-body">
+                    <span class="perm-title">Auto</span>
+                    <span class="perm-desc">Automatically decide standard commands; ask on critical actions.</span>
+                  </span>
+                  <span class="perm-check" aria-hidden="true">✓</span>
+                </button>
+                <button type="button" class="perm-option" data-perm="turbo" role="radio" aria-checked="false">
+                  <span class="perm-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  </span>
+                  <span class="perm-body">
+                    <span class="perm-title">Turbo <span class="perm-pill">From settings</span></span>
+                    <span class="perm-desc">Run all commands without confirmation prompts. Kill switch stays active.</span>
+                  </span>
+                  <span class="perm-check" aria-hidden="true">✓</span>
+                </button>
+              </div>
+
+              <div class="setting-section-title">Onboarding &amp; Version</div>
+              <div class="setting-group">
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Welcome guide</div>
+                    <div class="setting-desc">Show the quick-start bar on the Command page again.</div>
+                  </div>
+                  <button id="showOnboardingBtn" type="button" class="btn btn-xs btn-ghost">Show onboarding</button>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">GitHub Releases</div>
+                    <div id="updateStatusText" class="setting-desc">v1.4.1</div>
+                  </div>
+                  <div class="row-actions">
+                    <button id="checkUpdateBtn" class="btn btn-xs btn-ghost">Check</button>
+                    <button id="openUpdateBtn" class="btn btn-xs btn-primary hidden">Update</button>
+                    <button id="restartUpdateBtn" type="button" class="btn btn-xs btn-emerald hidden">Restart Now</button>
+                  </div>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Feedback &amp; Bugs</div>
+                    <div class="setting-desc">Report a bug or slow task on GitHub (never includes keys or screenshots).</div>
+                  </div>
+                  <button id="reportIssueSettingsBtn" type="button" class="btn btn-xs btn-ghost">Report an Issue</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Appearance -->
+            <div class="settings-pane" data-settings-pane="appearance">
+              <div class="settings-header">
+                <h2>Appearance</h2>
+                <p>Customize ZeroDrag's visual theme, contrast, density, and motion.</p>
+              </div>
+              <div class="theme-picker" role="group" aria-label="Color theme">
+                <button type="button" data-skin="dark"><span></span>Midnight</button>
+                <button type="button" data-skin="light"><span></span>Porcelain</button>
+              </div>
+
+              <div class="setting-section-title">Display</div>
+              <div class="setting-group">
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">High-Contrast Labels</div>
+                    <div class="setting-desc">Sharpen border lines and secondary text readability.</div>
+                  </div>
+                  <button id="contrastToggleBtn" class="btn btn-xs btn-ghost">Normal</button>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Interface Density</div>
+                    <div class="setting-desc">Adjust panel padding between comfortable and compact spacing.</div>
+                  </div>
+                  <button id="densityToggleBtn" class="btn btn-xs btn-ghost">Comfortable</button>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Reduced Motion</div>
+                    <div class="setting-desc">Disable dock magnification and UI transitions.</div>
+                  </div>
+                  <button id="motionToggleBtn" class="btn btn-xs btn-ghost">Full</button>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Surface Transparency</div>
+                    <div class="setting-desc">Adjust glass opacity for panels and background surfaces.</div>
+                  </div>
+                  <div class="opacity-control">
+                    <input id="cfgOpacity" type="range" min="70" max="100" step="2" value="100" aria-label="Surface transparency" />
+                    <span id="opacityValue" class="mono-muted">100%</span>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">UI Scale</div>
+                    <div class="setting-desc">Resize text and controls across monitors.</div>
+                  </div>
+                  <div id="scaleGroup" class="scale-group" role="group" aria-label="UI Scale">
+                    <button type="button" class="btn btn-xs btn-ghost scale-btn" data-scale="90">90%</button>
+                    <button type="button" class="btn btn-xs btn-ghost scale-btn active" data-scale="100">100%</button>
+                    <button type="button" class="btn btn-xs btn-ghost scale-btn" data-scale="110">110%</button>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Accent Color</div>
+                    <div class="setting-desc">Personalize active buttons, focus rings, and highlights.</div>
+                  </div>
+                  <div id="accentGroup" class="accent-group" role="group" aria-label="Accent color">
+                    <button type="button" class="accent-swatch active" data-accent="default" title="Default" aria-label="Default"></button>
+                    <button type="button" class="accent-swatch" data-accent="blue" title="Blue" aria-label="Blue"></button>
+                    <button type="button" class="accent-swatch" data-accent="amber" title="Amber" aria-label="Amber"></button>
+                    <button type="button" class="accent-swatch" data-accent="emerald" title="Emerald" aria-label="Emerald"></button>
+                    <button type="button" class="accent-swatch" data-accent="violet" title="Violet" aria-label="Violet"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Voice -->
+            <div class="settings-pane" data-settings-pane="voice">
+              <div class="settings-header">
+                <h2>Voice</h2>
+                <p>Configure live duplex transcription, push-to-talk, and noise gating.</p>
+              </div>
+
+              <div class="setting-section-title">Voice mode</div>
+              <div class="setting-group">
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Live voice (WebSocket)</div>
+                    <div class="setting-desc">Keep a persistent Gemini Live session open across utterances.</div>
+                  </div>
+                  <label class="switch">
+                    <input id="cfgLiveVoiceEnabled" type="checkbox" />
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Live model</div>
+                    <div class="setting-desc">Model ID used for persistent WebSocket transcription.</div>
+                  </div>
+                  <input id="cfgLiveModel" class="setting-input" type="text" placeholder="gemini-live-duplex-1" autocomplete="off" />
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Room preset</div>
+                    <div class="setting-desc">Quickly tune mic sensitivity and pause wait for your room.</div>
+                  </div>
+                  <div class="scale-group" role="group" aria-label="Voice room preset">
+                    <button type="button" class="btn btn-xs btn-ghost voice-preset-btn" data-vad="0.015" data-silence="700">Quiet</button>
+                    <button type="button" class="btn btn-xs btn-ghost voice-preset-btn" data-vad="0.025" data-silence="850">Normal</button>
+                    <button type="button" class="btn btn-xs btn-ghost voice-preset-btn" data-vad="0.045" data-silence="1050">Noisy</button>
+                  </div>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-meta">
+                    <div class="setting-title">Push-to-Talk hotkey</div>
+                    <div class="setting-desc">Hold to record directly even while continuous listening is paused.</div>
+                  </div>
+                  <kbd class="kbd-chip">Right Ctrl</kbd>
+                </div>
+              </div>
+
+              <details class="settings-advanced">
+                <summary>Advanced timing &amp; sensitivity</summary>
+                <div class="setting-group">
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-title">VAD RMS threshold</div>
+                      <div class="setting-desc">Higher values ignore quieter background noise in continuous mode.</div>
+                    </div>
+                    <input id="cfgVadRmsThreshold" class="setting-num" type="number" min="0.001" max="0.5" step="0.001" />
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-title">Endpoint silence (ms)</div>
+                      <div class="setting-desc">Pause duration after speech before finalizing your voice command.</div>
+                    </div>
+                    <input id="cfgEndpointSilenceMs" class="setting-num" type="number" min="300" max="2500" step="50" />
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-title">Barge-in speech (ms)</div>
+                      <div class="setting-desc">Sustained speech needed to interrupt an active action.</div>
+                    </div>
+                    <input id="cfgBargeInSpeechMs" class="setting-num" type="number" min="100" max="3000" step="50" />
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-title">Post-action cooldown (ms)</div>
+                      <div class="setting-desc">Quiet period after an action to avoid picking up speaker echo.</div>
+                    </div>
+                    <input id="cfgPostActionCooldownMs" class="setting-num" type="number" min="0" max="5000" step="50" />
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-title">Step delay (ms)</div>
+                      <div class="setting-desc">Pause between consecutive agent actions.</div>
+                    </div>
+                    <input id="cfgStepDelayMs" class="setting-num" type="number" min="0" max="5000" step="10" />
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="setting-meta">
+                      <div class="setting-title">Reset voice tuning</div>
+                      <div class="setting-desc">Restore recommended defaults (0.025 threshold, 850 ms silence, 450 ms barge-in, 650 ms cooldown, 80 ms delay).</div>
+                    </div>
+                    <button id="resetVoiceDefaultsBtn" type="button" class="btn btn-xs btn-ghost">Reset to defaults</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- Privacy & Rules -->
+            <div class="settings-pane" data-settings-pane="privacy">
+              <div class="settings-header">
+                <h2>Privacy &amp; Rules</h2>
+                <p>Hide sensitive windows from captures, add per-app notes, and define command aliases.</p>
+              </div>
+
+              <div class="setting-section-title">Excluded apps (masked from captures)</div>
+              <div class="setting-group setting-group-pad">
+                <label class="field-label">
+                  <span>One app name or window title substring per line</span>
+                  <textarea id="cfgExcludedApps" class="setting-textarea" rows="3" placeholder="1Password&#10;Bitwarden&#10;WhatsApp"></textarea>
+                </label>
+              </div>
+
+              <div class="setting-section-title">Per-app notes</div>
+              <div class="setting-group setting-group-pad">
+                <label class="field-label">
+                  <span>Format: <code>app: instruction</code> (one per line)</span>
+                  <textarea id="cfgAppNotes" class="setting-textarea" rows="3" placeholder="Outlook: Never send emails without asking me first"></textarea>
+                </label>
+              </div>
+
+              <div class="setting-section-title">Custom aliases</div>
+              <div class="setting-group setting-group-pad">
+                <label class="field-label">
+                  <span>Format: <code>phrase =&gt; command</code> (one per line)</span>
+                  <textarea id="cfgCustomAliases" class="setting-textarea" rows="3" placeholder="check mail =&gt; open Gmail&#10;music =&gt; open Spotify"></textarea>
+                </label>
+              </div>
+              <div id="privacyRulesWarning" class="feedback-msg hidden" role="alert" style="color: var(--accent-warn); margin-top: 8px;"></div>
+            </div>
+
+            <!-- Shortcuts -->
+            <div class="settings-pane" data-settings-pane="shortcuts">
+              <div class="settings-header">
+                <h2>Shortcuts</h2>
+                <p>Keyboard shortcuts for quick navigation and emergency control.</p>
+              </div>
+
+              <div class="setting-section-title">Navigation &amp; Control</div>
+              <div class="setting-group">
+                <div class="setting-row">
+                  <div class="setting-meta"><div class="setting-title">Command Workspace</div></div>
+                  <kbd class="kbd-chip">Ctrl + 1</kbd>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta"><div class="setting-title">Execution Logs</div></div>
+                  <kbd class="kbd-chip">Ctrl + 2</kbd>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta"><div class="setting-title">BYOK &amp; Models</div></div>
+                  <kbd class="kbd-chip">Ctrl + 3</kbd>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta"><div class="setting-title">Windows &amp; Safety</div></div>
+                  <kbd class="kbd-chip">Ctrl + 4</kbd>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta"><div class="setting-title">Settings</div></div>
+                  <kbd class="kbd-chip">Ctrl + 5</kbd>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta"><div class="setting-title">Toggle Compact HUD</div></div>
+                  <kbd class="kbd-chip">Ctrl + H</kbd>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta"><div class="setting-title">Push-to-Talk</div></div>
+                  <kbd class="kbd-chip">Right Ctrl</kbd>
+                </div>
+                <div class="setting-row">
+                  <div class="setting-meta"><div class="setting-title">Emergency Kill Switch</div></div>
+                  <kbd class="kbd-chip">Esc × 2</kbd>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-footer-bar">
+              <span class="mono-muted">Changes auto-save to config.json · Restart applies runtime defaults</span>
+              <button id="settingsSaveBtn" type="button" class="btn btn-xs btn-primary">Save</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Pill Icon Dock with Raised-Cosine Magnification -->
+  <nav class="os-dock-wrap" aria-label="Workspace Dock">
+    <div id="osDock" class="os-dock">
+      <button class="dock-item active" type="button" data-page="command" data-shortcut="Ctrl+1" data-label="Command (Ctrl+1)" aria-label="Command">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.6"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.6"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.6"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.6"/>
+        </svg>
+      </button>
+      <button class="dock-item" type="button" data-page="logs" data-shortcut="Ctrl+2" data-label="Logs (Ctrl+2)" aria-label="Usage and logs">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 20V10"/>
+          <path d="M12 20V4"/>
+          <path d="M6 20v-6"/>
+        </svg>
+      </button>
+      <button class="dock-item" type="button" data-page="byok" data-shortcut="Ctrl+3" data-label="BYOK (Ctrl+3)" aria-label="Models and providers">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="8" cy="15" r="4"/>
+          <path d="M11 12l9-9"/>
+          <path d="M17 6l3 3"/>
+          <path d="M15 8l2 2"/>
+        </svg>
+      </button>
+      <button class="dock-item" type="button" data-page="windows" data-shortcut="Ctrl+4" data-label="Windows (Ctrl+4)" aria-label="Windows">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </button>
+      <button class="dock-item" type="button" data-page="settings" data-shortcut="Ctrl+5" data-label="Settings (Ctrl+5)" aria-label="Settings">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button id="hudToggleBtn" class="dock-item dock-item-accent" type="button" data-label="Compact HUD (Ctrl+H)" aria-label="Toggle Compact HUD">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="4"/>
+          <circle cx="12" cy="12" r="2.2"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Bottom-right Update Toast Popup -->
+  <aside id="updateToast" class="update-toast hidden" role="status" aria-live="polite" aria-label="Update available">
+    <div class="update-toast-head">
+      <span class="update-toast-dot" aria-hidden="true"></span>
+      <strong id="updateToastTitle">Update available</strong>
+      <button id="updateToastClose" type="button" class="update-toast-close" aria-label="Dismiss update notification">×</button>
+    </div>
+    <p id="updateToastNotes" class="update-toast-notes">A new version of ZeroDrag is ready to install.</p>
+    <div class="update-toast-actions">
+      <button id="updateToastInstallBtn" type="button" class="btn btn-xs btn-primary">Update now</button>
+      <button id="updateToastRestartBtn" type="button" class="btn btn-xs btn-emerald hidden">Restart Now</button>
+      <button id="updateToastChangelogBtn" type="button" class="btn btn-xs btn-ghost">Changelog</button>
+    </div>
+  </aside>
+
+  <!-- Centered First-Run Welcome Overlay -->
+  <div id="onboardingCard" class="welcome-backdrop" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <section class="welcome-card">
+      <div class="welcome-mark">
+        <img src="logo.svg" alt="" width="40" height="40" aria-hidden="true" />
+      </div>
+      <h1 id="welcomeTitle" class="welcome-title">Welcome to ZeroDrag</h1>
+      <p class="welcome-lead">Voice and screen control for Windows &amp; Linux — fast local actions, BYOK, and local models.</p>
+      <ul class="welcome-points">
+        <li>
+          <span class="welcome-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+          </span>
+          <span class="welcome-pt-body">
+            <strong>Hold Right Ctrl to speak</strong>
+            <small>Talk from any app. Release to run — no extra clicks.</small>
+          </span>
+        </li>
+        <li>
+          <span class="welcome-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </span>
+          <span class="welcome-pt-body">
+            <strong>Instant local fast-path</strong>
+            <small>App launches, system settings, media, and shortcuts run locally with zero API key.</small>
+          </span>
+        </li>
+        <li>
+          <span class="welcome-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </span>
+          <span class="welcome-pt-body">
+            <strong>Private &amp; safe by default</strong>
+            <small>Passwords redacted before capture, keys in system vault, Esc × 2 stops anytime.</small>
+          </span>
+        </li>
+      </ul>
+      <div class="welcome-setup">
+        <div class="welcome-setup-row">
+          <select id="onbProviderSelect" class="welcome-select" aria-label="Choose AI provider">
+            <option value="Gemini">Google Gemini (Recommended)</option>
+            <option value="OpenAi">OpenAI</option>
+            <option value="Anthropic">Anthropic</option>
+            <option value="OpenRouter">OpenRouter</option>
+            <option value="Ollama">Ollama (Local — No key)</option>
+          </select>
+          <input id="onbKeyInput" class="welcome-input" type="password" placeholder="Paste API key (optional)..." autocomplete="off" />
+          <button id="onbSaveKeyBtn" type="button" class="btn btn-xs btn-emerald">Connect</button>
+        </div>
+        <div id="onbKeyStatus" class="welcome-setup-status">Skip key to use free local fast-paths first.</div>
+      </div>
+      <button id="dismissOnboardingBtn" type="button" class="btn btn-primary welcome-cta">Get Started</button>
+      <div class="welcome-links">
+        <button id="startTourBtn" type="button" class="welcome-link">Take a 30s tour</button>
+        <button id="onbApiKeyBtn" type="button" class="welcome-link">Connect AI key (Ctrl+3)</button>
+        <button id="tryDemoBtn" type="button" class="welcome-link">Try safe preview</button>
+      </div>
+      <p class="welcome-foot">Switch Guide, Dry-Run, or Drive anytime in the top bar.</p>
+    </section>
+  </div>
+
+  <!-- Interactive Spotlight UI Tour -->
+  <div id="uiTourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <div id="tourSpotlight" class="tour-spotlight" aria-hidden="true"></div>
+    <div id="tourPopover" class="tour-popover">
+      <div class="tour-head">
+        <strong id="tourTitle">Quick Tour</strong>
+        <span id="tourCounter" class="tour-counter">1 / 5</span>
+      </div>
+      <p id="tourBody" class="tour-body"></p>
+      <div class="tour-actions">
+        <button id="tourSkipBtn" type="button" class="btn btn-xs btn-ghost">Skip</button>
+        <div class="tour-nav-btns">
+          <button id="tourPrevBtn" type="button" class="btn btn-xs btn-ghost">Back</button>
+          <button id="tourNextBtn" type="button" class="btn btn-xs btn-primary">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
