@@ -42,3 +42,8 @@ npm test
 ```
 
 Do not mark F-01 FIX VERIFIED until the patch is applied to an upstream branch and the focused test plus project test suite pass. If upstream main has moved from the pinned source blobs, reconcile the patch rather than forcing it.
+
+
+## Patch integrity check
+
+The patch was re-checked against the current upstream default-branch files. All seven old-side hunk contexts matched the fetched source blobs exactly, and all seven unified-diff hunk counts match the patch bodies. Current source blob SHAs remain the three values listed above. This establishes source-context consistency at the time of this check; it is not a substitute for running git apply --check in a full local upstream clone.
