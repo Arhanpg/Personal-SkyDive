@@ -1,0 +1,21 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: .github/dependabot.yml
+# Role: Repository automation, CI/CD or issue workflow configuration.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: GitHub Actions / repository workflow event.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      build-tools:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

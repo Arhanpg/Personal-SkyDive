@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: docs/sitemap.xml
+  Role: Project support file; inspect the path and project documentation for its exact role.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: Documentation or documented example; not part of the production runtime unless explicitly referenced.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://saadkamal.github.io/opensky/</loc></url>
+  <url><loc>https://saadkamal.github.io/opensky/inside-opensky/</loc></url>
+</urlset>

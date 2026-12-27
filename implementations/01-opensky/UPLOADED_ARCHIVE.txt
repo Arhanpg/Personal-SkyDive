@@ -1,0 +1,5 @@
+Uploaded ZIP: opensky-main.zip
+Source root within ZIP: opensky-main
+Extracted file count: 671
+Pre-comment total bytes: 62826190
+Imported into Personal-SkyDive audit bundle: 2026-12-26T00:51:09.414630+00:00
