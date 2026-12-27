@@ -1,6 +1,6 @@
 # Uploaded ZIP source audit — summary
 
-This report describes the ten ZIP archives uploaded for Personal-SkyDive. Each archive was safely extracted, inventoried and reviewed statically. The project source code and audit sidecars are packaged in ten separate ZIPs supplied with this response; the full source payload is **not yet committed to GitHub**. The index/import archive contains the Windows script to import and push those directories into this repository.
+This report describes the ten ZIP archives uploaded for Personal-SkyDive. Each archive was safely extracted, inventoried and reviewed statically. All 3,953 readable text files from the ten project source trees are now committed under implementations/ on GitHub main, along with the readable audit sidecars. The 449 binary/non-UTF-8 assets are itemized in the committed source binary asset manifest and were not uploaded in the text-source pass.
 
 | Rank | Project | Files | Commented source/config files | Declarations inventoried | Main stack / focus | Important qualification |
 |---:|---|---:|---:|---:|---|---|
@@ -24,6 +24,24 @@ This report describes the ten ZIP archives uploaded for Personal-SkyDive. Each a
 - **1,182** JavaScript/MJS/CJS files passed `node --check` after annotation.
 - Each implementation has `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv`, `FUNCTION_AUDIT.csv`, `UPSTREAM.md` and `UPLOADED_ZIP_CHECKSUMS.txt` (the project ZIP also retains source README and upstream LICENSE).
 
+## GitHub source import status (2026-12-28)
+
+| Rank | Project | Readable text source files in Git | Coverage |
+|---:|---|---:|---:|
+| 01 | Opensky | 515 | 100% |
+| 02 | Open Skydive (Valen) | 395 | 100% |
+| 03 | Windows Skydive | 51 | 100% |
+| 04 | openSkydive (ThinkFlowLab) | 966 | 100% |
+| 05 | localdive | 342 | 100% |
+| 06 | Freefall for Windows | 447 | 100% |
+| 07 | ZeroDrag | 123 | 100% |
+| 08 | OpenDive (elreco) | 522 | 100% |
+| 09 | Opendive (BOT-HARI-01) | 223 | 100% |
+| 10 | Jiwa | 369 | 100% |
+| | **Total** | **3,953** | **100%** |
+
+The import processed 4,024 readable text files in total (3,953 source-tree files and 71 audit sidecars). It added 3,728 new paths and retained 296 existing paths unchanged. The complete per-project commit ledger and source path counts are in FULL_SOURCE_IMPORT_REPORT_2026-12-28.md. The 449 binary/non-UTF-8 assets remain inventoried, not imported, in SOURCE_BINARY_ASSET_MANIFEST.csv.
+
 ## What the audit means
 
 Every archived file is catalogued with file type, size, an inferred purpose, detected imports/declarations and whether an inline comment was added. The source comment header summarizes module role, execution context and detected symbols. It does not explain every statement or provide a verified line-by-line explanation of every function. The function catalogue lists declarations, line numbers and signatures where the scanner can recover them; Python rows additionally include argument names, first-line docstrings, direct call names and counts of awaits/returns/raises. Dynamic dispatch, reflection, generated bindings and runtime registration can evade static extraction.
@@ -32,9 +50,12 @@ JSON/JSONL data, lockfiles, generated/minified/vendored content, media, binaries
 
 ## Upload and GitHub status
 
-- The GitHub `main` branch contains the updated top-level README, feature/research/test documentation, security/import docs, source manifests and the `push-audited-sources.ps1` script.
-- The ten full source trees and all per-file audit artifacts are available in the ten companion project ZIP downloads. To place them in GitHub, extract all ten archives and the companion index/import ZIP into a local clone, then run the script. See `docs/IMPORT_AUDITED_SOURCES.md`.
-- The ZIP contents do not include `.git` metadata, so the exact source commit SHA is unrecoverable from the ZIP alone. Each archive's SHA-256 is recorded in its manifest.
+- All ten readable source trees are committed on main; the recursive Git tree contains 3,953 paths under the ten project source directories.
+- The 71 readable audit sidecars packaged alongside the source payload are included; prior project audit reports and historical Opensky batches remain in place.
+- Ten project-level import commits added 3,728 new paths. 296 pre-existing paths were left unchanged rather than overwritten.
+- The 449 binary/non-UTF-8 asset files (292.39 MiB) are not in the source-text import; every omitted path, size, extension, MIME type and SHA-256 is recorded in SOURCE_BINARY_ASSET_MANIFEST.csv.
+- See FULL_SOURCE_IMPORT_REPORT_2026-12-28.md for per-project counts, commit IDs and validation boundaries.
+- The original ZIPs do not contain .git metadata, so exact original upstream source commit IDs are only available where separately recorded in provenance files; each archive's SHA-256 remains recorded in its manifest.
 
 ## Licensing and provenance
 
