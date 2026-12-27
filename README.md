@@ -73,4 +73,4 @@ Keep upstream licenses and all copyright attributions intact. See `docs/SECURITY
 
 
 ## Internal capability quality and integration readiness
-Personal-SkyDive is an internal browser/desktop automation substrate, not a product planned for external launch. Use [Internal Browser/Desktop Automation Substrate QA](docs/PRODUCT_GROWTH_AND_RELEASE_GATES.md) to evaluate reliability, safety, resource use, interoperability and operator utility. The full commercial validation requirements apply to the target apps built using this ecosystem, not to this agent.
+Personal-SkyDive is an internal browser/desktop automation substrate, not a product planned for external launch. Use [Internal Browser/Desktop Automation Substrate QA](docs/INTERNAL_AGENT_CAPABILITY_QA.md) to evaluate reliability, safety, resource use, interoperability and operator utility. The full commercial validation requirements apply to the target apps built using this ecosystem, not to this agent.
