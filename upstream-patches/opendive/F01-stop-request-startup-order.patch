@@ -32,10 +32,13 @@ diff --git a/src/electron/main.ts b/src/electron/main.ts
 index 3053984..0000000 100644
 --- a/src/electron/main.ts
 +++ b/src/electron/main.ts
-@@ -116,6 +116,6 @@ import {
+@@ -156,9 +156,9 @@ import { streamPlannerLines } from "../model/streamPlanner";
  import { streamPlannerLines } from "../model/streamPlanner";
  import { createLiveBackend, resamplePcm16, type LiveBackend, type LiveEvent, type LiveTool } from "../live";
  import { DeepSeekActor, MockActor } from "../model";
+ import { FrameBus, GstPipeWireCapture } from "../platform/capture";
+ import { LocalLaunchExecutor, PortalExecutor, VirtualExecutor, listInstalledApps } from "../platform/injector";
+ import { NativeExecutor } from "../platform/native";
 -import { watchStopRequests } from "../core/stopRequest";
 +import { watchStopRequestsBeforePidPublication } from "../core/stopRequest";
  import { shortcutLabels, stopAccelerator } from "../core/shortcuts";
