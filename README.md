@@ -38,7 +38,7 @@ All counts and platform notes were checked against the uploaded archives and the
 
 The source import and the review batches are separate measures. A review batch is not a source-file count, and a source import does not imply that the project was built or runtime-tested.
 
-| Rank | Implementation | Readable source files tracked in Git | Readable source files in bundle | Coverage |
+| Rank | Implementation | Readable source paths tracked in Git | Readable source paths in bundle | Path coverage |
 |---:|---|---:|---:|---:|
 | 01 | Opensky | 515 | 515 | 100% |
 | 02 | Open Skydive (Valen) | 395 | 395 | 100% |
@@ -52,7 +52,7 @@ The source import and the review batches are separate measures. A review batch i
 | 10 | Jiwa | 369 | 369 | 100% |
 | | **Total** | **3,953** | **3,953** | **100%** |
 
-The ten transfer bundles contained 4,024 readable text files: 3,953 files within the ten `source/` trees plus 71 audit-sidecar files. Ten project-level imports added 3,728 new paths; 296 paths already existed and were left unchanged. The current recursive Git tree is recorded in [the full import report](docs/FULL_SOURCE_IMPORT_REPORT_2026-12-28.md). The original 4,402-file catalogue also contains 449 binary/non-UTF-8 assets; those 449 assets (292.39 MiB) are individually inventoried by path, size, type and SHA-256 in [SOURCE_BINARY_ASSET_MANIFEST.csv](docs/SOURCE_BINARY_ASSET_MANIFEST.csv), but were not uploaded in this text-source batch.
+The ten transfer bundles contained 4,024 readable text files: 3,953 files within the ten `source/` trees plus 71 audit-sidecar files. Ten project-level imports added 3,728 new paths; 296 paths already existed and were left unchanged. The 100% figure is path coverage: byte-for-byte equivalence of those 296 pre-existing blobs with the current ZIP members has not been certified. The current recursive Git tree is recorded in [the full import report](docs/FULL_SOURCE_IMPORT_REPORT_2026-12-28.md). The original 4,402-file catalogue also contains 449 binary/non-UTF-8 assets; those 449 assets (292.39 MiB) are individually inventoried by path, size, type and SHA-256 in [SOURCE_BINARY_ASSET_MANIFEST.csv](docs/SOURCE_BINARY_ASSET_MANIFEST.csv), but were not uploaded in this text-source batch.
 
 This source import does not change the earlier OpenSky review checkpoints (batches 01–85) or the 150-commit cross-repository regression sampling. Those are audit/review records, not file-import counters. Existing upstream mismatch/provenance paths were preserved rather than overwritten. No upstream third-party repository was modified by this import.
 
