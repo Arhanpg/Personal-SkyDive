@@ -13,7 +13,7 @@ This directory contains a focused upstream patch for F-01, the Windows stop-mark
 2. Stops the watcher if PID publication throws.
 3. Changes Electron startup to use the helper on Windows; POSIX PID-file behavior is unchanged.
 4. Retains the watcher disposer and invokes it during before-quit.
-5. Adds a deterministic regression test: stale marker cleanup occurs before publication, then a new current-PID stop request is created immediately during publication and must be delivered exactly once.
+5. Adds two regression tests: one proves a current-PID stop request created immediately during PID publication is delivered exactly once after stale-marker cleanup; the other proves the watcher is stopped if PID publication throws.
 
 ## Validation completed
 
