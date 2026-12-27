@@ -19,7 +19,7 @@ This report describes the ten ZIP archives uploaded for Personal-SkyDive. Each a
 
 - **4,402** archive files inventoried.
 - **3,093** eligible readable source/config files received module-level static audit comment headers.
-- **38,427** function/class/type declaration records appear in the FUNCTION_AUDIT.csv catalogues.
+- **38,535** function/class/type declaration records appear in the FUNCTION_AUDIT.csv catalogues.
 - **1,080** Python files passed `ast.parse` after annotation.
 - **1,182** JavaScript/MJS/CJS files passed `node --check` after annotation.
 - Each implementation has `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv`, `FUNCTION_AUDIT.csv`, `UPSTREAM.md` and `UPLOADED_ZIP_CHECKSUMS.txt` (the project ZIP also retains source README and upstream LICENSE).
@@ -94,3 +94,8 @@ The follow-up proposal records scoped remediation and regression-test plans for 
 A focused unified-diff patch for Opendive's stop-marker startup race is staged on the separate [Personal-SkyDive review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/opendive-f01-stop-watcher-race/upstream-patches/opendive). The patch includes watcher-before-PID ordering, before-quit watcher disposal and two regression tests (immediate stop request after PID publication; watcher cleanup on PID-publication failure). A minimal Node semantic harness passed 2/2 checks and diff hunk counts were validated. GitHub denied creation of a branch in BOT-HARI-01/opendive (HTTP 403), and runtime network/DNS prevented cloning it, so the upstream TypeScript build and test suite remain NOT RUN. No upstream code was changed; F-01 status remains PATCH PROPOSED.
 
 The staged F-01 patch was additionally checked against fresh upstream file contents: all seven old-side patch hunk contexts matched, and all seven hunk counts were valid. This is not a full local git apply, TypeScript build or upstream runtime test; those remain pending because the integration cannot create an upstream branch (403) and the runtime could not resolve github.com for cloning.
+
+
+## Reproducible import inventory and verifier
+
+The canonical ten-row archive/version/license/count table is in [SOURCE_INDEX.csv](SOURCE_INDEX.csv). Run [verify-source-import.ps1](../scripts/verify-source-import.ps1) from Windows PowerShell to check the 10 source-tree counts, the project audit sidecars, the source-index totals and the binary manifest. This verifier performs no application builds or runtime tests.

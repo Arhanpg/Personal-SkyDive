@@ -1,28 +1,37 @@
-# Import the audited ZIP source snapshots
+# Audited source import — completed
 
-> **Current GitHub status (2026-12-28):** the readable source trees from all ten uploaded bundles have already been imported to main. The recursive tree confirms 3,953 text paths under the ten implementations/*/source/ directories. Do not run the historical bulk import script as a new import step unless you are reconstructing a clean local clone and have reviewed its staging output. The 449 binary/non-UTF-8 assets (292.39 MiB) are listed with hashes in SOURCE_BINARY_ASSET_MANIFEST.csv and were not uploaded in the source-text batches. See FULL_SOURCE_IMPORT_REPORT_2026-12-28.md for batch commits and coverage.
+**Completed:** 2026-12-28  
+**Target:** `Arhanpg/Personal-SkyDive:main`
 
+All ten ranked source snapshots are committed under `implementations/<rank-id>/source/`. A recursive Git-tree check confirms that all 3,953 readable text files in the original source trees are present and that every project contains the required audit catalogues.
 
-The audited source bundles were produced from the ten ZIP archives uploaded for this project. Download all ten project ZIPs from the ChatGPT response and extract each into a local clone of this repository's root. Each project archive already contains the complete upstream tree under implementations/<rank-id>/source/, its updated source README, PROJECT_AUDIT.md, FILE_AUDIT.md, FILE_AUDIT.csv, FUNCTION_AUDIT.csv and provenance/checksum notes.
+## Committed project content
 
-## Windows PowerShell
+Each of the ten project directories contains the upstream source snapshot and the project's audit sidecars: `PROJECT_AUDIT.md`, `FILE_AUDIT.md`, `FILE_AUDIT.csv`, `FUNCTION_AUDIT.csv`, `UPSTREAM.md`, and the upstream README/license material.
 
-1. Clone or update the repository:
+- **10/10** source trees committed.
+- **3,953** readable source/configuration/documentation files under the ten `source/` directories.
+- **71** readable audit/provenance sidecars in the supplied bundles.
+- **4,024** total readable text transfer records.
+- **150** selected upstream commits audited across the ten projects.
+- **Four** source-level regression findings (F-01–F-04) documented; all remain PATCH PROPOSED.
+
+The exact ZIP/version/license/file-count table is [SOURCE_INDEX.csv](SOURCE_INDEX.csv). The per-project Git commit record, binary boundary and source-count reconciliation are in [FULL_SOURCE_IMPORT_REPORT_2026-12-28.md](FULL_SOURCE_IMPORT_REPORT_2026-12-28.md).
+
+## Binary and non-UTF-8 boundary
+
+The original ten ZIP archives contain 4,402 files. **449 binary/non-UTF-8 files** (306,596,520 bytes; 292.39 MiB) are inventoried in [SOURCE_BINARY_ASSET_MANIFEST.csv](SOURCE_BINARY_ASSET_MANIFEST.csv), with exact project-relative paths, byte sizes, SHA-256 hashes, extensions and MIME types. They are not stored as raw Git blobs in this import. Most are demo videos, raster assets, GIFs, audio samples and packaged runtime assets; the nested Windows `hcu.zip` remains opaque and was not executed.
+
+The ZIPs do not contain `.git` metadata, so exact upstream commit SHAs cannot be reconstructed from the exports. Each ZIP checksum is recorded in `SOURCE_INDEX.csv` and the project provenance notes.
+
+## Verify the imported snapshot
+
+From a local clone on Windows:
+
 ```powershell
-git clone https://github.com/Arhanpg/Personal-SkyDive.git
-cd Personal-SkyDive
-git pull --ff-only origin main
-```
-2. Extract each downloaded project ZIP into this directory, preserving the implementations/ folder structure. Allow replacement of the older placeholder UPSTREAM.md and UPSTREAM_COMMIT.txt files.
-3. Extract the separate index/import-script ZIP into the repository root. It contains README.md, AUDIT_SUMMARY.md, SECURITY_REVIEW.md and the push script.
-4. Run:
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\scripts\push-audited-sources.ps1
+.\scripts\verify-source-import.ps1
 ```
 
-The script checks repository identity, main branch, all ten project audit manifests, GitHub's 100 MB single-file limit and whitespace errors. It then commits and pushes the audited source trees and audit documents. It never force-pushes.
+The verifier checks all ten text-source path counts, the five required audit sidecars per project, the source-index aggregate counts and the binary-manifest row/byte totals. It does not install dependencies or run the applications.
 
-## Important
-
-The ZIP exports do not include Git metadata, so their exact originating commit SHA cannot be recovered from the ZIP alone. SHA-256 hashes are recorded in each UPSTREAM.md and UPLOADED_ZIP_CHECKSUMS.txt. Keep each upstream license and copyright notice. The source audit has not run the applications or their tests.
+**Runtime boundary:** the source and static audit material are committed; application builds, test suites, desktop automation, Windows failure injection, and cross-platform runtime testing have not been performed as part of this Git import.
