@@ -43,3 +43,8 @@ Preserve each upstream license and copyright notice. Freefall for Windows is a d
 ## Supplemental cross-repository regression review (2026-12-28)
 
 A separate source-backed commit sample reviewed 50 recent commits (five from each of the ten ranked implementations). It identifies two actionable source-level reliability findings: the Windows Opendive stop-file marker can be removed during watcher startup, and Freefall ignores failure to spawn its global Escape watcher. It also records project-specific regression watchpoints and all reviewed commit SHAs. No runtime test suite was executed and no upstream implementation source was modified in this pass. The review is documented in [REGRESSION_AUDIT_50_COMMITS_2026-12-28.md](REGRESSION_AUDIT_50_COMMITS_2026-12-28.md). This review does not change the ZIP-source import counters or certify runtime behavior.
+
+
+## Supplemental regression batch 2 (2026-12-28)
+
+A further 50 upstream commits (five per ranked project) were reviewed, bringing the two documented commit samples to 100. One P3 source-level issue was recorded in ZeroDrag: Gemini and Anthropic loopback URL helpers classify hostnames by string prefix and can mistakenly disable configured HTTP proxies for remote hostnames beginning with localhost or 127.0.0.1. Regression cases and all reviewed commit SHAs are in [REGRESSION_AUDIT_BATCH_2_50_COMMITS_2026-12-28.md](REGRESSION_AUDIT_BATCH_2_50_COMMITS_2026-12-28.md). No runtime tests or upstream source fixes were performed; ZIP source-import counts remain unchanged.
