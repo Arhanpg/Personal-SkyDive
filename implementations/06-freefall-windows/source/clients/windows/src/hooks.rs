@@ -1,0 +1,236 @@
+/**
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: clients/windows/src/hooks.rs
+ * Role: Operating-system integration, accessibility tree or platform-specific desktop backend.
+ * Declarations: types/classes: Pumped; callables: is_gamepad_vk, pumped, hooks_lost, counts_as_user_input, keyboard, mouse, mouse_with_flags, user_escape_twice_kills_and_agent_input_is_ignored, a_failed_message_loop_stops_instead_of_spinning, user_clicks_take_over_and_unknown_messages_are_skipped …
+ * Imports/dependencies detected: freefall_client_core::safety::{UserEvent, UserEventKind}, super::*, crate::keys::EXTRA_INFO, freefall_client_core::safety::{Decision, InputArbiter}
+ * Execution context: Python CLI/brain at freefall.cli:main; Rust/Tauri Windows GUI under clients/windows-app/src-tauri. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+ * Full path/function/import inventory: FILE_AUDIT.md
+ * Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+ */
+
+//! Low-level keyboard and mouse hook data to the core's user events, pure.
+//! The real monitor (`win::monitor`) installs WH_KEYBOARD_LL and WH_MOUSE_LL
+//! on a thread of its own, never swallows an event (always CallNextHookEx),
+//! and feeds these to the session: Esc twice stops everything, other user
+//! input while the agent works takes over.
+//!
+//! The agent's own SendInput records carry `EVENT_TAG` in dwExtraInfo, so the
+//! arbiter ignores them. Input injected by any other program has another tag
+//! and counts as the user's, which is the safe side. Background mode posts
+//! window messages that never pass through these hooks.
+
+use freefall_client_core::safety::{UserEvent, UserEventKind};
+
+pub const WM_KEYDOWN: u32 = 0x0100;
+pub const WM_KEYUP: u32 = 0x0101;
+pub const WM_SYSKEYDOWN: u32 = 0x0104;
+pub const WM_SYSKEYUP: u32 = 0x0105;
+pub const WM_MOUSEMOVE: u32 = 0x0200;
+pub const WM_LBUTTONDOWN: u32 = 0x0201;
+pub const WM_LBUTTONUP: u32 = 0x0202;
+pub const WM_RBUTTONDOWN: u32 = 0x0204;
+pub const WM_RBUTTONUP: u32 = 0x0205;
+pub const WM_MBUTTONDOWN: u32 = 0x0207;
+pub const WM_MBUTTONUP: u32 = 0x0208;
+pub const WM_MOUSEWHEEL: u32 = 0x020A;
+pub const WM_XBUTTONDOWN: u32 = 0x020B;
+pub const WM_XBUTTONUP: u32 = 0x020C;
+pub const WM_MOUSEHWHEEL: u32 = 0x020E;
+pub const VK_ESCAPE: u32 = 0x1B;
+pub const LLMHF_INJECTED: u32 = 0x0000_0001;
+pub const LLMHF_LOWER_IL_INJECTED: u32 = 0x0000_0002;
+pub const VK_GAMEPAD_FIRST: u32 = 0xC3;
+pub const VK_GAMEPAD_LAST: u32 = 0xDA;
+
+/// Gamepad virtual-key codes (0xC3..=0xDA): ignored by takeover hooks so
+/// controller drift never interrupts desktop typing or acting.
+pub fn is_gamepad_vk(vk: u32) -> bool {
+    (VK_GAMEPAD_FIRST..=VK_GAMEPAD_LAST).contains(&vk)
+}
+
+/// What a GetMessageW return value means for a message loop: a message to
+/// dispatch (non-zero), WM_QUIT (0), or an error (-1). Treating -1 as a
+/// message, as `BOOL::as_bool` does, spins the loop forever.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pumped {
+    Message,
+    Quit,
+    Failed,
+}
+
+pub fn pumped(get_message: i32) -> Pumped {
+    match get_message {
+        0 => Pumped::Quit,
+        -1 => Pumped::Failed,
+        _ => Pumped::Message,
+    }
+}
+
+/// When the hook thread dies, Esc twice can no longer be seen: the session
+/// stops as if the user pressed it (fail-safe), and the run ends.
+pub fn hooks_lost(t: f64) -> [UserEvent; 2] {
+    let esc = |t| UserEvent {
+        kind: UserEventKind::KeyDown { escape: true },
+        tag: 0,
+        t,
+    };
+    [esc(t), esc(t + 0.01)]
+}
+
+/// Input that stops a typed line in drive mode: a key or button press or a
+/// scroll by the user, not the agent's own tagged input. Releases and plain
+/// pointer moves do not count.
+pub fn counts_as_user_input(e: &UserEvent) -> bool {
+    e.tag != freefall_client_core::safety::EVENT_TAG
+        && matches!(
+            e.kind,
+            UserEventKind::KeyDown { .. } | UserEventKind::MouseDown | UserEventKind::Scroll
+        )
+}
+
+/// KBDLLHOOKSTRUCT fields to an event. `extra` is dwExtraInfo.
+pub fn keyboard(wparam: u32, vk: u32, extra: usize, t: f64) -> Option<UserEvent> {
+    if is_gamepad_vk(vk) {
+        return None;
+    }
+    let kind = match wparam {
+        WM_KEYDOWN | WM_SYSKEYDOWN => UserEventKind::KeyDown {
+            escape: vk == VK_ESCAPE,
+        },
+        WM_KEYUP | WM_SYSKEYUP => UserEventKind::KeyUp,
+        _ => return None,
+    };
+    Some(UserEvent {
+        kind,
+        tag: extra as i64,
+        t,
+    })
+}
+
+/// MSLLHOOKSTRUCT fields to an event. `extra` is dwExtraInfo.
+pub fn mouse(wparam: u32, extra: usize, t: f64) -> Option<UserEvent> {
+    mouse_with_flags(wparam, 0, extra, false, t)
+}
+
+/// Windows 11-safe MSLLHOOKSTRUCT classifier.
+/// Some Win11 precision touchpad / scroll drivers strip `dwExtraInfo` on
+/// synthetic wheel/mouse events while preserving `LLMHF_INJECTED` (same IL).
+/// `LLMHF_LOWER_IL_INJECTED` ALWAYS counts as external/user takeover; same-IL
+/// `LLMHF_INJECTED` during our armed SendInput window is tagged as ours so it
+/// never causes a false self-takeover.
+pub fn mouse_with_flags(
+    wparam: u32,
+    flags: u32,
+    extra: usize,
+    synthetic_active: bool,
+    t: f64,
+) -> Option<UserEvent> {
+    let kind = match wparam {
+        WM_MOUSEMOVE => UserEventKind::MouseMove,
+        WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN => UserEventKind::MouseDown,
+        WM_LBUTTONUP | WM_RBUTTONUP | WM_MBUTTONUP | WM_XBUTTONUP => UserEventKind::MouseUp,
+        WM_MOUSEWHEEL | WM_MOUSEHWHEEL => UserEventKind::Scroll,
+        _ => return None,
+    };
+    let lower_il = (flags & LLMHF_LOWER_IL_INJECTED) != 0;
+    let same_il_injected = (flags & LLMHF_INJECTED) != 0 && !lower_il;
+    let tag = if lower_il {
+        0
+    } else if extra as i64 == freefall_client_core::safety::EVENT_TAG || (synthetic_active && same_il_injected) {
+        freefall_client_core::safety::EVENT_TAG
+    } else {
+        extra as i64
+    };
+    Some(UserEvent { kind, tag, t })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::keys::EXTRA_INFO;
+    use freefall_client_core::safety::{Decision, InputArbiter};
+
+    #[test]
+    fn user_escape_twice_kills_and_agent_input_is_ignored() {
+        let mut a = InputArbiter::new();
+        let esc = |t| keyboard(WM_KEYDOWN, VK_ESCAPE, 0, t).unwrap();
+        assert_eq!(a.observe(esc(0.0), true), Decision::Interrupt);
+        assert_eq!(a.observe(esc(0.4), true), Decision::KillAll);
+        // The agent's own Esc (tagged) never counts toward Esc twice.
+        let mut a = InputArbiter::new();
+        let ours = |t| keyboard(WM_KEYDOWN, VK_ESCAPE, EXTRA_INFO, t).unwrap();
+        assert_eq!(a.observe(ours(0.0), true), Decision::Ignore);
+        assert_eq!(a.observe(ours(0.1), true), Decision::Ignore);
+        assert!(!a.kill.stopped());
+    }
+
+    #[test]
+    fn a_failed_message_loop_stops_instead_of_spinning() {
+        assert_eq!(pumped(1), Pumped::Message);
+        assert_eq!(pumped(0), Pumped::Quit);
+        assert_eq!(pumped(-1), Pumped::Failed, "-1 is an error, not a message");
+        let mut a = InputArbiter::new();
+        let d: Vec<Decision> = hooks_lost(5.0).into_iter().map(|e| a.observe(e, false)).collect();
+        assert_eq!(d.last(), Some(&Decision::KillAll), "losing the hooks stops the session");
+    }
+
+    #[test]
+    fn user_clicks_take_over_and_unknown_messages_are_skipped() {
+        let mut a = InputArbiter::new();
+        assert_eq!(
+            a.observe(mouse(WM_LBUTTONDOWN, 0, 1.0).unwrap(), true),
+            Decision::Interrupt
+        );
+        assert_eq!(
+            a.observe(mouse(WM_LBUTTONDOWN, EXTRA_INFO, 1.1).unwrap(), true),
+            Decision::Ignore
+        );
+        assert_eq!(
+            keyboard(WM_SYSKEYDOWN, 0x12, 0, 0.0).unwrap().kind,
+            UserEventKind::KeyDown { escape: false }
+        );
+        assert_eq!(mouse(WM_MOUSEHWHEEL, 0, 0.0).unwrap().kind, UserEventKind::Scroll);
+        assert!(mouse(0x0999, 0, 0.0).is_none());
+        assert!(keyboard(0x0999, VK_ESCAPE, 0, 0.0).is_none());
+    }
+
+    #[test]
+    fn only_the_users_presses_and_scrolls_stop_a_typed_line() {
+        let user = |e: Option<UserEvent>| counts_as_user_input(&e.unwrap());
+        assert!(user(keyboard(WM_KEYDOWN, VK_ESCAPE, 0, 0.0)));
+        assert!(user(keyboard(WM_SYSKEYDOWN, 0x12, 0, 0.0)));
+        assert!(user(mouse(WM_RBUTTONDOWN, 0, 0.0)));
+        assert!(user(mouse(WM_MOUSEWHEEL, 0, 0.0)));
+        // The agent's own typing is tagged and never stops itself.
+        assert!(!user(keyboard(WM_KEYDOWN, 0x41, EXTRA_INFO, 0.0)));
+        assert!(!user(mouse(WM_LBUTTONDOWN, EXTRA_INFO, 0.0)));
+        // Releases and a bumped mouse do not count.
+        assert!(!user(keyboard(WM_KEYUP, 0x10, 0, 0.0)));
+        assert!(!user(mouse(WM_LBUTTONUP, 0, 0.0)));
+        assert!(!user(mouse(WM_MOUSEMOVE, 0, 0.0)));
+    }
+
+    #[test]
+    fn win11_injected_mouse_and_gamepad_vk_handling() {
+        // Gamepad VKs never trigger takeover.
+        assert!(keyboard(WM_KEYDOWN, VK_GAMEPAD_FIRST, 0, 0.0).is_none());
+        assert!(keyboard(WM_KEYDOWN, VK_GAMEPAD_LAST, 0, 0.0).is_none());
+        // Same-IL injected scroll during armed SendInput is ignored even if dwExtraInfo was stripped.
+        let ev = mouse_with_flags(WM_MOUSEWHEEL, LLMHF_INJECTED, 0, true, 1.0).unwrap();
+        assert!(!counts_as_user_input(&ev));
+        // Lower-IL injected scroll ALWAYS counts as takeover, even while armed.
+        let low_il = mouse_with_flags(
+            WM_MOUSEWHEEL,
+            LLMHF_INJECTED | LLMHF_LOWER_IL_INJECTED,
+            EXTRA_INFO,
+            true,
+            1.0,
+        )
+        .unwrap();
+        assert!(counts_as_user_input(&low_il));
+        // Unarmed same-IL injected event without our tag counts as external takeover.
+        let ext = mouse_with_flags(WM_MOUSEWHEEL, LLMHF_INJECTED, 0, false, 1.0).unwrap();
+        assert!(counts_as_user_input(&ext));
+    }
+}

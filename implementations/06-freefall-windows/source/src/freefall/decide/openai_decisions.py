@@ -1,0 +1,70 @@
+"""One Decisions request per shared observation."""
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: src/freefall/decide/openai_decisions.py
+# Role: LLM/provider integration, model selection, prompts or inference adapter.
+# Declarations: types/classes: OpenAIDecisions; callables: question, create, __init__, decide
+# Imports/dependencies detected: os, time, httpx, ..providers._http, ..providers.openai_responses, .structured
+# Execution context: Python CLI/brain at freefall.cli:main; Rust/Tauri Windows GUI under clients/windows-app/src-tauri. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+
+import os
+from time import perf_counter
+
+import httpx
+
+from ..providers._http import client
+from ..providers.openai_responses import image_part
+from .structured import answers, levels, validate
+
+
+def question(q):
+    item = {"name": q.name, "type": q.kind, "instructions": q.instructions}
+    if q.kind == "choice":
+        item["choices"] = [{"value": option} for option in q.options]
+    elif q.kind == "score":
+        item["levels"] = [{"label": str(i), "description": label} for i, label in enumerate(levels(q))]
+    return item
+
+
+class OpenAIDecisions:
+    name = "openai:gpt-6-luna"
+
+    def __init__(self, *, api_key=None, base_url="https://api.openai.com/v1"):
+        self.api_key = api_key
+        self.base_url = base_url.rstrip("/")
+
+    async def decide(self, questions, *, text="", images=(), state=None):
+        if not questions:
+            return []
+        validate(questions)
+        start = perf_counter()
+        parts = [{"type": "input_text", "text": text}] if text else []
+        if state is not None:
+            parts.append({"type": "input_json", "data": state})
+        parts.extend(image_part(frame) for frame in images)
+        body = {
+            "model": "gpt-6-luna",
+            "input": [{"role": "user", "content": parts}],
+            "questions": [question(q) for q in questions],
+        }
+        key = self.api_key or os.environ["OPENAI_API_KEY"]
+        # Pooled per base URL: risk, step_done and replan questions reuse one
+        # warm TLS connection instead of a fresh handshake per call.
+        response = await client(self.base_url).post(
+            f"{self.base_url}/decisions",
+            json=body,
+            headers={"Authorization": f"Bearer {key}"},
+            timeout=httpx.Timeout(30.0, connect=10.0),
+        )
+        response.raise_for_status()
+        return answers(questions, response.json()["answers"], self.name, start)
+
+
+def create(model, config):
+    if model and model != "gpt-6-luna":
+        raise ValueError("Decisions requires gpt-6-luna")
+    return OpenAIDecisions(
+        api_key=config.api_key("openai"),
+        base_url=config.base_url("openai") or "https://api.openai.com/v1",
+    )

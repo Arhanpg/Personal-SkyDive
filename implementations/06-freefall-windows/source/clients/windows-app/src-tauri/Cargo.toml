@@ -1,0 +1,39 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: clients/windows-app/src-tauri/Cargo.toml
+# Role: Operating-system integration, accessibility tree or platform-specific desktop backend.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: Python CLI/brain at freefall.cli:main; Rust/Tauri Windows GUI under clients/windows-app/src-tauri. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+[package]
+name = "freefall-desktop"
+version = "0.5.0-beta.1"
+description = "Freefall Desktop App for Windows (full macOS parity)"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[lib]
+name = "freefall_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+freefall-client-core = { path = "../../core" }
+freefall-protocol = { path = "../../protocol" }
+freefall-windows = { path = "../../windows" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[workspace]

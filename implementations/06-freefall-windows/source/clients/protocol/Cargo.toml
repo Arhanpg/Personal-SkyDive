@@ -1,0 +1,20 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: clients/protocol/Cargo.toml
+# Role: Local service, inter-process bridge, network transport, MCP or session protocol.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: Python CLI/brain at freefall.cli:main; Rust/Tauri Windows GUI under clients/windows-app/src-tauri. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+[package]
+name = "freefall-protocol"
+description = "Freefall client <-> brain wire contract, v1: event names, envelope and payload types for the Rust clients and the Rust brain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
