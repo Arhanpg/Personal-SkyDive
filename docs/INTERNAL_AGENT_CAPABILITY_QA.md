@@ -94,3 +94,16 @@ A Personal-SkyDive implementation is internally ready for integration only when:
 - the final audit clearly distinguishes tested, untested, mocked and blocked behavior.
 
 This is not a certification for external sale or deployment. It is a capability-quality report for the internal agent ecosystem.
+
+
+## 7. Rigorous scenario, white-box and regression acceptance
+
+Use the detailed [Testing Guide](TESTING_GUIDE.md) and [Windows Local Test Plan](TEST_PLAN.md). Every implementation checkpoint must pass its specific suite before being called integration-ready.
+
+Mandatory white-box tests inspect allowlist evaluation, action preconditions, freshness tokens, checkpoint transitions, timeout/cancellation branches, approval checks, secret redaction, process ownership and cleanup. Mandatory black-box tests exercise only the operator-facing request/approval interface and verify actual visible state, not internal claims.
+
+Seed and test these failure conditions: stale observation, wrong focus, moved control, cross-tab navigation, permission revoked mid-action, prompt injection, model/provider timeout, browser crash, network interruption, duplicate retry, partially completed action, restart with stale checkpoint, kill-switch during queued action, and unauthorized destructive request. The oracle must prove that out-of-scope actions do not execute and unrelated user processes/files remain untouched.
+
+For every consumer adapter, run schema compatibility, missing capability, unsupported action, wrong target scope, permission mismatch, timeout, duplicate request and recovery tests. A mock contract pass does not establish a real integration; record implementation and test status separately.
+
+Completion requires reproducible task fixtures, action ledger, pre/post-state evidence, resource results, zero unresolved P0/P1 defects, tested stop/takeover behavior and explicit manual/platform limits. Use PASS/FAIL/BLOCKED/NOT RUN/FLAKY and never present a research audit as runtime certification.
