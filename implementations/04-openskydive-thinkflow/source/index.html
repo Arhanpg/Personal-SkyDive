@@ -1,0 +1,23 @@
+<!doctype html>
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: index.html
+  Role: Application entry point, startup wiring or command-line bootstrap.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: Tauri shell in src-tauri, TypeScript UI in src, Python bridge in bridge; npm and Cargo/Python manifests define separate layers. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>openSkydive</title>
+    <link rel="stylesheet" href="/src/styles/glass.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,227 @@
+[← openSkydive](../README.md) · [All guides](README.md)
+
+# Use openSkydive
+
+## Modes
+
+| Mode | What happens |
+| --- | --- |
+| Act | The agent does the task. It brings the app it works in to the front, so you see what it does. It tries to ask first before sending, deleting or paying. |
+| Background | As Act, with the same questions, but the app is left where it is and touching the mouse or keyboard does not pause it: you keep using the computer while it works. A step that needs the real mouse and keyboard, such as a click at a point on the screen, still asks first and brings its app forward, and while that step runs, touching the mouse or keyboard pauses it as in Act. |
+| Dry run | The agent plans and shows each step; nothing is clicked or typed. When it is done, **Run it for real** does the same request in Act mode. A follow-up has no such button. |
+| Guide | The agent shows you each step to do yourself. It circles spots on your main screen. For a spot on another screen it draws no circle, and the step says so. |
+
+Choose the mode in the panel before you run a task; a task started by voice uses the mode chosen there. The app starts
+in the mode you last picked. A task another agent asks for runs in the mode that agent names, and the panel shows that
+mode while it runs. Your own mode is back when it ends. While the bar has the keyboard and its box is open or has
+words in it, another agent's task is turned down. Retry of an agent's Dry run or Guide keeps that mode; any other uses
+yours. Another agent can change your mode to Dry run or Guide with `set_mode`, but not from those to a mode that
+clicks. That change lasts until the app closes. **Run it for real** runs that one task, and your mode stays Dry run.
+Background replaces the earlier *Work in the background* switch in Settings: if you had it on and have picked no mode
+since, the panel starts in Background.
+
+The screen's edge glows blue while the agent works, and amber when it needs you.
+
+If you touch the mouse or keyboard while the agent works in Act mode, it pauses within a moment (in Background
+mode only during a step that took over the mouse and keyboard, and not with *Pause when I use the mouse or keyboard* off). The bar says so, and
+**Resume** (or ⌘P in the panel) continues (⌘P still means Pause within a second of such a pause, and while a key of it is held since before); with Cloud voice on, so does saying "继续" (it goes on at once, and
+touching the desk again pauses it again). What you pressed to start the task or to resume doesn't count, nor do
+the agent's own clicks. On macOS, the mouse may also move on from your click for up to 5 seconds: once your hand stops, or
+you press a key or a button, input counts again. While the agent is in the middle of one of its own steps, your input is hard to tell apart from
+its clicks and keys. Two things pause it in the middle of the step too:
+
+- Keep moving the mouse, to and fro, for about half a second. A knock or one short move does not count, and it does not
+  work during a step that may drag something, or on Wayland.
+- On Linux with X11, press a key or a mouse button, or turn the wheel. A click shorter than a twentieth of a second may be
+  missed, and so may the wheel of some mice. A touchscreen, and input sent by a program such as a remote-control server
+  or an on-screen keyboard, may not count. On Windows, macOS and Wayland keys, clicks and the wheel do not count here.
+
+If you keep going, it pauses once that step ends in any case; to stop it at once, press **Esc Esc**. For this openSkydive
+looks at where the pointer is and, on X11 and macOS, at when your keyboard and mouse buttons were last used, never at which key, and writes neither down.
+Turn it off in Settings → Privacy and safety.
+
+### Notes for one app
+
+Keep short notes the agent follows in one app, for example Mail: *Sign emails with 'Best, Sam'*. Add and remove
+them in Settings → Notes for one app. A task gets an app's notes when its request names the app, or when that app
+was in front as you last opened the bar (on macOS). Other tasks never see them. You can keep notes for 10 apps, 5 notes per
+app, 200 characters per note. The check before risky steps never reads notes, and the agent is told that
+notes change no confirmation. *Never send notes* keeps them stored and sends none.
+
+### How sure is "asks first"?
+
+For most apps, openSkydive judges whether a step is risky only from the words the agent uses to describe it. This
+catches most risky steps and misses some. For a hard guarantee, turn on Settings → Privacy and safety → *Ask before
+every click or keystroke*. With it on, every step that changes anything waits for you. On macOS, a save, submit or send
+that an edit request does not name asks as well, also with *Ask before sending, deleting or paying* off.
+
+Input to an app that runs what it is given as a command does not depend on those words, and has no switch. openSkydive
+asks before each step that types, pastes, drops something or presses a button there: in terminals (an editor counts
+while its terminal pane is open), Script Editor and Automator on macOS, and the Run dialog and PowerShell ISE on
+Windows. The question shows the whole typed command, and **Allow** stays greyed out until all of it was on screen. For text from
+the clipboard, a dropped file or a Run button, it says that it cannot show what would run. When openSkydive cannot tell
+which app the input goes to, or whether that app runs commands, it asks too. It does not ask again for the Enter right
+after a typed command that you allowed, in the same place, nor for the later clicks of repeated clicking that you agreed to. It also asks
+when one step both does something that may open a developer tool's terminal pane, such as a shortcut or a click on a
+button, and then types.
+
+On Linux, several lines are pasted into a terminal only when the question showed all of them and you allowed it. Some
+terminal programs run each line as soon as it arrives, and openSkydive cannot stop that midway; the question says so.
+
+On Windows and Linux, File Explorer, search boxes and launchers ask only about what is typed or pasted into them, so
+renaming a file by typing asks too. Not covered: Spotlight, a terminal inside a web page or a remote desktop,
+an app that runs code typed into its own window without a terminal (such as IDLE, RStudio or a database tool), and
+opening a script file by double-clicking it.
+
+For your first try, open an app with nothing sensitive in it. Before you allow a step that sends, pays or deletes, check
+the target and the content yourself.
+
+## Change course mid-task
+
+Type in the panel while it works ("not 30, make it 20") and press Enter: the agent
+reads it before its next step. Clicking and typing in the panel is using the mouse and keyboard, so the agent
+usually pauses meanwhile, and goes on once it has your change. If you paused it with **Pause** or by voice, it stays
+paused until you resume it. A question open then is withdrawn and asked again
+only if still needed, and so is a guide's pointers. Words the agent did not get to before it finished come back
+to the box. Retry, a follow-up and the history keep the changes it read. Retry on a follow-up goes on with
+its conversation, so "now delete it" still knows what "it" is. The classic agent cannot do this and
+says so: stop it, open the bar, press **Follow up** and send the change.
+
+**Stop** ends a task at once. **Resume**, the triangle that comes in its place, starts a new task that is told what the
+stopped one was asked, and to look at the screen first and go on from there. It runs in the mode the stopped task ran
+in, unless you picked another since. After a stopped **Run it for real** that is Act, and the button says so.
+
+After a stop, what you type in the opened bar starts a new task that knows nothing of the stopped one. Press **Follow
+up** over the box to go on from it with your own words. After a task is done or failed it is the other way round: what
+you type or say next goes on from it, and **New task** starts one that knows nothing of it. The two switch back and forth
+until you send, and your words stay in the box.
+
+## Windows direct input to controls (preview)
+
+Turn on **Settings → Privacy and safety → Send input directly to controls (Windows)**
+before starting a task. The agent can click or type in supported controls even when another window covers
+them. Global mouse and keyboard input and repeated clicking are disabled. If a control requires the foreground,
+the agent needs your help. Keep the window open and restored. Apps may bring themselves forward.
+**Pause when I use the mouse or keyboard** still pauses the task in Act mode if enabled. This switch is
+off by default and leaves your confirmation settings unchanged.
+
+## Shortcuts
+
+| Action | macOS | Windows and Linux | Works |
+| --- | --- | --- | --- |
+| Open the bar / put it back | ⌥Space | Alt+Space (Linux: Ctrl+Shift+Space) | anywhere |
+| Stop | Esc Esc | Esc Esc | anywhere, while a task runs |
+| Pause / resume | ⌘P | Ctrl+P | in the panel |
+| Microphone | ⌘D | Ctrl+D | in the panel |
+| Act / Background / Dry run / Guide | ⌘1 / ⌘2 / ⌘3 / ⌘4 | Ctrl+1 / 2 / 3 / 4 | in the panel |
+| Allow / skip a confirmation | ⌘↩ / ⌘⌫ | Ctrl+Enter / Ctrl+Backspace | in the panel |
+| Run a failed task again | ⌘R | Ctrl+R | in the panel |
+| History / Settings | ⌘Y / ⌘, | Ctrl+Y (Linux: Ctrl+H) / Ctrl+, | in the panel |
+
+On Windows, Ctrl+Shift+Space opens the panel too, until you set your own key. Use it if another app has taken Alt+Space.
+
+If another app has the key that opens the bar, the panel and Settings → Shortcuts say so, and name the other key that works,
+if there is one. If another app has Esc, the bar says *Esc Esc is off* while a task runs: use **Stop**. openSkydive asks
+the system for the open key as it starts and when you change it, and for Esc as a task starts.
+
+The bar's buttons are icons with no keys printed on them. Point at one to see its name, and its key if pressing it does
+something now: while another app has the keyboard, only the keys that work anywhere show. Click in the panel to give it
+the keyboard. On Windows, Ctrl+Y in the box does again what you undid, and Ctrl+Backspace there erases a word, so in the
+box they do not open the history or skip a question; click on the panel beside the box first. On Linux the system's tooltip says what a
+button does. The box has one main button: the microphone
+while it is empty, **Run** (the arrow up) once it has words. A microphone that listens stays beside it, so that you can turn it off.
+
+A click does nothing on a button that came or moved under the pointer in the last half second, so a click on its way to
+**Stop** cannot allow a question that has just appeared. The button is greyed out for that half second, and shakes with a
+yellow edge if you click it too early: click again. **Stop** itself takes a click at once; it ignores only the
+second click of a double-click on another button. Shortcuts do not have this wait. While a task is paused, **Pause** on Linux stays in its
+place, greyed out, and **Resume** is at the left of the other buttons.
+
+The arrow at the right end opens the bar and puts it back, as ⌥Space does. A task that runs goes on in the pill; one that
+ended is put away and stays in History.
+
+In the panel, a question or a failure scrolls into view by itself. The button that allows a question, and its key,
+work once the whole question has been in view for half a second. A question with a picture or a
+command, or too long for the pill, says *Needs your OK* there: press **Review** to see all of it.
+
+While the agent thinks or works without Cloud voice, a crossed-out microphone on the pill says that nothing listens.
+The arrow beside it opens the steps, with a box to type a change.
+
+The bar shows a **Pause** button on Linux only. ⌘P / Ctrl+P in the opened bar pauses in every mode and on every system, and in Act
+so does your mouse or keyboard, unless you turned that off.
+
+A panel shortcut goes by the letter, digit or mark on the key. On a layout without Latin letters, and for a shortcut with
+⌥ or Alt, it goes by where a US keyboard has that letter. A shortcut you changed in an earlier version stays on the key you
+pressed for it, until you set it again.
+
+Change any of them in Settings → Shortcuts: click a shortcut and press the new keys. Esc Esc is fixed. Settings →
+Shortcuts → *Show shortcuts when you point at a button* turns the keys off there.
+
+## Appearance
+
+The bar opens at the top of the screen. Drag it by any empty part to where you want it, on any screen; it stays there.
+Double-click an empty part to send it back. When a step uses the shared mouse, its clicks pass through the bar for
+up to 3 seconds; the bar's own buttons cannot be clicked meanwhile. **Esc Esc** still stops the task, unless that step
+presses keys itself.
+
+**Settings → Appearance → Show mascot** (on by default): Glide the owl sits in the bottom-right corner and
+shows by its pose how the task is going. Click it to open the bar, or drag it anywhere on the screen; it stays there.
+Right-click it and choose **Hide until next start** to send it away until you open openSkydive again, or until you turn
+**Show mascot** off and on. While the agent clicks and types, clicks pass through it.
+
+The bar has two sizes:
+
+- **The pill**, while a task runs: one line that keeps its width while the task works or is paused. A question or a
+  failure is wider and takes as many lines as it needs, with its buttons under it. Nothing the agent sends makes it
+  larger than that. A few seconds after a task is done or stopped, the pill folds to a small **Done** or **Stopped**; its
+  arrow opens the bar.
+- **The panel**, once you open it: every step with a tick, the full answer, earlier turns, and a box to follow up. When the
+  task ends, open the bar and click the mic to say the follow-up. **Settings → Voice → Keep listening** (off by default) does that
+  with dictation after each task of yours, until you turn the mic off; while the bar is closed nothing listens. The box says *Listening…* while dictation
+  listens, and a line under it why it does not. Empty the box while it listens to drop what you said. The next sentence then waits in the box for **Run**.
+
+<table>
+  <tr>
+    <th width="50%">Pill</th>
+    <th width="50%">Panel</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="../assets/appearance/pill.png" width="100%" alt="The pill during a task: the current step, Choosing PDF, a crossed-out microphone, Stop, and an arrow that opens the bar."></td>
+    <td valign="top"><img src="../assets/appearance/panel.png" width="100%" alt="The panel after the task: four ticked steps, the answer Saved Q3-revenue.pdf to Desktop, and a box to follow up."></td>
+  </tr>
+</table>
+
+Press **⌥Space** to open the panel and type there, and again to put it back.
+
+The box grows with your request. **Enter** runs it and **Shift+Enter** starts a new line.
+
+**History** opens your finished tasks inside the panel. Click one to see its whole request and its result. A result
+keeps the language the interface had when the task ended. **Edit and
+run again** puts the request back in the box and turns dictation off, so that it does not replace the request. Turn it
+on again with the microphone button: it listens once the box has no text you typed or put back. If it was on before, it is on again the next
+time you open the bar. Cloud voice stays on, and a task you say to it still starts.
+
+### My language
+
+Settings → Appearance → **My language**: Automatic (the default), English, 中文（简体）, 日本語, 한국어, Español,
+Français or Deutsch. Automatic leaves each model to tell your language from what you say and type. Pick yours when it
+guesses wrong, for example when a short English request gets Chinese steps, or when cloud voice writes "继续" as "繼續"
+or hears "click it" as another language. A picked language:
+
+- is named to the task model with each request, which then writes its step titles and answers in it;
+- is given to cloud voice's speech recognition as a hint (GPT Realtime, OpenRouter and Gemini) the next time you turn
+  cloud voice on. Qwen and GPT-Live are not told and still guess ([why](live-voice.md#setup));
+- is named to the Qwen Omni brain too, when it decides the task;
+- is the language the microphone's speech recognition listens in, instead of your system's.
+
+The language's name goes to the model providers you already use, with your request or your speech. A task another
+agent starts through MCP goes without it.
+
+## Instant commands (no model call)
+
+Fresh, finalized browser tab and zoom commands run locally on macOS and Windows without calling a model when the target window is a verified web browser:
+
+- **Tabs**: `next tab`, `previous tab`, `prev tab`, `switch to next tab`, `下一个标签页`, `上一个标签页`, `切到下一个标签页`.
+- **Zoom**: `zoom in`, `zoom out`, `reset zoom`, `放大`, `缩小`, `恢复默认大小`, `重置缩放`.
+
+Before dispatching, openSkydive binds the exact target app and window to a live driver window reference and checks it again after any confirmation or pause: switching even to another window of the same browser, or encountering ambiguous windows, stops the step rather than sending the shortcut to the wrong window. Anything negated, questioned, compound (`next tab and reload`), follow-up, partial speech (`early`), or aimed at a non-browser or unverified window falls back to the model. Every instant command still passes through the same safety gate, Private mode, Dry run, Guide, confirmations and **Esc Esc**. Set `OPENSKYDIVE_INSTANT=0` to turn it off.

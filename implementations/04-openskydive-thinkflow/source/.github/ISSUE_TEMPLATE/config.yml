@@ -1,0 +1,19 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: .github/ISSUE_TEMPLATE/config.yml
+# Role: Repository automation, CI/CD or issue workflow configuration.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: GitHub Actions / repository workflow event.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/ThinkFlowLab/openSkydive/discussions/categories/q-a
+    about: Setup, models, permissions, or how something works.
+  - name: Share an idea
+    url: https://github.com/ThinkFlowLab/openSkydive/discussions/categories/ideas
+    about: Talk an idea through before it becomes a proposal.
+  - name: Report a security problem privately
+    url: https://github.com/ThinkFlowLab/openSkydive/security/advisories/new
+    about: Anything that lets the agent act, see or send more than it should. See SECURITY.md.

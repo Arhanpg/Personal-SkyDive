@@ -1,0 +1,24 @@
+<!doctype html>
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: qa/overlay-webkit/page/screens.html
+  Role: Desktop UI, floating overlay, pointer guidance or visual target annotation.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: Tauri shell in src-tauri, TypeScript UI in src, Python bridge in bridge; npm and Cargo/Python manifests define separate layers. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<html lang="en" data-shell="browser">
+  <head>
+    <meta charset="utf-8" />
+    <title>Every screen in WebKit</title>
+    <style>*, *::before, *::after { transition: none !important; animation: none !important; }
+      /* The fade at the start of spoken words is a black bar in the pictures, which are printed. */
+      [data-newest] { -webkit-mask-image: none !important; mask-image: none !important; }</style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./screens.ts"></script>
+  </body>
+</html>

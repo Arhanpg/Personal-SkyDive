@@ -1,0 +1,87 @@
+"""The computer-use helper behind the Desktop port, for tasks another agent drives.
+
+Nothing here can run without the computer-use library, so it is kept to wiring.
+"""
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: bridge/openskydive_bridge/real_desktop.py
+# Role: Local service, inter-process bridge, network transport, MCP or session protocol.
+# Declarations: types/classes: ComputerUseDesktop; callables: _library, __init__, turn, call, reset, close, _driver_checked, _connected
+# Imports/dependencies detected: asyncio, contextlib, typing, ., .driver_options, .openjiuwen_shapes, .real_agent, computer_use_agent, computer_use_agent.connection, .jiuwen_agent
+# Execution context: Tauri shell in src-tauri, TypeScript UI in src, Python bridge in bridge; npm and Cargo/Python manifests define separate layers. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+
+import asyncio
+from contextlib import asynccontextmanager
+from typing import Any, AsyncIterator, Mapping
+
+from . import driver_patches
+from .driver_options import background_input
+from .openjiuwen_shapes import AgentFailed
+from .real_agent import GATED_TOOL, NOT_INSTALLED, RESET_TOOL
+
+
+def _library():
+    try:
+        from computer_use_agent import AgentConfig
+        from computer_use_agent.connection import McpConnection
+    except ModuleNotFoundError as error:
+        raise AgentFailed(NOT_INSTALLED) from error
+    return AgentConfig, McpConnection
+
+
+class ComputerUseDesktop:
+    """Starts the helper on first use and keeps it for the life of the bridge.
+
+    # ponytail: its own helper process beside RealAgent's; share one if both run in a session and memory matters.
+    """
+
+    def __init__(self) -> None:
+        self._connection = None
+        self._turn = None
+
+    @asynccontextmanager
+    async def turn(self) -> AsyncIterator[None]:
+        await self._driver_checked()
+        async with self._connected().activity_turn() as turn:
+            self._turn = turn
+            try:
+                yield
+            finally:
+                self._turn = None
+
+    async def call(self, title: str, code: str) -> Mapping[str, Any]:
+        await self._driver_checked()
+        connection = self._connected()
+        calling = connection.call(GATED_TOOL, {"title": title, "code": code})
+        result = await (self._turn.run(calling) if self._turn is not None else calling)
+        return result.model_dump(mode="json", by_alias=True, exclude_none=True)
+
+    async def reset(self) -> Any:
+        """Kill the worker running the code of a call that was cancelled (code_loop.py): the driver is not told."""
+        if self._connection is None and driver_patches.driver_python() is not None:
+            return None
+        return await self._connected().call(RESET_TOOL, {})
+
+    async def close(self) -> None:
+        connection, self._connection = self._connection, None
+        if connection is not None:
+            await connection.close()
+
+    async def _driver_checked(self) -> None:
+        if self._connection is None and driver_patches.driver_python() is not None:
+            _library()
+            await asyncio.to_thread(driver_patches.require)
+
+    def _connected(self):
+        if self._connection is None:
+            from .jiuwen_agent import with_driver_env
+
+            agent_config, mcp_connection = _library()
+            driver_patches.require()
+            config = driver_patches.with_driver_python(agent_config(allow_global_input=not background_input()))
+            # Which mode the caller is in is not known here, so no other application is named (0, whatever the
+            # environment says).
+            env = {**driver_patches.NO_SAVED_METHODS_ENV, **driver_patches.opened_apps_env(False)}
+            self._connection = mcp_connection(with_driver_env(config, env).mcp_config())
+        return self._connection
