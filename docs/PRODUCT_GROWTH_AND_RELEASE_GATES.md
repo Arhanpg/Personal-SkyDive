@@ -1,53 +1,96 @@
-# Product Adoption, Value and Release Gates
+# Personal SkyDive — Internal Browser/Desktop Automation Substrate QA
 
-**Purpose:** evaluate whether a local desktop/browser agent delivers repeatable user value and can be responsibly maintained or distributed. This is a product-quality and commercial-readiness guide, not a claim that any audited implementation is production-ready.
+**Role:** internal capability used by the owner's research and product-building workflows.  
+**Commercial status:** not a customer-facing product planned for launch.  
+**Purpose:** verify that local browser/desktop automation components are safe, reliable, observable and useful as infrastructure for other agents.
 
-## 1. User and value definition
-- Define primary user segments by legitimate workflow needs (e.g., repetitive desktop tasks, research assistance, accessibility support); avoid demographic stereotypes and sensitive-trait profiling.
-- Describe the job, current workaround, frequency, failure cost and expected benefit.
-- Benchmark against the real alternatives: native OS accessibility tools, automation tools, browser features, scripts and competing agents.
-- Define measurable user outcomes such as successful task completion, time saved, recovery from errors, reduced repeated steps and user confidence.
-- Do not invent demand or infer product-market fit from GitHub stars, downloads, social mentions or model-generated enthusiasm.
+## 1. Scope and system boundary
 
-## 2. Validation and activation
-Run moderated tests with permissioned participants and synthetic/disposable data:
-- onboarding completion and time-to-first-successful-task;
-- success rate across repeated, diverse tasks;
-- intervention/takeover frequency and user trust;
-- recovery from stale UI, wrong focus, network loss and ambiguous actions;
-- stop/undo effectiveness and harmful-action prevention;
-- setup friction, supported-app compatibility and accessibility outcomes.
+Personal-SkyDive is a research/integration repository for browser and desktop automation implementations. Its expected value is to provide a supervised computer-use substrate to other internal agents (for example, Brain-Strom, Market-Presence- and permitted social research workflows). It is not expected to acquire public customers, run a marketing campaign, generate revenue or demonstrate consumer retention.
 
-Define an activation event as a completed user-valued workflow, not installation or opening the app. Report sample size, user/task profile, environment, version, device and limitations.
+Do not create external product-market-fit or commercial launch requirements for Personal-SkyDive unless the owner explicitly changes this role. Its acceptance is internal engineering and operational evidence.
 
-## 3. Retention and reliability
-Use voluntary, privacy-preserving measures:
-- repeat successful tasks by workflow category;
-- weekly active usage only where telemetry is explicitly consented to;
-- task completion and error/recovery rate;
-- support incidents, update success and uninstall/opt-out feedback;
-- resource use on declared hardware: CPU, RAM, GPU/VRAM, power and latency.
+## 2. Internal capability requirements
 
-For local-first deployments, default to no analytics telemetry. Offer a clear opt-in diagnostic mode, explain fields and retention, and never upload screenshots/audio by default. Do not equate time-in-app or number of automated actions with value.
+### 2.1 Safety and authorization
+- Use isolated, dedicated browser profiles and least-privilege OS permissions.
+- Keep credentials, cookies, MFA codes, private messages, browser databases and tokens out of application state, logs, prompts and Git.
+- Do not bypass CAPTCHAs, access controls, paywalls, rate limits, anti-bot controls or provider terms.
+- Require explicit confirmation for posting, messaging, purchasing, deleting, submitting forms or changing account settings.
+- Provide visible action state, pause, stop, user takeover and recovery.
+- Validate every proposed action against deterministic allow-lists; untrusted webpage text/model output cannot expand scope.
+- Keep data collection, screenshots, screen/audio recording and uploads within the user-authorised task scope.
 
-## 4. Packaging and sustainable operations
-Before distribution:
-- decide local-only, paid licence, open-source, enterprise or support-funded model based on user research;
-- estimate installation, update, support, signing, code-signing certificate, crash triage and compatibility costs;
-- inventory licences, notices, redistribution rights, model weights and bundled binaries;
-- document supported operating systems, app controls and explicit non-goals;
-- provide an update/rollback path and vulnerability-reporting contact;
-- maintain a realistic maintenance budget and sunset/unsupported-version policy.
+### 2.2 Reliability and recovery
+- Test observe → decide → act → verify cycles with state freshness checks.
+- Test stale screenshots, wrong focus, changed window/tab, navigation errors, timeouts, provider UI changes, network loss, rate limits and partial completion.
+- Maintain durable checkpoints, idempotency keys and action audit events.
+- On restart, inspect the last confirmed state before retrying any action.
+- Measure task completion, false actions, duplicate actions, intervention/takeover, recovery success and stop/undo reliability.
 
-Never use a project's popularity estimate as proof of revenue. Model costs from measured support, hosting (if any), build/release infrastructure and development time.
+### 2.3 Hardware and local execution
+- Benchmark actual supported CPU, RAM, GPU/VRAM, storage and thermal behaviour.
+- Measure controller inference latency and memory under representative tasks.
+- Include CPU fallback and serialised GPU-heavy jobs when resources are constrained.
+- Never claim a model or implementation is fully local unless all network, model, update and telemetry paths have been audited.
 
-## 5. Privacy, safety and legal readiness
-- Keep browser profiles, credentials and local files scoped to the user-approved workspace.
-- Never extract session cookies, passwords, MFA codes or private account data.
-- Require explicit confirmation before posting, messaging, purchasing, deleting or changing settings.
-- Preserve upstream licences and notices; resolve unclear provenance before redistribution.
-- Review platform terms before automating an external app or browser service.
-- For India release planning, review privacy, consumer, tax, entity and employment questions against the current BUSINESS- playbook and qualified advisers. Do not make legal-clearance claims.
+### 2.4 Interoperability
+- Document input/output contracts for browser actions, UI observations, screenshots, window metadata, checkpoints and failure states.
+- Use typed allow-listed actions, origin/scope checks, and stable error codes.
+- Add adapter contract tests for each consumer agent.
+- Do not assume MCP, REST, CDP or direct process-control integration exists until implemented and integration-tested.
+- Every consumer agent must declare required capability, version, permissions, limits and fallback behavior.
 
-## 6. Go/no-go evidence
-A release proposal must include user problem/value thesis, validated use cases, benchmark results, supported hardware/software, rights/provenance, security findings, opt-in telemetry design, support/update plan, cost model, limitations and a human approval record. A static source audit is not a user validation or product release test.
+## 3. Internal quality scorecard
+
+Evaluate with synthetic or explicitly permissioned fixtures:
+- task success rate and correctness against expected state;
+- action safety, false-positive/false-action rate and scope adherence;
+- recovery and restart reliability;
+- latency, resource footprint and hardware compatibility;
+- evidence/screenshot integrity and timestamps;
+- browser profile isolation and secret protection;
+- consumer-agent contract compatibility;
+- operator intervention count and time saved;
+- maintenance burden and internal cost per workflow.
+
+These are internal capability metrics. Do not use GitHub stars, external users, paid acquisition, consumer retention, CAC/LTV or revenue as release criteria for this internal substrate.
+
+## 4. Legal, privacy and licensing controls
+
+- Preserve upstream licences, notices, contributor attribution and provenance.
+- Resolve ambiguous redistribution rights before bundling or shipping third-party code.
+- Respect each provider's current terms and access policies; supervised access is not permission to scrape or copy content.
+- Minimise captured personal data and set retention/deletion defaults.
+- Review applicable India privacy/security issues for actual internal data flows and applicable contracts; the fact that a tool is internal does not remove privacy, IP or security obligations.
+- Do not store credentials, PAN/Aadhaar, private contracts, tax documents or customer records in this repository.
+
+## 5. Integration handoff
+
+For every requesting agent, record:
+- consumer repository and version;
+- requested action capability and authorised domain/application;
+- input/output schema and capability version;
+- permissions, resource budget and time limit;
+- evidence expected and redaction rules;
+- allowed operations and prohibited actions;
+- failure, timeout and takeover behavior;
+- integration test status and known limitations.
+
+The cross-repository source of truth is the [Agent Ecosystem Operating Model](https://github.com/Arhanpg/BUSINESS-/blob/main/AGENT_ECOSYSTEM_OPERATING_MODEL.md).
+
+## 6. Definition of done
+
+A Personal-SkyDive implementation is internally ready for integration only when:
+- source/licence provenance is recorded;
+- setup, run and uninstall steps are reproducible;
+- isolated test profiles are used;
+- safety and prompt-injection tests pass;
+- pause/stop/takeover work;
+- task success and recovery are measured on representative fixtures;
+- supported platform/hardware limitations are explicit;
+- consumer-agent contract tests pass;
+- secrets and personal data are not leaked;
+- the final audit clearly distinguishes tested, untested, mocked and blocked behavior.
+
+This is not a certification for external sale or deployment. It is a capability-quality report for the internal agent ecosystem.
