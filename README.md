@@ -79,3 +79,8 @@ Personal-SkyDive is an internal browser/desktop automation substrate, not a prod
 ## Testing and quality gates
 
 See [Scenario-based browser/desktop QA guide](docs/TESTING_GUIDE.md) for required scenarios, execution evidence, regression and phase-exit rules. The phase roadmap and [ecosystem testing governance](https://github.com/Arhanpg/BUSINESS-/blob/main/AGENT_TESTING_GOVERNANCE.md) are mandatory.
+
+
+## Supplemental regression review
+
+A separate commit-level review of **50 recent upstream commits across all ten implementations** was added on 2026-12-28. It records two source-level stop/safety reliability findings, project-specific regression watchpoints, the exact reviewed commit SHAs, and clear runtime-testing limitations: [50-commit regression audit](docs/REGRESSION_AUDIT_50_COMMITS_2026-12-28.md). This supplemental review does not change the ZIP-exact source-import counts above.
