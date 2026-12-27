@@ -63,3 +63,6 @@ F-01 was reproduced with a minimal Node harness: a current-PID stop marker creat
 ## Upstream patch proposals for F-01 to F-04 (2026-12-28)
 
 The follow-up proposal records scoped remediation and regression-test plans for all four findings. F-01: arm the stop watcher before PID publication. F-02: propagate Escape watcher creation failure and gate SessionHandle publication on readiness. F-03: replace hostname-prefix checks with a shared parsed-URL loopback classifier. F-04: make Job Object creation/configuration/assignment and stdout-reader startup mandatory, with child cleanup on failure. The F-04 proposal also documents the remaining spawn-before-assignment race and the stronger suspended-process launch needed for a strict guarantee. These are proposals only; no upstream source was changed and no upstream test/build was run. See [UPSTREAM_PATCH_PROPOSALS_F01_F04_2026-12-28.md](UPSTREAM_PATCH_PROPOSALS_F01_F04_2026-12-28.md).
+
+
+**Finding status register:** F-01, F-02, F-03 and F-04 are now **PATCH PROPOSED**: remediation and regression-test plans are documented, but upstream source remains unchanged. None is marked PATCHED or FIX VERIFIED. The Windows-specific failure-injection tests for F-02 and F-04 remain NOT RUN.
