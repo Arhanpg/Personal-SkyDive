@@ -66,3 +66,8 @@ The follow-up proposal records scoped remediation and regression-test plans for 
 
 
 **Finding status register:** F-01, F-02, F-03 and F-04 are now **PATCH PROPOSED**: remediation and regression-test plans are documented, but upstream source remains unchanged. None is marked PATCHED or FIX VERIFIED. The Windows-specific failure-injection tests for F-02 and F-04 remain NOT RUN.
+
+
+## F-01 concrete patch staged for upstream application (2026-12-28)
+
+A focused unified-diff patch for Opendive's stop-marker startup race is staged on the separate [Personal-SkyDive review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/opendive-f01-stop-watcher-race/upstream-patches/opendive). The patch includes watcher-before-PID ordering, before-quit watcher disposal and two regression tests (immediate stop request after PID publication; watcher cleanup on PID-publication failure). A minimal Node semantic harness passed 2/2 checks and diff hunk counts were validated. GitHub denied creation of a branch in BOT-HARI-01/opendive (HTTP 403), and runtime network/DNS prevented cloning it, so the upstream TypeScript build and test suite remain NOT RUN. No upstream code was changed; F-01 status remains PATCH PROPOSED.
