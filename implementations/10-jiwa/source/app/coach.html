@@ -1,0 +1,32 @@
+<!doctype html>
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: app/coach.html
+  Role: Application/window discovery, browser integration or desktop workspace management.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: Electron main at app/main.js; scripts/start.js launches app; optional local-model tools under ml/ and scripts/. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+    <title>Jiwa</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="setup.css" />
+    <link rel="stylesheet" href="brand.css" />
+  </head>
+  <body>
+    <main id="coach" class="surface" aria-live="polite">
+      <h1 id="title"></h1>
+      <p id="text" class="sub"></p>
+      <div id="row"></div>
+    </main>
+    <script src="i18n.js"></script>
+    <script src="ui.js"></script>
+    <script src="coach.js"></script>
+  </body>
+</html>
