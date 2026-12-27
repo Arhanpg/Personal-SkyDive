@@ -48,3 +48,8 @@ A separate source-backed commit sample reviewed 50 recent commits (five from eac
 ## Supplemental regression batch 2 (2026-12-28)
 
 A further 50 upstream commits (five per ranked project) were reviewed, bringing the two documented commit samples to 100. One P3 source-level issue was recorded in ZeroDrag: Gemini and Anthropic loopback URL helpers classify hostnames by string prefix and can mistakenly disable configured HTTP proxies for remote hostnames beginning with localhost or 127.0.0.1. Regression cases and all reviewed commit SHAs are in [REGRESSION_AUDIT_BATCH_2_50_COMMITS_2026-12-28.md](REGRESSION_AUDIT_BATCH_2_50_COMMITS_2026-12-28.md). No runtime tests or upstream source fixes were performed; ZIP source-import counts remain unchanged.
+
+ 
+## Supplemental regression batch 3 (2026-12-28)
+
+A third 50-commit sample (five per ranked project) brings the three documented samples to 150 unique upstream commit SHAs. Batch 3 adds F-04/P3: the ZeroDrag Windows UIA worker can continue without confirmed Job Object process supervision if Job Object creation/configuration or process assignment fails. F-01, F-02 and F-03 remain open in the current upstream source snapshots. Four source-level findings are now tracked across the three reports (two P2, two P3). The sample register, current-source blob SHAs, scope caveats and platform-test limitations are in [REGRESSION_AUDIT_BATCH_3_50_COMMITS_2026-12-28.md](REGRESSION_AUDIT_BATCH_3_50_COMMITS_2026-12-28.md). No runtime tests or upstream source fixes were performed. ZIP source-import counters remain unchanged.
