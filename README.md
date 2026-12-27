@@ -70,3 +70,7 @@ The script validates the project folders and file-size limit, stages the ten imp
 ## Licensing and safety
 
 Keep upstream licenses and all copyright attributions intact. See `docs/SECURITY_REVIEW.md` for the OpenDive/Opensky provenance discrepancy, derivative-project notices, bundled Windows binaries and provider data-flow cautions. Do not add API keys or `.env` secrets.
+
+
+## Product value and release readiness
+Before promoting or distributing this research project as a product, use [Product Adoption, Value and Release Gates](docs/PRODUCT_GROWTH_AND_RELEASE_GATES.md). It covers user validation, activation, retention, local-first privacy, hardware fit, support economics and licensing. Static repository audits are not evidence of market demand or production readiness.
