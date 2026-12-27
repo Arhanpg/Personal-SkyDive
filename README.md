@@ -89,3 +89,8 @@ A separate commit-level review of **50 recent upstream commits across all ten im
 ### Supplemental regression batch 2
 
 A second commit-level sample reviewed 50 additional upstream commits (five from each ranked implementation), bringing the two documented samples to 100 reviewed commits. It records one source-level P3 network-routing finding in ZeroDrag and further regression watchpoints. This does not change the ZIP-exact source-import counters. See [batch 2 — 50-commit regression audit](docs/REGRESSION_AUDIT_BATCH_2_50_COMMITS_2026-12-28.md).
+
+ 
+### Supplemental regression batch 3
+
+A third sample reviewed 50 additional upstream commits (five per ranked implementation), bringing the three documented samples to **150 unique commit SHAs**. It records one additional P3 ZeroDrag UIA worker-supervision finding; the three earlier findings remain open on current upstream sources. The sample includes code-bearing, test-only, merge and documentation commits, and it explicitly notes that Freefall's sample window contains only one substantive code-bearing commit. No runtime tests or upstream implementation fixes were performed. ZIP source-import counters remain unchanged. See [batch 3 — 50-commit regression audit](docs/REGRESSION_AUDIT_BATCH_3_50_COMMITS_2026-12-28.md).
