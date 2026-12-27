@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: ui/overlay.html
+  Role: Desktop UI, floating overlay, pointer guidance or visual target annotation.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: Electron main entry is desktop/start.mjs; desktop/mcp.mjs is the MCP server; npm scripts define tests/tools. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'">
+<link rel="stylesheet" href="./ink.css"><title>屏幕标注</title></head>
+<body style="margin:0;overflow:hidden"><div id="ink"></div><div id="control-numbers" aria-hidden="true"></div><div id="vpointer" hidden aria-hidden="true"><svg viewBox="0 0 28 28" width="28" height="28" fill="none"><path d="M4 3L21 13.2L13.5 15.2L10.3 22.8L4 3Z" fill="#235bff" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg><span class="pulse"></span></div><script type="module" src="./overlay.mjs"></script></body></html>
