@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: mobile/androidApp/src/main/res/drawable/cursor.xml
+  Role: Application entry point, startup wiring or command-line bootstrap.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: TypeScript Electron main compiled from src/electron/main.ts; CLI from src/cli.ts; Android code under mobile/. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp" android:height="44dp"
+    android:viewportWidth="44" android:viewportHeight="44">
+    <path android:fillColor="#C8FF4D" android:pathData="M4,4 L36,22 L22,24 L28,38 L22,41 L16,26 L4,32 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M4,4 L9,7 L7,12 Z" android:fillAlpha="0.6"/>
+</vector>

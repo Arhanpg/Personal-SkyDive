@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PERSONAL SKYDIVE — STATIC FILE AUDIT
+  File: mobile/androidApp/src/main/res/layout/start_widget.xml
+  Role: Application entry point, startup wiring or command-line bootstrap.
+  Declarations: no function/class declarations detected by static scanner
+  Imports/dependencies detected: none detected
+  Execution context: TypeScript Electron main compiled from src/electron/main.ts; CLI from src/cli.ts; Android code under mobile/. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+  Full path/function/import inventory: FILE_AUDIT.md
+  Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:background="@color/background">
+    <ImageView
+        android:id="@+id/widget_start"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:src="@drawable/notification_cursor"
+        android:contentDescription="@string/widget_name"/>
+</LinearLayout>

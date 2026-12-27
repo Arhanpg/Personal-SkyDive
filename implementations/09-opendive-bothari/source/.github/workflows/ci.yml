@@ -1,0 +1,23 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: .github/workflows/ci.yml
+# Role: Repository automation, CI/CD or issue workflow configuration.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: GitHub Actions / repository workflow event.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

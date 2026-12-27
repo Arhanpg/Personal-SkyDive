@@ -1,0 +1,294 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: .github/workflows/release.yml
+# Role: Repository automation, CI/CD or issue workflow configuration.
+# Declarations: no function/class declarations detected by static scanner
+# Imports/dependencies detected: none detected
+# Execution context: GitHub Actions / repository workflow event.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+name: Release desktop builds
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version override for a manual build (for example 0.3.0)"
+        required: false
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x64
+            build_args: --linux AppImage tar.gz --x64
+          - os: macos-15
+            platform: mac-arm64
+            build_args: --mac dmg zip --arm64
+          - os: macos-15-intel
+            platform: mac-x64
+            build_args: --mac dmg zip --x64
+          - os: windows-latest
+            platform: win-x64
+            build_args: --win nsis --x64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set build version
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW="${{ github.event.inputs.version || github.ref_name }}"
+          VERSION="${RAW#v}"
+          if [ -n "$VERSION" ] && [ "$VERSION" != "main" ]; then
+            npm version "$VERSION" --no-git-tag-version --allow-same-version
+          fi
+
+      - name: Build and test
+        run: npm test
+
+      - name: Package application
+        shell: bash
+        run: npx electron-builder ${{ matrix.build_args }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          GH_TOKEN: ""
+
+      - name: Check SignPath configuration (Windows)
+        id: signpath_config
+        if: matrix.platform == 'win-x64'
+        shell: bash
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SIGNPATH_API_TOKEN" ] && [ -n "$SIGNPATH_ORGANIZATION_ID" ] && [ -n "$SIGNPATH_PROJECT_SLUG" ] && [ -n "$SIGNPATH_SIGNING_POLICY_SLUG" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "SignPath Foundation signing is configured for this run."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "SignPath is not configured; the Windows installer stays unsigned."
+          fi
+
+      - name: Upload Windows installer for SignPath signing
+        id: signpath_upload
+        if: matrix.platform == 'win-x64' && steps.signpath_config.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendive-win-unsigned-${{ github.run_id }}
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign Windows installer with SignPath Foundation
+        if: matrix.platform == 'win-x64' && steps.signpath_config.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_SLUG || 'github-action' }}
+          github-artifact-id: ${{ steps.signpath_upload.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Replace unsigned installer with SignPath-signed installer
+        if: matrix.platform == 'win-x64' && steps.signpath_config.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          signed_exe="$(find signed -type f -name '*.exe' | head -n 1)"
+          if [ -z "$signed_exe" ]; then
+            echo "SignPath did not return a signed .exe" >&2
+            exit 1
+          fi
+          target_exe="$(find release -maxdepth 1 -type f -name 'Opendive-Setup-*-x64.exe' | head -n 1)"
+          if [ -z "$target_exe" ]; then
+            echo "Built Windows installer not found under release/" >&2
+            exit 1
+          fi
+          cp "$signed_exe" "$target_exe"
+          echo "Replaced $target_exe with SignPath-signed installer."
+
+      - name: Remove electron-builder debug metadata
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          rm -f release/builder-debug.yml release/builder-debug.yaml release/builder-effective-config.yaml
+          ls -la release
+
+      - name: Attest build provenance for release artifacts
+        id: attest_build
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release/*.AppImage
+            release/*.tar.gz
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+
+      - name: Save build provenance attestation bundle
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "${{ steps.attest_build.outputs.bundle-path }}" "release/opendive-${{ matrix.platform }}.attestation.json"
+          ls -lh "release/opendive-${{ matrix.platform }}.attestation.json"
+
+      - name: Install cosign
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign release artifacts with keyless Sigstore (cosign)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(release/*.AppImage release/*.tar.gz release/*.dmg release/*.zip release/*.exe release/*.blockmap release/*.yml)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No release artifacts found to sign" >&2
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            [ -f "$f" ] || continue
+            cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
+          done
+
+      - name: List packaged files
+        shell: bash
+        run: ls -lh release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opendive-${{ matrix.platform }}
+          path: |
+            release/*.AppImage
+            release/*.tar.gz
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+            release/*.blockmap
+            release/*.yml
+            release/*.sigstore.json
+            release/*.attestation.json
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish GitHub release for tag
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate and verify SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/release-checksums.mjs generate artifacts
+          node scripts/release-checksums.mjs verify artifacts
+          cat artifacts/SHA256SUMS
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign SHA256SUMS with keyless Sigstore (cosign)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cosign sign-blob --yes --bundle artifacts/SHA256SUMS.sigstore.json artifacts/SHA256SUMS
+
+      - name: Attest SHA256SUMS provenance
+        id: attest_sums
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: artifacts/SHA256SUMS
+
+      - name: Save SHA256SUMS attestation bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "${{ steps.attest_sums.outputs.bundle-path }}" artifacts/SHA256SUMS.attestation.json
+
+      - name: Upload artifacts to the tagged release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          cat > release-notes.md <<NOTES
+          Opendive ${TAG} desktop builds.
+
+          Linux GNOME Wayland is the validated target. macOS and Windows builds are experimental. macOS builds are ad-hoc signed/unsigned (Gatekeeper instructions are in docs/SIGNING.md). Windows builds are signed with SignPath Foundation only when SignPath repository variables and the SIGNPATH_API_TOKEN secret are configured; otherwise they stay unsigned.
+
+          Release assets include SHA256SUMS, per-artifact Sigstore bundles (*.sigstore.json), and build provenance attestation bundles (*.attestation.json). Keyless Sigstore signing and GitHub artifact attestations use GitHub OIDC and need no paid certificates.
+
+          Verify checksums:
+            sha256sum -c SHA256SUMS
+
+          Verify a Sigstore bundle:
+            cosign verify-blob --bundle Opendive-Linux-${TAG#v}-x86_64.AppImage.sigstore.json --certificate-identity-regexp 'https://github.com/BOT-HARI-01/opendive/.github/workflows/release.yml@refs/tags/.*' --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' Opendive-Linux-${TAG#v}-x86_64.AppImage
+
+          Verify GitHub build provenance:
+            gh attestation verify Opendive-Linux-${TAG#v}-x86_64.AppImage --repo BOT-HARI-01/opendive
+
+          See docs/SIGNING.md for details.
+          NOTES
+          ls -lh artifacts
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+            gh release edit "$TAG" --title "Opendive ${TAG}" --notes-file release-notes.md --latest
+          else
+            gh release create "$TAG" artifacts/* \
+              --target "$GITHUB_SHA" \
+              --title "Opendive ${TAG}" \
+              --notes-file release-notes.md \
+              --latest
+          fi
+          gh release view "$TAG" --json url,assets --jq '{url: .url, assets: [.assets[].name]}'

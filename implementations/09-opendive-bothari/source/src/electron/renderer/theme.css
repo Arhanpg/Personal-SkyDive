@@ -1,0 +1,23 @@
+/*
+ * PERSONAL SKYDIVE — STATIC FILE AUDIT
+ * File: src/electron/renderer/theme.css
+ * Role: Project support file; inspect the path and project documentation for its exact role.
+ * Declarations: no function/class declarations detected by static scanner
+ * Imports/dependencies detected: none detected
+ * Execution context: TypeScript Electron main compiled from src/electron/main.ts; CLI from src/cli.ts; Android code under mobile/. For a specific module, see imports and symbol references in FILE_AUDIT.md.
+ * Full path/function/import inventory: FILE_AUDIT.md
+ * Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+ */
+
+/*
+ * Theme defaults (original lime). preload.ts overrides these at runtime with
+ * the saved theme; see src/core/theme.ts.
+ */
+:root {
+  --accent: #c8ff4d;
+  --accent-rgb: 200, 255, 77;
+  --accent-hover: #d6ff75;
+  --accent-ink: #0a0a0a;
+  --accent-text: #c8ff4d;
+  --cursor-scale: 1;
+}
