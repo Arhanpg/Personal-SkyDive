@@ -1,0 +1,141 @@
+# PERSONAL SKYDIVE — STATIC FILE AUDIT
+# File: tests/overlay/test_overlay_theme.py
+# Role: Test, benchmark, mock or fixture supporting verification of project behavior.
+# Declarations: callables: _luminance, _contrast, test_palette_keeps_text_and_controls_at_wcag_aa, test_light_and_dark_palettes_are_distinct, test_every_operating_state_has_a_colour, test_motion_uses_the_brief_duration_and_respects_reduction, test_linux_follows_the_gnome_animation_setting, test_linux_without_gsettings_keeps_motion, test_linux_keeps_motion_when_gsettings_fails, test_geometry_tokens_match_the_overlay_brief …
+# Imports/dependencies detected: math, subprocess, pytest, PySide6.QtGui, localdive.overlay, localdive.overlay.theme
+# Execution context: Invoked by the project's test runner; this file is not a production entrypoint.
+# Full path/function/import inventory: FILE_AUDIT.md
+# Method: static source scan; comments describe observable declarations and module placement, not runtime-verified behavior.
+import math
+import subprocess
+
+import pytest
+from PySide6.QtGui import QColor
+
+from localdive.overlay import theme
+from localdive.overlay.theme import Palette, Status
+
+
+def _luminance(rgb: tuple[int, int, int]) -> float:
+    def channel(value: float) -> float:
+        value /= 255
+        return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+
+    red, green, blue = (channel(value) for value in rgb)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def _contrast(a: QColor, b: QColor) -> float:
+    first = _luminance((a.red(), a.green(), a.blue()))
+    second = _luminance((b.red(), b.green(), b.blue()))
+    high, low = sorted((first, second), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_palette_keeps_text_and_controls_at_wcag_aa(dark: bool) -> None:
+    palette = Palette.for_mode("dark" if dark else "light")
+
+    assert _contrast(palette.text, palette.panel_opaque) >= 7
+    assert _contrast(palette.text_dim, palette.panel_opaque) >= 4.5
+    assert _contrast(palette.control_text, palette.control_active) >= 4.5
+    assert _contrast(palette.danger_text, palette.danger) >= 4.5
+
+
+def test_light_and_dark_palettes_are_distinct() -> None:
+    light = Palette.for_mode("light")
+    dark = Palette.for_mode("dark")
+
+    assert light.is_dark is False
+    assert dark.is_dark is True
+    assert light.panel.lightness() > dark.panel.lightness()
+    assert light.text.lightness() < dark.text.lightness()
+
+
+def test_every_operating_state_has_a_colour() -> None:
+    palette = Palette.for_mode("dark")
+
+    assert {palette.for_status(status).name() for status in Status} == {
+        palette.idle.name(),
+        palette.listening.name(),
+        palette.thinking.name(),
+        palette.acting.name(),
+        palette.speaking.name(),
+        palette.error.name(),
+    }
+
+
+def test_motion_uses_the_brief_duration_and_respects_reduction() -> None:
+    theme.set_reduced_motion(False)
+    assert 150 <= theme.motion_duration() <= 250
+    theme.set_reduced_motion(True)
+    assert theme.motion_duration() == 0
+    theme.set_reduced_motion(None)
+
+
+@pytest.mark.parametrize(
+    ("returncode", "stdout", "reduced"),
+    [
+        (0, "false\n", True),
+        (0, "true\n", False),
+        (0, "", False),
+        # A missing schema or key makes gsettings exit with 1.
+        (1, "", False),
+        (1, "false\n", False),
+    ],
+)
+def test_linux_follows_the_gnome_animation_setting(
+    monkeypatch: pytest.MonkeyPatch, returncode: int, stdout: str, reduced: bool
+) -> None:
+    calls = []
+
+    def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, returncode, stdout, "")
+
+    monkeypatch.setattr(theme.sys, "platform", "linux")
+    monkeypatch.setattr(theme.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(theme.subprocess, "run", run)
+
+    assert theme._os_prefers_reduced_motion() is reduced
+    [(command, kwargs)] = calls
+    assert command == [
+        "/usr/bin/gsettings",
+        "get",
+        "org.gnome.desktop.interface",
+        "enable-animations",
+    ]
+    assert 0 < kwargs["timeout"] <= 2
+
+
+def test_linux_without_gsettings_keeps_motion(monkeypatch: pytest.MonkeyPatch) -> None:
+    def run(*args: object, **kwargs: object) -> None:
+        pytest.fail("gsettings is not installed, so nothing should run")
+
+    monkeypatch.setattr(theme.sys, "platform", "linux")
+    monkeypatch.setattr(theme.shutil, "which", lambda name: None)
+    monkeypatch.setattr(theme.subprocess, "run", run)
+
+    assert theme._os_prefers_reduced_motion() is False
+
+
+@pytest.mark.parametrize(
+    "error", [subprocess.TimeoutExpired("gsettings", 1), OSError("cannot execute")]
+)
+def test_linux_keeps_motion_when_gsettings_fails(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    def run(*args: object, **kwargs: object) -> None:
+        raise error
+
+    monkeypatch.setattr(theme.sys, "platform", "linux")
+    monkeypatch.setattr(theme.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(theme.subprocess, "run", run)
+
+    assert theme._os_prefers_reduced_motion() is False
+
+
+def test_geometry_tokens_match_the_overlay_brief() -> None:
+    assert theme.PILL_RADIUS == 28
+    assert theme.CARD_RADIUS <= theme.PILL_RADIUS
+    assert math.isfinite(theme.PANEL_MARGIN)
