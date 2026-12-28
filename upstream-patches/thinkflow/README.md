@@ -2,6 +2,7 @@
 
 Upstream: https://github.com/ThinkFlowLab/openSkydive  
 Branch: `main`  
+Last upstream head checked: `996823fbbc30996ec81050c121cf8740115e74bd` (2026-12-28)  
 Scope: CI/test-selection proposal only; no runtime source change and no new vulnerability finding.
 
 ## Why this proposal exists
@@ -31,7 +32,7 @@ The test runs against a stand-in MCP server over the installed computer-use conn
 - `.github/workflows/tests.yml`: `08faacd9161e453180d26d998d0d6d7bb70b8357`
 - `scripts/ci_jobs.py`: `4575689a34ef9480a1e61d61ebbe2ff8bca5d8bb`
 - `bridge/tests/test_code_loop_mcp.py`: `b06f55e1145b2647b33205e5ffb1e1450d5770fd`
-- `scripts/setup-agent.sh`: `39aa3f1ed225852a930b50105247f7377970ce4aeca70fc7d53e2df3e3f62713`
+- `scripts/setup-agent.sh`: `a3322c8af039ab070ef5d0bfbcc9b2c044e44542`
 - The setup script reads the exact driver ref from `scripts/computer-use.ref` and installs `$CU_DIR[agent]` in `bridge/.venv`.
 
 ## Important limitation
