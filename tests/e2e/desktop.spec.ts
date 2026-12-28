@@ -78,7 +78,7 @@ test("expired approval is unusable", async ({ page }) => {
   await page.getByRole("button", { name: "Simulate approval expiry for testing" }).click();
   await expect(page.getByText("Failed", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Approval expired")).toBeVisible();
-  await expect(page.getByText("This preview is no longer pending.")).toBeVisible();
+  await expect(page.getByText("The preview expired. A new observation and approval are required.")).toBeVisible();
 });
 
 test("Pause, fresh-observation resume and Stop remain in the safety strip", async ({ page }) => {
