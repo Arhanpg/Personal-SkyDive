@@ -336,7 +336,7 @@ diff --git a/clients/windows-app/src-tauri/src/lib.rs b/clients/windows-app/src-
 index 9e5e0e1..0000000 100644
 --- a/clients/windows-app/src-tauri/src/lib.rs
 +++ b/clients/windows-app/src-tauri/src/lib.rs
-@@ -368,8 +368,8 @@ pub fn run() {
+@@ -370,8 +370,8 @@ pub fn run() {
              let handle = app.handle().clone();
              let settings = state::load_settings();
 -            let session = session_worker::spawn_worker(handle.clone());
@@ -345,4 +345,4 @@ index 9e5e0e1..0000000 100644
                  settings: Mutex::new(settings.clone()),
                  brain: Mutex::new(BrainManager::new()),
                  session,
- 
+             };
