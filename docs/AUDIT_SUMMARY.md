@@ -110,3 +110,10 @@ Positive controls documented include Valen's protected local bridge and safety f
 Focused test outcomes in this batch: ThinkFlow confirmation/action-gate tests 488 passed; LocalDive safety tests 550 passed in an isolated run with temporary stubs for unrelated optional imports; F-01 semantic harness 3 passed. Elreco's custom-gateway suite was blocked before assertions because eventsource-parser was unavailable. Full project suites and native Windows failure-injection tests remain unrun. No upstream repository was modified.
 
 The prior source import counters are unchanged: 3,953/3,953 source paths remain present. The 296 pre-existing paths have not yet been byte-hash reconciled against their original ZIP members because the original ZIP archive bytes were not available in the current Library search results.
+
+
+## Source archive integrity tooling (2026-12-28)
+
+Added a read-only ZIP-to-manifest/source reconciliation utility at `scripts/reconcile_source_archives.py`, with 14 regression tests at `scripts/tests/test_reconcile_source_archives.py`. The tool checks original archive members against the pre-annotation SHA-256 values in each `FILE_AUDIT.csv`, compares imported files after removing only the inserted audit header in memory, and validates intentionally omitted binary assets against the binary asset manifest. It rejects traversal and symlink paths and never extracts or edits repository source files. The 14 tests pass locally, including mismatch detection and a check that an existing differing local file remains untouched.
+
+Usage and status definitions are documented in [SOURCE_ARCHIVE_RECONCILIATION.md](SOURCE_ARCHIVE_RECONCILIATION.md). The original ZIP bytes are not available in the current working files, so the reconciler has not yet been run against the ten real archives. The 296 pre-existing paths therefore remain explicitly **unreconciled**, rather than being reported as matching.
