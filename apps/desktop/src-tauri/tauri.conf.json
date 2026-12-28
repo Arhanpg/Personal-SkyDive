@@ -38,7 +38,8 @@
       "msi"
     ],
     "icon": [
-      "icons/icon.png"
+      "icons/icon.png",
+      "icons/icon.ico"
     ],
     "shortDescription": "Local-first supervised desktop operator",
     "longDescription": "A local-first supervised desktop operator with an explicit native safety boundary.",
