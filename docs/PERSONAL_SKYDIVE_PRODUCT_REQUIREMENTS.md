@@ -186,3 +186,14 @@ P2 mobile:
 - Unrestricted browser-profile access.
 - Public multi-tenant plugin marketplace.
 - Native iOS system-wide computer-use control.
+
+## 10. Phase 2 UX implementation mapping
+
+The Phase 2 browser prototype is the first executable realization of the interaction requirements. It provides a shared desktop/web operator interface, all ten named screens, a component gallery, the thirteen-state session catalogue, synthetic redacted observations, approval/denied/expired screens, follow-up steering, Pause/Take over/Stop, history/workflow/provider/privacy/diagnostic views, dark/light/high-contrast themes, keyboard support and responsive mobile layouts.
+
+The implementation and test mapping is maintained in [Phase 2 requirement traceability](PHASE_2/REQUIREMENT_TRACEABILITY.csv). The browser suite distinguishes:
+- **Implemented prototype behavior:** task entry, plan review, redacted sample data, history filtering, workflow recipe UI, themes, layout and keyboard controls.
+- **Simulated behavior:** voice capture state, approval outcome, execution/verification, device connectivity and native takeover.
+- **Deferred runtime behavior:** OS capture/UIA, microphone/audio, native input, true approval cryptography, cloud pairing, remote transport, notifications and arbitrary iOS automation.
+
+The Phase 2 test suite validates only the prototype. It must not be cited as evidence that the deferred native/cloud functions work.
