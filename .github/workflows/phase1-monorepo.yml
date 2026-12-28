@@ -108,7 +108,7 @@ jobs:
       - name: Scan product workspaces for obvious secrets
         run: pnpm security:secrets
       - name: Generate CycloneDX toolchain SBOM
-        run: pnpm sbom
+        run: pnpm sbom:generate
       - name: Upload SBOM
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v4
