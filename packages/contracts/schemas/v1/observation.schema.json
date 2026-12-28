@@ -1,0 +1,189 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "observationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "display",
+            "window",
+            "application",
+            "region"
+          ]
+        },
+        "identity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "processId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "processStartIdentity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "kind",
+        "identity"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "display",
+            "window",
+            "application",
+            "region"
+          ]
+        },
+        "scopeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "private": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "scopeId",
+        "private"
+      ]
+    },
+    "freshnessToken": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 256
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "screenshot",
+          "accessibility_tree",
+          "ocr",
+          "vision"
+        ]
+      },
+      "maxItems": 8
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "controlId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 512
+          },
+          "bounds": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0
+              },
+              "height": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height"
+            ]
+          },
+          "secure": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "controlId",
+          "role",
+          "name",
+          "bounds",
+          "secure"
+        ]
+      },
+      "maxItems": 10000
+    },
+    "secureFieldsExcluded": {
+      "const": true,
+      "type": "boolean"
+    },
+    "mediaReference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "dataClass": {
+      "type": "string",
+      "enum": [
+        "C1",
+        "C2"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "observationId",
+    "capturedAt",
+    "target",
+    "scope",
+    "freshnessToken",
+    "sources",
+    "secureFieldsExcluded",
+    "dataClass"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.personal-skydive.local/v1/observation.schema.json",
+  "title": "Observation",
+  "description": "Versioned Personal-SkyDive v1 contract. Unknown top-level fields are rejected."
+}
