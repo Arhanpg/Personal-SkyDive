@@ -37,6 +37,15 @@ Mobile PWA:
 - Reconnection refreshes state without replaying stale commands.
 - Dark/light theme and high-contrast document state.
 
+## Latest verified PR evidence
+
+Verified against PR #13 head `c8aeb1b99e53f0292a91cfa22b73737dbcd484f85c2414624d1bae8ba3d8d14c` on December 29, 2026:
+
+- [Phase 2 workflow run #78](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52375712033): Linux typecheck/build and Chromium browser suite passed; Windows typecheck/build passed. Playwright summary: **20 passed (15.6s)**. The automated axe WCAG A/AA audit passed on both Home and Approval surfaces.
+- [Phase 1 workflow run #62](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52375711758): all five jobs passed — Node contracts on Ubuntu/Windows, Rust fmt/tests/Clippy on Ubuntu/Windows and Java/Gradle contract mirror.
+- [Phase 0 workflow run #43](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52375711917): documentation validator and unit tests passed.
+- CI uploaded the generated pnpm lockfile, Playwright screenshots/traces/HTML report and Linux CycloneDX toolchain SBOM. The workflow artifact retention windows are controlled by GitHub Actions.
+
 ## Evidence handling
 
 - Playwright writes HTML report, screenshots and traces to ignored build directories.
