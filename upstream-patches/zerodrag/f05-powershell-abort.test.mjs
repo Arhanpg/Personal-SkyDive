@@ -38,28 +38,28 @@ test('five-second timeout remains as a separate upper bound', () => {
 });
 
 test('PowerShell output future is inside the existing interruptible wrapper', () => {
-  const added = patch.split(/\\r?\\n/).filter((line) => line.startsWith('+')).map((line) => line.slice(1)).join('\\n');
+  const added = patch.split(/\r?\n/).filter((line) => line.startsWith('+')).map((line) => line.slice(1)).join('\n');
   const wrapper = added.indexOf('self.interruptible(async {');
   const output = added.indexOf('command.output()', wrapper);
   const close = added.indexOf('}).await', output);
   assert.ok(wrapper >= 0 && output > wrapper && close > output);
-  assert.match(patch, /command\\.kill_on_drop\\(true\\)/);
+  assert.match(patch, /command\.kill_on_drop\(true\)/);
 });
 
 test('Rust regression test exercises Stop during long-running interruptible work', () => {
-  const added = patch.split(/\\r?\\n/).filter((line) => line.startsWith('+')).map((line) => line.slice(1)).join('\\n');
+  const added = patch.split(/\r?\n/).filter((line) => line.startsWith('+')).map((line) => line.slice(1)).join('\n');
   assert.match(added, /async fn stop_interrupts_long_running_process_future/);
   assert.match(added, /AbortReason::StopRequested/);
-  assert.match(added, /tokio::time::sleep\\(Duration::from_secs\\(15\\)\\)/);
+  assert.match(added, /tokio::time::sleep\(Duration::from_secs\(15\)\)/);
 });
 
 test('both unified-diff hunks have valid line counts', () => {
-  const lines = patch.split(/\\r?\\n/);
+  const lines = patch.split(/\r?\n/);
   assert.equal((patch.match(/^diff --git /gm) ?? []).length, 1);
   const headers = lines.filter((line) => line.startsWith('@@ '));
   assert.equal(headers.length, 2);
   for (let i = 0; i < lines.length; i++) {
-    const match = lines[i].match(/^@@ -(\\d+),(\\d+) \\+(\\d+),(\\d+) @@/);
+    const match = lines[i].match(/^@@ -(\d+),(\d+) \+(\d+),(\d+) @@/);
     if (!match) continue;
     let oldActual = 0, newActual = 0;
     for (let j = i + 1; j < lines.length && !lines[j].startsWith('@@ '); j++) {
