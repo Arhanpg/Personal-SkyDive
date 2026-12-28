@@ -290,6 +290,10 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
       setToast("Takeover not delivered. The desktop is offline; no delayed command was queued.");
       return;
     }
+    if (session.state === "Uncertain") {
+      setToast("This outcome needs reconciliation before takeover or retry. Stop remains available.");
+      return;
+    }
     if (!isActiveState(session.state)) return;
     if (approval.status === "pending") setApproval(previous => ({ ...previous, status: "expired" }));
     transitionTo("Paused", "Operator took over", "A handoff was recorded in the prototype. Native input ownership is not active in Phase 2; the agent will not resume automatically.", "warning", { reason: "operator_takeover" });
