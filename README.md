@@ -276,3 +276,13 @@ The second source-review pass covers all ten imported projects. Four projects ca
 - [Second-pass audit status — all ten projects, eight findings and test ledger](docs/SECOND_PASS_AUDIT_STATUS_2026-12-28.md)
 
 Jiwa's action-guard path was also reviewed: approvals bind to the active app/window, exact target and screenshot; the dispatcher rechecks after consent; Stop invalidates pending approvals; uncertain clicks are not retried; passwords/codes/card/ID values are handed back to the user. Its default `never` review mode is intentional hands-free behavior with a request-scoped consequence policy; the README warns that classification can fail. The stricter `all` mode remains available. Live control-guard tests were inspected but not run; native Windows elevated/secure-field tests remain outstanding.
+
+
+## Batch 1 verification checkpoint (2026-12-28)
+
+The first remediation-verification batch rechecked F-01, F-02 and strict F-04 against the live upstream source. All 11 patch hunks matched and all hunk line counts were consistent. A local Node.js contract-model suite passed 16/16 tests; the new Python patch-context validator passed 5/5 unit tests. Native Windows and upstream project validation are still outstanding, and the findings remain proposed rather than fixed.
+
+- [Batch 1 live-source recheck, source SHAs, test results and limitations](docs/BATCH_1_LIVE_SOURCE_RECHECK_2026-12-28.md)
+- [Read-only patch-context validator](scripts/validate_patch_contexts.py)
+- [Validator unit tests](scripts/tests/test_validate_patch_contexts.py)
+- [Batch 1 deterministic contract models](scripts/tests/batch1_contract_model.test.mjs)
