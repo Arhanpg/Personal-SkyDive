@@ -42,3 +42,15 @@ Old-side patch contexts and hunk counts are checked against the current upstream
 The proposed handler wrapper checks abort flag and generation every 30 ms and drops the pending tool future when Stop is observed. Three diff hunks match the live upstream source at exact offsets and have valid counts (10→38, 8→16, 5→48). Three in-session semantic scenarios passed. The committed Node harness declares eight tests but has not been run through `node --test`; Rust/Cargo and local HTTP integration remain NOT RUN.
 
 Dropping a reqwest future is best-effort client cancellation only. It cannot roll back a Gmail/Sheets operation that the remote API has already accepted, so the remote outcome may be uncertain when Stop races with commit.
+
+
+## F-06 ZeroDrag MCP in-flight cancellation (2026-12-28)
+
+The MCP handler captured an abort generation but directly awaited `execute_tool`, meaning Stop/double-Esc was only reflected in the reply after an in-flight async tool finished. A patch now stages an `await_with_abort` wrapper that polls the abort flag/generation every 30 ms and drops pending tool futures.
+
+- [F-06 report](docs/F06_ZERODRAG_MCP_INFLIGHT_ABORT_2026-12-28.md)
+- [Review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f06-mcp-inflight-abort)
+- [Unified patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f06-mcp-inflight-abort/upstream-patches/zerodrag/F06-mcp-inflight-abort.patch)
+- [Eight-case Node harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f06-mcp-inflight-abort/upstream-patches/zerodrag/f06-mcp-abort.test.mjs)
+
+The three patch hunks match current upstream source exactly and have consistent line counts (10→38, 8→16, 5→48); three in-session semantic scenarios passed. The committed Node harness declares eight tests but was not run with `node --test`; Rust tests and full application validation remain NOT RUN. Scope is Stop/double-Esc only, not physical user takeover. Dropping a client request cannot roll back a Google write already accepted by the service, so remote outcome may be uncertain. Upstream is unchanged; status remains **CONFIRMED OPEN; PATCH PROPOSED**.
