@@ -1,5 +1,14 @@
-# Web operator console
+# Web / iOS PWA operator UX prototype — Phase 2
 
-**Planned implementation:** Phase 14. The web client supervises paired desktop sessions; it is not an authority for local desktop actions.
+Run from the repository root:
 
-React, TypeScript and Vite versions are pinned in the root toolchain manifest. UI dependencies and the actual PWA shell are introduced in Phase 2/14 with a generated frozen workspace lockfile.
+```bash
+pnpm install --frozen-lockfile
+pnpm web:dev
+```
+
+The responsive operator surface shares the same screens and design system as the desktop prototype. The web build includes an installable PWA manifest and a small app-shell service worker.
+
+The offline simulation demonstrates that Pause/Stop are **not delivered** and are never queued when the paired desktop is unavailable. This Phase 2 prototype has no actual device pairing, authentication, websocket, push notification or cloud API. It cannot control a desktop or perform native iOS automation.
+
+For iOS testing, serve the production build from HTTPS and use Safari's Add to Home Screen flow. Actual device pairing and remote control are later phases.
