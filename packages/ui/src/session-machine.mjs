@@ -16,7 +16,7 @@ export const SESSION_STATES = Object.freeze([
 
 const TRANSITIONS = Object.freeze({
   "Idle": ["Listening", "Planning", "Observing", "Offline"],
-  "Listening": ["Planning", "Paused", "Stopped", "Failed", "Offline"],
+  "Listening": ["Idle", "Planning", "Paused", "Stopped", "Failed", "Offline"],
   "Planning": ["Observing", "Awaiting Approval", "Paused", "Stopped", "Failed", "Offline"],
   "Observing": ["Planning", "Awaiting Approval", "Executing", "Paused", "Stopped", "Failed", "Completed", "Offline"],
   "Awaiting Approval": ["Executing", "Observing", "Paused", "Stopped", "Failed", "Offline"],
