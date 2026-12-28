@@ -1,6 +1,7 @@
 # Phase 1 — Monorepo, toolchains and shared contracts
 
-**Status:** Implementation in progress; review/sign-off pending.  
+**Status:** Merged to `main` in PR #7.  
+**Baseline:** Phase 0 merged through PR #6.  
 **Baseline:** Phase 0 merged through PR #6.  
 **Branch:** phase1/monorepo-shared-contracts.
 

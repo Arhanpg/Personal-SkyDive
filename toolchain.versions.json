@@ -20,5 +20,9 @@
     "dependencyCooldownDays": 3,
     "exactFrontendPinsRequired": true,
     "regenerateLockfilesOnDependencyChange": true
+  },
+  "developmentTools": {
+    "playwright": "1.66.1",
+    "axePlaywright": "4.14.1"
   }
 }

@@ -13,6 +13,18 @@
     "contracts:test": "node --test packages/contracts/test/contracts.test.mjs",
     "security:secrets": "node scripts/scan-secrets.mjs",
     "toolchain:check": "node scripts/verify-toolchain.mjs",
-    "sbom:generate": "node scripts/generate-sbom.mjs"
+    "sbom:generate": "node scripts/generate-sbom.mjs",
+    "desktop:dev": "pnpm --filter @personal-skydive/desktop dev",
+    "web:dev": "pnpm --filter @personal-skydive/web dev",
+    "ui:typecheck": "pnpm --filter @personal-skydive/ui typecheck && pnpm --filter @personal-skydive/desktop typecheck && pnpm --filter @personal-skydive/web typecheck",
+    "ui:build": "pnpm --filter @personal-skydive/desktop build && pnpm --filter @personal-skydive/web build",
+    "ui:e2e": "playwright test --config=playwright.config.ts",
+    "ui:verify": "pnpm contracts:check && pnpm toolchain:check && pnpm contracts:test && pnpm ui:unit && pnpm --filter @personal-skydive/ui typecheck && pnpm ui:typecheck && pnpm ui:build && pnpm ui:e2e",
+    "ui:unit": "node --test packages/ui/test/session-machine.test.mjs && pnpm pwa:unit",
+    "pwa:unit": "node --test apps/web/test/pwa-policy.test.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@axe-core/playwright": "4.14.1"
   }
 }

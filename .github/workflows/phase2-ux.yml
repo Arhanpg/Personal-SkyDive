@@ -1,0 +1,188 @@
+name: Phase 2 UX, UI and browser regression
+
+on:
+  pull_request:
+    paths:
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "toolchain.versions.json"
+      - "apps/desktop/**"
+      - "apps/web/**"
+      - "packages/ui/**"
+      - "playwright.config.ts"
+      - "tests/e2e/**"
+      - "scripts/verify-toolchain.mjs"
+      - "docs/PHASE_2/**"
+      - ".github/workflows/phase2-ux.yml"
+  push:
+    branches:
+      - main
+      - "phase2/**"
+    paths:
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "toolchain.versions.json"
+      - "apps/desktop/**"
+      - "apps/web/**"
+      - "packages/ui/**"
+      - "playwright.config.ts"
+      - "tests/e2e/**"
+      - "scripts/verify-toolchain.mjs"
+      - "docs/PHASE_2/**"
+      - ".github/workflows/phase2-ux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase2-ux-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ux-and-browser:
+    name: UX typecheck, builds and Chromium regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Install pnpm 12.31.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+          run_install: false
+
+      - name: Set up Node.js 26.13.0
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Resolve workspace and generate updated lockfile
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+
+      - name: Validate contract and toolchain baselines
+        run: |
+          pnpm contracts:check
+          pnpm toolchain:check
+          pnpm contracts:test
+          pnpm ui:unit
+          pnpm security:secrets
+
+      - name: Typecheck shared UI and both application shells
+        run: pnpm ui:typecheck
+
+      - name: Build desktop and web applications
+        run: pnpm ui:build
+
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run desktop and mobile PWA browser regressions
+        run: pnpm ui:e2e
+
+      - name: Upload generated pnpm lockfile for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-generated-pnpm-lockfile
+          path: pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Playwright screenshots, traces and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-playwright-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 30
+
+  windows-build:
+    name: Windows UX typecheck and production builds
+    runs-on: windows-latest
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Install pnpm 12.31.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+          run_install: false
+
+      - name: Set up Node.js 26.13.0
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Resolve workspace and validate lockfile
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+
+      - name: Typecheck desktop, web and shared UI
+        run: pnpm ui:typecheck
+
+      - name: Build desktop and web applications
+        run: pnpm ui:build
+
+  commit-lockfile:
+    name: Commit generated lockfile after workspace validation
+    needs: [windows-build]
+    permissions:
+      contents: write
+    if: ${{ success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Phase 2 branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 1
+
+      - name: Install pnpm 12.31.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+          run_install: false
+
+      - name: Set up Node.js 26.13.0
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Regenerate deterministic workspace lockfile
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+
+      - name: Commit the CI-generated lockfile after validation
+        env:
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          if git diff --quiet -- pnpm-lock.yaml; then
+            echo "pnpm-lock.yaml is already current; no commit is required."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add pnpm-lock.yaml
+            git commit -m "build(phase2): commit generated pnpm workspace lockfile"
+            git push origin "HEAD:$BRANCH_NAME"
+          fi

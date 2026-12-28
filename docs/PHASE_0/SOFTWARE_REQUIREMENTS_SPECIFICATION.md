@@ -170,3 +170,25 @@ Verification must record test environment, commit SHA, fixture/target, command, 
 ## 8. Open questions
 
 The product owner must resolve OS baseline, hosted-provider default, media retention, initial browser support, user/session model and data-export defaults in [the Phase 0 decision log](DECISION_LOG.md). Requirements change only through a reviewed change record with updated traceability and tests.
+
+## 9. Phase 2 UX implementation supplement
+
+This supplement records the implementation evidence and limitations for the UX system/interaction prototype. It does not relax any normative requirement in Sections 1–7 and does not imply that native execution has been implemented.
+
+### 9.1 Prototype scope
+
+The shared React operator prototype covers Home, New Task, Plan Preview, Live Task, Approval, History, Workflows, Connections, Permissions/Privacy, Diagnostics and the component gallery. Desktop and web/PWA shells consume the same `packages/ui` screen implementation.
+
+The prototype models the thirteen required session states and synthetic observations/events. Approval, follow-up, Stop/Pause/Take over, voice preview and device-offline behavior operate on deterministic demo state only.
+
+### 9.2 Evidence map
+
+- UX-001 through UX-008 are mapped in [Phase 2 requirement traceability](../PHASE_2/REQUIREMENT_TRACEABILITY.csv).
+- Session transitions and voice-preview cancellation are verified by `packages/ui/test/session-machine.test.mjs`.
+- PWA cache policy is verified by `apps/web/test/pwa-policy.test.mjs`.
+- Desktop/mobile browser paths are verified by `tests/e2e/desktop.spec.ts` and `tests/e2e/pwa.spec.ts`.
+- The commands, target environments and evidence limitations are listed in [Phase 2 test strategy](../PHASE_2/TEST_STRATEGY.md).
+
+### 9.3 Explicit qualification
+
+The UX browser tests do not satisfy native requirements for OS capture, secure-field exclusion at source, microphone permission, native input release, emergency Stop latency, real pairing, cloud delivery or mobile push notifications. Those remain acceptance criteria in their scheduled implementation phases. A UI demonstration of an approval is not cryptographic authorization; the Phase 5 safety engine remains authoritative.
