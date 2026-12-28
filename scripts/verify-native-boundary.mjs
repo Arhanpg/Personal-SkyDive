@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [configText, capabilityText, buildScript, rustMain, rustDiagnostics, bridge, packageText] = await Promise.all([
+const [configText, capabilityText, buildScript, rustMain, rustDiagnostics, bridge, packageText, iconPng, iconIco] = await Promise.all([
   read("../apps/desktop/src-tauri/tauri.conf.json"),
   read("../apps/desktop/src-tauri/capabilities/main.json"),
   read("../apps/desktop/src-tauri/build.rs"),
@@ -11,6 +11,8 @@ const [configText, capabilityText, buildScript, rustMain, rustDiagnostics, bridg
   read("../apps/desktop/src-tauri/src/diagnostics.rs"),
   read("../apps/desktop/src/native-bridge.ts"),
   read("../apps/desktop/package.json"),
+  read("../apps/desktop/src-tauri/icons/icon.png"),
+  read("../apps/desktop/src-tauri/icons/icon.ico"),
 ]);
 
 const config = JSON.parse(configText);
@@ -40,5 +42,7 @@ assert.match(bridge, /invoke\("get_runtime_diagnostics"\)/);
 assert.doesNotMatch(bridge, /invoke\(\s*[a-zA-Z_$][\w$]*\s*\)/, "native command name must remain literal and allowlisted");
 assert.equal(desktopPackage.dependencies["@tauri-apps/api"], "2.13.0");
 assert.equal(desktopPackage.devDependencies["@tauri-apps/cli"], "2.13.1");
+assert.ok(iconPng.length > 1000 && iconIco.length > 1000, "native PNG and Windows ICO resources must both be present");
+assert.deepEqual(config.bundle.icon, ["icons/icon.png", "icons/icon.ico"]);
 
 console.log("Phase 3 native IPC, CSP, permission and no-side-effect boundary checks passed.");
