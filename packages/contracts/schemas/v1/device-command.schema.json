@@ -1,0 +1,110 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "commandId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "deviceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "commandType": {
+      "type": "string",
+      "enum": [
+        "observe",
+        "pause",
+        "stop",
+        "resume",
+        "submit_instruction"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "nonce": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128
+    },
+    "requestingUserId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "requestedScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "observe",
+            "guide",
+            "assist",
+            "act",
+            "background",
+            "private"
+          ]
+        },
+        "targetReference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "mode",
+        "targetReference",
+        "operations"
+      ]
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "commandId",
+    "deviceId",
+    "sessionId",
+    "commandType",
+    "payload",
+    "issuedAt",
+    "expiresAt",
+    "nonce",
+    "idempotencyKey",
+    "requestingUserId",
+    "requestedScope"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.personal-skydive.local/v1/device-command.schema.json",
+  "title": "Device Command",
+  "description": "Versioned Personal-SkyDive v1 contract. Unknown top-level fields are rejected."
+}
