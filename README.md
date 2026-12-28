@@ -200,20 +200,6 @@ A focused patch now wraps the PowerShell output future in the same abort-aware w
 The patch's two hunk counts and old-side source contexts passed checks; three in-session semantic cancellation scenarios passed. The committed Node harness declares seven tests but has not been run with `node --test`; Rust/Cargo and native Windows tests remain NOT RUN. Tokio's `kill_on_drop(true)` kills the associated direct child, not a guaranteed descendant process tree, so a kill-on-close Job Object remains a separate hardening requirement. No upstream source was modified; F-05 remains **CONFIRMED OPEN; PATCH PROPOSED**.
 
 
-## F-06 ZeroDrag MCP in-flight abort cancellation (2026-12-28)
-
-The MCP server checked the shared abort flag/generation before and after tool execution, but awaited each async `execute_tool` future directly. A Stop/double-Esc/takeover during a pending Google Workspace request could therefore leave the caller waiting until the operation completed or its 15-second HTTP timeout fired. Workspace writes remain gated to Drive/Background plus Turbo; this is a cancellation gap, not a confirmation bypass.
-
-A patch now wraps MCP tool execution in a 30 ms abort-aware future poll and drops pending work when the shared abort state changes.
-
-- [F-06 report and validation boundary](docs/F06_ZERODRAG_MCP_INFLIGHT_ABORT_2026-12-28.md)
-- [F-06 review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f06-mcp-inflight-abort)
-- [Unified patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f06-mcp-inflight-abort/upstream-patches/zerodrag/F06-mcp-inflight-abort.patch)
-- [Eight-case Node harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f06-mcp-inflight-abort/upstream-patches/zerodrag/f06-mcp-abort.test.mjs)
-
-Three patch hunks have valid counts and exact source contexts. Three in-session semantic scenarios passed; the companion Node harness declares eight tests but has not been run with `node --test`. Rust/Cargo and live API tests remain NOT RUN. Cancellation is best-effort: it cannot roll back a Gmail/Sheets write already accepted remotely. No upstream source was modified. F-06 remains **CONFIRMED OPEN; PATCH PROPOSED**.
-
-
 ### ZeroDrag MCP metadata and policy alignment review (2026-12-28)
 
 A source-level cross-check found the MCP `readOnlyHint` values match the runtime read-only whitelist across all nine tools. Destructive/idempotent/open-world hints also align with the actual local and Workspace operation classes. Workspace writes are restricted to Drive/Background + Turbo, desktop fast actions pass SafetyGate, and Gmail creation is draft-only. No annotation/enforcement mismatch was found. See [MCP tool metadata and policy review](docs/ZERODRAG_MCP_POLICY_METADATA_REVIEW_2026-12-28.md). This is a static review; upstream Rust tests/build were not run.
