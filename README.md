@@ -31,8 +31,12 @@ The product blueprint was accepted as the working baseline in [PR #5](https://gi
 - [Phase 2 accessibility and responsive behavior](docs/PHASE_2/ACCESSIBILITY_AND_RESPONSIVE.md)
 - [Phase 2 automated test strategy](docs/PHASE_2/TEST_STRATEGY.md)
 - [Phase 2 requirement traceability](docs/PHASE_2/REQUIREMENT_TRACEABILITY.csv)
+- [Phase 3 native desktop shell](docs/PHASE_3/README.md)
+- [Phase 3 native IPC/capability boundary](docs/PHASE_3/NATIVE_IPC_AND_CAPABILITIES.md)
+- [Phase 3 Windows developer setup](docs/PHASE_3/DEVELOPER_SETUP.md)
+- [Phase 3 native shell test strategy](docs/PHASE_3/TEST_STRATEGY.md)
 
-**Implementation and validation status:** Phase 0 and Phase 1 are merged. Phase 2 is implemented in [PR #13](https://github.com/Arhanpg/Personal-SkyDive/pull/13); its latest verified PR-head CI passed on Linux and Windows, including **20/20 Chromium browser tests and axe WCAG A/AA audits**. PR #13 remains open for product-owner review and manual merge. Phase 2 is still a browser-based UX prototype, not a native Tauri application: it does not access the OS, capture a real screen, use a microphone, inject input, connect providers or control a paired device. Native desktop runtime starts in Phase 3, read-only observation in Phase 4, safety authorization in Phase 5 and real input/Stop/takeover in Phase 6. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
+**Implementation and validation status:** Phase 0 and Phase 1 are merged. Phase 2 is implemented in [PR #13](https://github.com/Arhanpg/Personal-SkyDive/pull/13); its latest verified PR-head CI passed on Linux and Windows, including **20/20 Chromium browser tests and axe WCAG A/AA audits**. PR #13 remains open for product-owner review and manual merge. Phase 2 is still a browser-based UX prototype, not a native Tauri application: it does not access the OS, capture a real screen, use a microphone, inject input, connect providers or control a paired device. The Phase 3 native desktop shell is under implementation in a stacked review branch; read-only observation follows in Phase 4, safety authorization in Phase 5 and real input/Stop/takeover in Phase 6. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
 
 ## Current development foundation
 
