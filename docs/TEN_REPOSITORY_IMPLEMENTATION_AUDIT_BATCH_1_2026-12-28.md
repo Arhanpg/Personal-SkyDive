@@ -113,13 +113,15 @@ The repository has a separate Windows input-monitor path with stronger readiness
 
 ### 08 — OpenDive (elreco/opendive)
 
-**Inspected:** implementations/08-opendive-elreco/source/app/mcp-server.js, app/permissions.js, and app/gateway-url.js.
+**Inspected:** imported snapshot v1.11.6 and current upstream main: app/mcp-server.js, app/main.js, app/controls/guard.js, test/mcp-server.test.js, scripts/check-mcp.js, and bin/opendive.cjs.
 
-The MCP server is explicitly stdio-based; this file creates no network listener. It allows only one pending request, accepts strict action schemas with bounded inputs, requires a current observation UUID, expires the observation after 30 seconds, invalidates it on stop, refuses stale observations, and closes the desktop controller when the session closes. Resume does not replay an action or restore an old screenshot. The body parser and request layer also have bounded-size/abort handling in the bridge code. Permission repair is scoped to a known application bundle ID and a single permission category; it is exposed as an explicit operation rather than a silent permission reset. The custom gateway requires HTTPS for remote endpoints and only allows HTTP for exact loopback names.
+The MCP server uses stdio only; it creates no network listener. It allows one in-flight tool request, validates strict bounded action schemas, requires a current one-use observation UUID, expires it after 30 seconds, and invalidates it on Stop. Request AbortSignal and local Stop reach the desktop stop path. Close also stops the session and closes the desktop adapter. Resume requires fresh local permission and never restores a screenshot or replays an action.
 
-**Test attempt:** node --test test/custom-gateway.test.js did not reach test execution because eventsource-parser is absent in this environment (MODULE_NOT_FOUND). This is an environment/dependency block, not a failing assertion.
+The Electron adapter requires local approval to share a full-screen observation. While an MCP task is active, the Guard overrides the user's ordinary review preference to all, and the shared action batch sets requireReview for MCP. Click/type and other reviewed actions therefore retain the local approval UI even when ordinary desktop review is set to automatic. Launch has an explicit review callback and scroll has an MCP-specific confirmation.
 
-**No confirmed defect promoted.** After restoring project dependencies, run the MCP, custom-gateway, agent, browser, driver, and full npm test suites. Add tests proving expired/stale observation identifiers can never execute an action and that stopping/disconnecting cancels in-flight work.
+**Current upstream tests inspected:** test/mcp-server.test.js contains three tests for strict schemas/stale/one-use observations, local and remote Stop plus declined approval/error redaction, and overlapping requests with no late screenshot. scripts/check-mcp.js adds a real stdio handshake/tool-catalog/Stop smoke test. These files were inspected but **NOT RUN** in this review; the smoke script does not approve a request or access the desktop.
+
+**No new confirmed defect promoted.** Remaining coverage should exercise the 30-second expiry with a fake clock, client disconnect during desktop_act, and actual local approval for click/type/scroll/launch across supported operating systems. The earlier imported-snapshot custom-gateway test remains BLOCKED before assertions by missing eventsource-parser (MODULE_NOT_FOUND), not a failing assertion. See [OPENDIVE_ELRECO_MCP_LIFECYCLE_REVIEW_2026-12-28.md](OPENDIVE_ELRECO_MCP_LIFECYCLE_REVIEW_2026-12-28.md).
 
 ### 09 — Opendive (BOT-HARI-01/opendive)
 
