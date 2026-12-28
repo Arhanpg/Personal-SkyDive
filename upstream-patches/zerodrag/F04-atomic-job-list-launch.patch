@@ -1,0 +1,659 @@
+diff --git a/crates/zerodrag-win/Cargo.toml b/crates/zerodrag-win/Cargo.toml
+index 28ad9237bf7361daae0ecac9fe08818f9203fe27..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-win/Cargo.toml
++++ b/crates/zerodrag-win/Cargo.toml
+@@ -1,47 +1,49 @@
+-[package]
+-name = "zerodrag-win"
+-version.workspace = true
+-edition.workspace = true
+-license.workspace = true
+-
+-[dependencies]
+-async-trait.workspace = true
+-bytes.workspace = true
+-serde_json.workspace = true
+-thiserror.workspace = true
+-tokio.workspace = true
+-tracing.workspace = true
+-zerodrag-core = { path = "../zerodrag-core" }
+-
+-[target.'cfg(windows)'.dependencies.windows]
+-version = "0.62"
+-features = [
+-    "Win32_Foundation",
+-    "Win32_Graphics_Direct3D",
+-    "Win32_Graphics_Direct3D11",
+-    "Win32_Graphics_Dxgi",
+-    "Win32_Graphics_Dxgi_Common",
+-    "Win32_Graphics_Gdi",
+-    "Win32_Graphics_Imaging",
+-    "Win32_Media_Audio",
+-    "Win32_Media_Audio_Endpoints",
+-    "Win32_Security_Credentials",
+-    "Win32_System_Com",
+-    "Win32_System_Com_StructuredStorage",
+-    "Win32_System_DataExchange",
+-    "Win32_System_JobObjects",
+-    "Win32_System_Memory",
+-    "Win32_System_Ole",
+-    "Win32_System_Threading",
+-    "Win32_System_Variant",
+-    "Win32_UI_Accessibility",
+-    "Win32_UI_HiDpi",
+-    "Win32_UI_Input_KeyboardAndMouse",
+-    "Win32_UI_Shell",
+-    "Win32_UI_Shell_PropertiesSystem",
+-    "Win32_UI_WindowsAndMessaging",
+-]
+-
+-[target.'cfg(target_os = "linux")'.dependencies]
+-libc = "0.2"
+-
++[package]
++name = "zerodrag-win"
++version.workspace = true
++edition.workspace = true
++license.workspace = true
++
++[dependencies]
++async-trait.workspace = true
++bytes.workspace = true
++serde_json.workspace = true
++thiserror.workspace = true
++tokio.workspace = true
++tracing.workspace = true
++zerodrag-core = { path = "../zerodrag-core" }
++
++[target.'cfg(windows)'.dependencies.windows]
++version = "0.62"
++features = [
++    "Win32_Foundation",
++    "Win32_Graphics_Direct3D",
++    "Win32_Graphics_Direct3D11",
++    "Win32_Graphics_Dxgi",
++    "Win32_Graphics_Dxgi_Common",
++    "Win32_Graphics_Gdi",
++    "Win32_Graphics_Imaging",
++    "Win32_Media_Audio",
++    "Win32_Media_Audio_Endpoints",
++    "Win32_Security",
++    "Win32_Security_Credentials",
++    "Win32_System_Com",
++    "Win32_System_Com_StructuredStorage",
++    "Win32_System_DataExchange",
++    "Win32_System_JobObjects",
++    "Win32_System_Pipes",
++    "Win32_System_Memory",
++    "Win32_System_Ole",
++    "Win32_System_Threading",
++    "Win32_System_Variant",
++    "Win32_UI_Accessibility",
++    "Win32_UI_HiDpi",
++    "Win32_UI_Input_KeyboardAndMouse",
++    "Win32_UI_Shell",
++    "Win32_UI_Shell_PropertiesSystem",
++    "Win32_UI_WindowsAndMessaging",
++]
++
++[target.'cfg(target_os = "linux")'.dependencies]
++libc = "0.2"
++
+diff --git a/crates/zerodrag-win/src/uia.rs b/crates/zerodrag-win/src/uia.rs
+index 8a1115e4e9f5a4e9097f9b0b12229fb81945b2b3..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-win/src/uia.rs
++++ b/crates/zerodrag-win/src/uia.rs
+@@ -717,113 +717,440 @@
+-#[cfg(windows)]
+-struct SupervisedWorker {
+-    child: std::process::Child,
+-    stdin: std::process::ChildStdin,
+-    line_rx: mpsc::Receiver<Result<String, String>>,
+-    _job_handle: isize,
+-}
+-
+-#[cfg(windows)]
+-impl Drop for SupervisedWorker {
+-    fn drop(&mut self) {
+-        let _ = self.child.kill();
+-        let _ = self.child.wait();
+-        if self._job_handle != 0 {
+-            unsafe {
+-                let _ = windows::Win32::Foundation::CloseHandle(
+-                    windows::Win32::Foundation::HANDLE(self._job_handle as *mut std::ffi::c_void),
+-                );
+-            }
+-        }
+-    }
+-}
+-
+-#[cfg(windows)]
+-fn create_kill_on_close_job() -> Option<isize> {
+-    use windows::Win32::System::JobObjects::{
+-        CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+-        JobObjectExtendedLimitInformation, SetInformationJobObject,
+-    };
+-
+-    unsafe {
+-        let job = CreateJobObjectW(None, None).ok()?;
+-        let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+-        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+-        if SetInformationJobObject(
+-            job,
+-            JobObjectExtendedLimitInformation,
+-            &info as *const _ as *const std::ffi::c_void,
+-            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+-        )
+-        .is_err()
+-        {
+-            let _ = windows::Win32::Foundation::CloseHandle(job);
+-            return None;
+-        }
+-        Some(job.0 as isize)
+-    }
+-}
+-
+-#[cfg(windows)]
+-fn spawn_supervised_worker() -> Result<SupervisedWorker, String> {
+-    use std::io::BufRead;
+-    use std::os::windows::io::AsRawHandle;
+-    use std::os::windows::process::CommandExt;
+-    use std::process::{Command, Stdio};
+-    use windows::Win32::Foundation::HANDLE;
+-    use windows::Win32::System::JobObjects::AssignProcessToJobObject;
+-
+-    let exe = std::env::current_exe().map_err(|e| format!("current_exe failed: {e}"))?;
+-    let job_handle = create_kill_on_close_job().unwrap_or(0);
+-    let mut child = Command::new(exe)
+-        .arg("--uia-worker")
+-        .stdin(Stdio::piped())
+-        .stdout(Stdio::piped())
+-        .stderr(Stdio::null())
+-        .creation_flags(0x08000000) // CREATE_NO_WINDOW
+-        .spawn()
+-        .map_err(|e| format!("failed to spawn UIA worker: {e}"))?;
+-
+-    if job_handle != 0 {
+-        unsafe {
+-            let _ = AssignProcessToJobObject(
+-                HANDLE(job_handle as *mut std::ffi::c_void),
+-                HANDLE(child.as_raw_handle()),
+-            );
+-        }
+-    }
+-
+-    let stdin = child
+-        .stdin
+-        .take()
+-        .ok_or_else(|| "UIA worker stdin unavailable".to_string())?;
+-    let stdout = child
+-        .stdout
+-        .take()
+-        .ok_or_else(|| "UIA worker stdout unavailable".to_string())?;
+-    let (line_tx, line_rx) = mpsc::channel();
+-    let _ = std::thread::Builder::new()
+-        .name("zerodrag-uia-reader".into())
+-        .spawn(move || {
+-            let reader = std::io::BufReader::new(stdout);
+-            for line in reader.lines() {
+-                match line {
+-                    Ok(l) => {
+-                        if line_tx.send(Ok(l)).is_err() {
+-                            break;
+-                        }
+-                    }
+-                    Err(e) => {
+-                        let _ = line_tx.send(Err(format!("UIA worker read error: {e}")));
+-                        break;
+-                    }
+-                }
+-            }
+-        });
+-
+-    Ok(SupervisedWorker {
+-        child,
+-        stdin,
+-        line_rx,
+-        _job_handle: job_handle,
+-    })
+-}
++#[cfg(windows)]
++struct JobObjectHandle(std::os::windows::io::OwnedHandle);
++
++#[cfg(windows)]
++impl JobObjectHandle {
++    fn as_handle(&self) -> windows::Win32::Foundation::HANDLE {
++        use std::os::windows::io::AsRawHandle;
++        windows::Win32::Foundation::HANDLE(
++            self.0.as_raw_handle() as *mut std::ffi::c_void
++        )
++    }
++}
++
++#[cfg(windows)]
++struct ProcThreadAttributeListGuard {
++    list: windows::Win32::System::Threading::LPPROC_THREAD_ATTRIBUTE_LIST,
++    _storage: Box<[usize]>,
++}
++
++#[cfg(windows)]
++impl ProcThreadAttributeListGuard {
++    fn new(attribute_count: u32) -> Result<Self, String> {
++        use windows::Win32::System::Threading::{
++            InitializeProcThreadAttributeList, LPPROC_THREAD_ATTRIBUTE_LIST,
++        };
++
++        let mut byte_len = 0usize;
++        let probe = unsafe {
++            InitializeProcThreadAttributeList(None, attribute_count, None, &mut byte_len)
++        };
++        if probe.is_ok() || byte_len == 0 {
++            return Err("InitializeProcThreadAttributeList size query failed".to_string());
++        }
++
++        // Allocate pointer-aligned backing storage for the opaque Windows list.
++        let word_count = (byte_len + std::mem::size_of::<usize>() - 1)
++            / std::mem::size_of::<usize>();
++        let mut storage = vec![0usize; word_count].into_boxed_slice();
++        let list = LPPROC_THREAD_ATTRIBUTE_LIST(storage.as_mut_ptr() as *mut std::ffi::c_void);
++        unsafe {
++            InitializeProcThreadAttributeList(Some(list), attribute_count, None, &mut byte_len)
++                .map_err(|e| format!("InitializeProcThreadAttributeList failed: {e}"))?;
++        }
++        Ok(Self {
++            list,
++            _storage: storage,
++        })
++    }
++
++    fn update(
++        &self,
++        attribute: usize,
++        value: *const std::ffi::c_void,
++        value_size: usize,
++    ) -> Result<(), String> {
++        use windows::Win32::System::Threading::UpdateProcThreadAttribute;
++        unsafe {
++            UpdateProcThreadAttribute(
++                self.list,
++                0,
++                attribute,
++                Some(value),
++                value_size,
++                None,
++                None,
++            )
++            .map_err(|e| format!("UpdateProcThreadAttribute({attribute:#x}) failed: {e}"))
++        }
++    }
++}
++
++#[cfg(windows)]
++impl Drop for ProcThreadAttributeListGuard {
++    fn drop(&mut self) {
++        unsafe {
++            windows::Win32::System::Threading::DeleteProcThreadAttributeList(self.list);
++        }
++    }
++}
++
++#[cfg(windows)]
++struct SuspendedProcessGuard {
++    process: Option<std::os::windows::io::OwnedHandle>,
++    thread: Option<std::os::windows::io::OwnedHandle>,
++}
++
++#[cfg(windows)]
++impl SuspendedProcessGuard {
++    fn new(info: windows::Win32::System::Threading::PROCESS_INFORMATION) -> Self {
++        use std::os::windows::io::{FromRawHandle, OwnedHandle};
++
++        // CreateProcessW transfers ownership of both handles to the caller.
++        let process = unsafe {
++            OwnedHandle::from_raw_handle(info.hProcess.0 as *mut std::ffi::c_void)
++        };
++        let thread = unsafe {
++            OwnedHandle::from_raw_handle(info.hThread.0 as *mut std::ffi::c_void)
++        };
++        Self {
++            process: Some(process),
++            thread: Some(thread),
++        }
++    }
++
++    fn process_handle(&self) -> windows::Win32::Foundation::HANDLE {
++        use std::os::windows::io::AsRawHandle;
++        let process = self.process.as_ref().expect("process guard is armed");
++        windows::Win32::Foundation::HANDLE(
++            process.as_raw_handle() as *mut std::ffi::c_void
++        )
++    }
++
++    fn resume(mut self) -> Result<std::os::windows::io::OwnedHandle, String> {
++        use std::os::windows::io::AsRawHandle;
++        use windows::Win32::System::Threading::ResumeThread;
++
++        let thread = self.thread.as_ref().expect("process guard owns primary thread");
++        let raw_thread = windows::Win32::Foundation::HANDLE(
++            thread.as_raw_handle() as *mut std::ffi::c_void
++        );
++        let previous_suspend_count = unsafe { ResumeThread(raw_thread) };
++        if previous_suspend_count == u32::MAX {
++            return Err(format!(
++                "ResumeThread failed: {}",
++                std::io::Error::last_os_error()
++            ));
++        }
++        if previous_suspend_count != 1 {
++            return Err(format!(
++                "unexpected primary-thread suspend count: {previous_suspend_count}"
++            ));
++        }
++
++        self.thread.take();
++        self.process
++            .take()
++            .ok_or_else(|| "suspended process guard lost process handle".to_string())
++    }
++}
++
++#[cfg(windows)]
++impl Drop for SuspendedProcessGuard {
++    fn drop(&mut self) {
++        use std::os::windows::io::AsRawHandle;
++        use windows::Win32::System::Threading::{INFINITE, TerminateProcess, WaitForSingleObject};
++
++        if let Some(process) = self.process.as_ref() {
++            let handle = windows::Win32::Foundation::HANDLE(
++                process.as_raw_handle() as *mut std::ffi::c_void
++            );
++            unsafe {
++                let _ = TerminateProcess(handle, 1);
++                let _ = WaitForSingleObject(handle, INFINITE);
++            }
++        }
++    }
++}
++
++#[cfg(windows)]
++struct SupervisedWorker {
++    process: std::os::windows::io::OwnedHandle,
++    stdin: std::fs::File,
++    line_rx: mpsc::Receiver<Result<String, String>>,
++    job_handle: Option<JobObjectHandle>,
++    reader_thread: Option<std::thread::JoinHandle<()>>,
++}
++
++#[cfg(windows)]
++impl Drop for SupervisedWorker {
++    fn drop(&mut self) {
++        use std::os::windows::io::AsRawHandle;
++        use windows::Win32::System::Threading::{
++            INFINITE, TerminateProcess, WaitForSingleObject,
++        };
++
++        let process = windows::Win32::Foundation::HANDLE(
++            self.process.as_raw_handle() as *mut std::ffi::c_void
++        );
++        unsafe {
++            let _ = TerminateProcess(process, 1);
++            let _ = WaitForSingleObject(process, INFINITE);
++        }
++
++        // Closing the kill-on-close job terminates surviving descendants
++        // before the stdout reader is joined.
++        drop(self.job_handle.take());
++        if let Some(reader_thread) = self.reader_thread.take() {
++            let _ = reader_thread.join();
++        }
++    }
++}
++
++#[cfg(windows)]
++fn create_kill_on_close_job() -> Result<JobObjectHandle, String> {
++    use std::os::windows::io::{FromRawHandle, OwnedHandle};
++    use windows::Win32::System::JobObjects::{
++        CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
++        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
++        SetInformationJobObject,
++    };
++
++    unsafe {
++        let job = CreateJobObjectW(None, None)
++            .map_err(|e| format!("CreateJobObjectW failed: {e}"))?;
++        let job_handle = JobObjectHandle(OwnedHandle::from_raw_handle(
++            job.0 as *mut std::ffi::c_void
++        ));
++
++        let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
++        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
++        SetInformationJobObject(
++            job,
++            JobObjectExtendedLimitInformation,
++            &info as *const _ as *const std::ffi::c_void,
++            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
++        )
++        .map_err(|e| format!("SetInformationJobObject failed: {e}"))?;
++
++        Ok(job_handle)
++    }
++}
++
++#[cfg(windows)]
++fn handle_ref(handle: &std::os::windows::io::OwnedHandle) -> windows::Win32::Foundation::HANDLE {
++    use std::os::windows::io::AsRawHandle;
++    windows::Win32::Foundation::HANDLE(
++        handle.as_raw_handle() as *mut std::ffi::c_void
++    )
++}
++
++#[cfg(windows)]
++fn owned_win_handle(
++    handle: windows::Win32::Foundation::HANDLE,
++) -> std::os::windows::io::OwnedHandle {
++    use std::os::windows::io::FromRawHandle;
++    unsafe {
++        std::os::windows::io::OwnedHandle::from_raw_handle(
++            handle.0 as *mut std::ffi::c_void
++        )
++    }
++}
++
++#[cfg(windows)]
++fn create_inheritable_pipe(
++) -> Result<
++    (
++        std::os::windows::io::OwnedHandle,
++        std::os::windows::io::OwnedHandle,
++    ),
++    String,
++> {
++    use windows::Win32::Foundation::HANDLE;
++    use windows::Win32::Security::SECURITY_ATTRIBUTES;
++    use windows::Win32::System::Pipes::CreatePipe;
++
++    let security = SECURITY_ATTRIBUTES {
++        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
++        lpSecurityDescriptor: std::ptr::null_mut(),
++        bInheritHandle: windows::Win32::Foundation::BOOL(1),
++    };
++    let mut read_pipe = HANDLE::default();
++    let mut write_pipe = HANDLE::default();
++    unsafe {
++        CreatePipe(&mut read_pipe, &mut write_pipe, Some(&security), 0)
++            .map_err(|e| format!("CreatePipe failed: {e}"))?;
++    }
++    Ok((owned_win_handle(read_pipe), owned_win_handle(write_pipe)))
++}
++
++#[cfg(windows)]
++fn set_handle_inherit(
++    handle: windows::Win32::Foundation::HANDLE,
++    inherit: bool,
++) -> Result<(), String> {
++    use windows::Win32::Foundation::{HANDLE_FLAG_INHERIT, HANDLE_FLAGS, SetHandleInformation};
++    let flags = if inherit {
++        HANDLE_FLAGS(HANDLE_FLAG_INHERIT)
++    } else {
++        HANDLE_FLAGS(0)
++    };
++    unsafe {
++        SetHandleInformation(handle, HANDLE_FLAG_INHERIT, flags)
++            .map_err(|e| format!("SetHandleInformation failed: {e}"))
++    }
++}
++
++#[cfg(windows)]
++fn spawn_supervised_worker() -> Result<SupervisedWorker, String> {
++    use std::io::{BufRead, OpenOptions};
++    use std::os::windows::ffi::OsStrExt;
++    use std::os::windows::io::AsRawHandle;
++    use windows::core::{PCWSTR, PWSTR};
++    use windows::Win32::Foundation::{HANDLE, PROCESS_INFORMATION};
++    use windows::Win32::System::JobObjects::IsProcessInJob;
++    use windows::Win32::System::Threading::{
++        CreateProcessW, CREATE_NO_WINDOW, CREATE_SUSPENDED, EXTENDED_STARTUPINFO_PRESENT,
++        PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST,
++        ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW, INFINITE,
++    };
++
++    let exe = std::env::current_exe().map_err(|e| format!("current_exe failed: {e}"))?;
++    let job_handle = create_kill_on_close_job()?;
++
++    // Parent writes to the child's stdin; child writes to the parent's stdout.
++    let (child_stdin_read, parent_stdin_write) = create_inheritable_pipe()?;
++    let (parent_stdout_read, child_stdout_write) = create_inheritable_pipe()?;
++
++    // The explicit handle-list attribute is required because CreateProcessW
++    // inherits stdio. Clear inheritance from parent-side pipe handles.
++    set_handle_inherit(handle_ref(&parent_stdin_write), false)?;
++    set_handle_inherit(handle_ref(&parent_stdout_read), false)?;
++
++    let mut child_stderr = OpenOptions::new()
++        .write(true)
++        .open("NUL")
++        .map_err(|e| format!("opening NUL for child stderr failed: {e}"))?;
++    set_handle_inherit(
++        HANDLE(child_stderr.as_raw_handle() as *mut std::ffi::c_void),
++        true,
++    )?;
++
++    let attributes = ProcThreadAttributeListGuard::new(2)?;
++    let inherited_handles = [
++        handle_ref(&child_stdin_read),
++        handle_ref(&child_stdout_write),
++        HANDLE(child_stderr.as_raw_handle() as *mut std::ffi::c_void),
++    ];
++    attributes.update(
++        PROC_THREAD_ATTRIBUTE_HANDLE_LIST as usize,
++        inherited_handles.as_ptr() as *const std::ffi::c_void,
++        std::mem::size_of_val(&inherited_handles),
++    )?;
++
++    // PROC_THREAD_ATTRIBUTE_JOB_LIST assigns the process during creation,
++    // before its initial thread can execute (Windows 10+).
++    let job_list = [job_handle.as_handle()];
++    attributes.update(
++        PROC_THREAD_ATTRIBUTE_JOB_LIST as usize,
++        job_list.as_ptr() as *const std::ffi::c_void,
++        std::mem::size_of_val(&job_list),
++    )?;
++
++    let mut startup: STARTUPINFOEXW = unsafe { std::mem::zeroed() };
++    startup.StartupInfo.cb = std::mem::size_of::<STARTUPINFOEXW>() as u32;
++    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
++    startup.StartupInfo.hStdInput = handle_ref(&child_stdin_read);
++    startup.StartupInfo.hStdOutput = handle_ref(&child_stdout_write);
++    startup.StartupInfo.hStdError = inherited_handles[2];
++    startup.lpAttributeList = attributes.list;
++
++    // Pass an explicit application path and a writable quoted command line.
++    let application_name: Vec<u16> = exe
++        .as_os_str()
++        .encode_wide()
++        .chain(std::iter::once(0))
++        .collect();
++    let mut command_line: Vec<u16> = vec!['"' as u16];
++    command_line.extend(exe.as_os_str().encode_wide());
++    command_line.extend("\" --uia-worker".encode_utf16());
++    command_line.push(0);
++
++    let mut process_info: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
++    let creation_flags = CREATE_NO_WINDOW | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT;
++    unsafe {
++        CreateProcessW(
++            PCWSTR(application_name.as_ptr()),
++            Some(PWSTR(command_line.as_mut_ptr())),
++            None,
++            None,
++            true,
++            creation_flags,
++            None,
++            PCWSTR::null(),
++            &startup as *const STARTUPINFOEXW as *const windows::Win32::System::Threading::STARTUPINFOW,
++            &mut process_info,
++        )
++        .map_err(|e| format!("CreateProcessW(UIA worker) failed: {e}"))?;
++    }
++
++    // From here, every error path terminates and waits for the suspended child.
++    let process_guard = SuspendedProcessGuard::new(process_info);
++
++    // Close this parent's copies of child-only handles immediately.
++    drop(child_stdin_read);
++    drop(child_stdout_write);
++    drop(child_stderr);
++
++    let mut is_in_job = windows::Win32::Foundation::BOOL(0);
++    unsafe {
++        IsProcessInJob(
++            process_guard.process_handle(),
++            Some(job_handle.as_handle()),
++            &mut is_in_job,
++        )
++        .map_err(|e| format!("IsProcessInJob failed: {e}"))?;
++    }
++    if is_in_job.0 == 0 {
++        return Err("UIA worker was not created in its kill-on-close Job Object".to_string());
++    }
++
++    let stdin = std::fs::File::from(parent_stdin_write);
++    let stdout = std::fs::File::from(parent_stdout_read);
++    let (line_tx, line_rx) = mpsc::channel();
++    let reader_thread = std::thread::Builder::new()
++        .name("zerodrag-uia-reader".into())
++        .spawn(move || {
++            let reader = std::io::BufReader::new(stdout);
++            for line in reader.lines() {
++                match line {
++                    Ok(line) => {
++                        if line_tx.send(Ok(line)).is_err() {
++                            break;
++                        }
++                    }
++                    Err(error) => {
++                        let _ = line_tx.send(Err(format!("UIA worker read error: {error}")));
++                        break;
++                    }
++                }
++            }
++        })
++        .map_err(|e| format!("failed to spawn UIA reader thread: {e}"))?;
++
++    // Resume only after membership is verified and response reading is ready.
++    let process = match process_guard.resume() {
++        Ok(process) => process,
++        Err(error) => {
++            let _ = reader_thread.join();
++            return Err(error);
++        }
++    };
++
++    Ok(SupervisedWorker {
++        process,
++        stdin,
++        line_rx,
++        job_handle: Some(job_handle),
++        reader_thread: Some(reader_thread),
++    })
++}
