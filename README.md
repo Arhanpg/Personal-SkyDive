@@ -105,9 +105,9 @@ A third sample reviewed 50 additional upstream commits (five per ranked implemen
 A follow-up validation reproduced F-01's lost stop request and F-03's hostname-prefix false positives using temporary minimal harnesses based on the current upstream source semantics. F-02 and F-04 remain source-confirmed but require Windows-specific thread/Job Object failure injection. The new report records deterministic regression tests, proposed fixes, commands and strict NOT RUN boundaries: [finding reproduction and remediation plan](docs/FINDING_REPRODUCTION_AND_REMEDIATION_2026-12-28.md). No upstream source was modified.
 
 
-### Upstream patch proposals for F-01 to F-04
+### Original upstream patch proposals — F-01 to F-04
 
-A follow-up proposal converts all four findings into scoped upstream remediation plans and regression-test requirements. It includes code sketches for the stop-watcher ordering change, fail-closed Escape watcher startup, shared parsed-URL loopback classification, and fail-closed Windows Job Object supervision. The document is a proposal only: upstream repositories remain untouched, and Windows-specific failure injection plus upstream builds/tests remain pending. See [upstream patch proposals F-01 to F-04](docs/UPSTREAM_PATCH_PROPOSALS_F01_F04_2026-12-28.md).
+This is the initial proposal set for the first four findings: stop-watcher ordering, fail-closed Escape-watcher startup, parsed-URL loopback classification, and Windows Job Object supervision. It remains useful historical design material. The register has since expanded to F-01 through F-08, with separate patch branches and reports for F-05 to F-08; see the [current ten-repository audit](docs/TEN_REPOSITORY_IMPLEMENTATION_AUDIT_BATCH_1_2026-12-28.md) and [second-pass status](docs/SECOND_PASS_AUDIT_STATUS_2026-12-28.md). These are review proposals only: no third-party upstream repository was modified.
 
 
 ## Ten-repository source import — completed
@@ -118,17 +118,17 @@ The original archives contain 4,402 files. The remaining **449 binary/non-UTF-8 
 
 Run [verify-source-import.ps1](scripts/verify-source-import.ps1) from Windows PowerShell to verify all ten source counts and audit sidecars, source-index totals, and binary-manifest totals. This verifier does not build or run the upstream applications.
 
-**Testing boundary:** the import and static audit catalogues are complete. Upstream builds, full test suites, Windows desktop automation and runtime validation have not been run by this import. Findings F-01 through F-04 remain PATCH PROPOSED; no upstream fix is claimed.
+**Testing boundary:** source import and static audit catalogues are complete. The current audit tracks findings F-01 through F-08; proposals and harnesses are staged in Personal-SkyDive review branches only. No third-party upstream fix is claimed. Historical captured-snapshot tests and in-session semantic checks are listed separately from unrun upstream Node/Python/Rust/Cargo suites and native Windows/Linux desktop tests. The 296 pre-existing file paths also remain unreconciled byte-for-byte against the original ZIPs.
 
 
 ## Ten-repository implementation audit — batch 1 (2026-12-28)
 
-A subsystem-level review now covers desktop action authorization, local bridge security, emergency stop, process supervision, network endpoint classification, and regression-test readiness across all ten source trees. Four previously tracked upstream defects (F-01 to F-04) were re-confirmed against the current upstream source files. The batch also documents positive control patterns found in Valen, ThinkFlow, LocalDive, and elreco OpenDive, plus explicit regression watchpoints for the other projects.
+A subsystem-level review and a second cross-file pass now cover all ten source trees. Eight source-backed findings (F-01 through F-08) are tracked across Opendive BOT-HARI-01, Freefall, ZeroDrag and Open Skydive/Valen. The other six projects received current-upstream positive-control reviews with explicit residual test requirements. The master report distinguishes staged proposals, executed semantic checks, and native/project test work that remains unrun.
 
 - [Ten-repository implementation audit — batch 1](docs/TEN_REPOSITORY_IMPLEMENTATION_AUDIT_BATCH_1_2026-12-28.md)
 - [Safety regression matrix](docs/SAFETY_REGRESSION_MATRIX_2026-12-28.csv)
 
-Focused validation in this batch: ThinkFlow confirmation/gate tests 488 passed; LocalDive safety tests 550 passed with temporary stubs for unrelated optional GUI/runtime imports; the isolated F-01 semantic harness 3 passed. Elreco's custom-gateway test could not start because eventsource-parser was unavailable. Native Windows tests, full project suites, and the 296-path byte-hash reconciliation remain pending. No upstream third-party code was modified.
+Validation remains bounded: captured-snapshot ThinkFlow confirmation/gate tests 488/488 and LocalDive safety tests 550/550 passed; the F-01 semantic harness passed 3/3. In-session proposal checks passed for F-05 (3 cancellation scenarios), F-06 (3), F-07 (8 mode-policy cases) and F-08 (8 token cases); F-02 had five semantic startup scenarios and F-03 had seven Node harness tests pass. The F-04 harness is declared but not run. F-05–F-08 committed Node harness files were not run with node --test; Rust/Cargo, complete upstream suites, native OS tests and the 296-path ZIP byte-hash reconciliation remain pending. No third-party upstream repository was modified.
 
 
 ## Original ZIP integrity reconciliation
