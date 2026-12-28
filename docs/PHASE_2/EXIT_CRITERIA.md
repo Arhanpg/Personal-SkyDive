@@ -34,10 +34,11 @@
 - [x] Playwright desktop and mobile browser scenarios.
 - [x] CI workflow for Node/pnpm typecheck, production build and Chromium E2E.
 - [x] Windows typecheck and production build CI job.
-- [ ] Generated pnpm lockfile committed after CI resolves the complete workspace.
-- [ ] Linux and Windows typecheck/build CI pass on final PR head.
-- [ ] Linux Chromium E2E suite passes on final PR head.
-- [ ] Review screenshot/trace artifacts and accessibility limitations.
+- [x] Generated pnpm lockfile committed and verified by frozen installs on Linux and Windows.
+- [x] Linux and Windows typecheck/build CI passed on the verified PR head.
+- [x] Linux Chromium desktop/mobile E2E suite passed (20/20 tests), including axe WCAG A/AA audits.
+- [x] CI uploaded Playwright screenshots, traces and HTML report; accessibility/test limitations are documented in `ACCESSIBILITY_AND_RESPONSIVE.md` and `TEST_STRATEGY.md`.
+- [ ] Product-owner visual review of the uploaded screenshots and interaction prototype.
 - [ ] Product-owner visual/interaction sign-off.
 
 ## Explicitly not Phase 2 deliverables
@@ -49,4 +50,4 @@
 - Model/provider orchestration — Phase 7.
 - Browser automation, real microphone, cloud services, authentication and device pairing — later roadmap phases.
 
-Do not mark Phase 2 signed off until the generated lockfile is committed and final CI is green. A successful UI simulation is not native OS validation.
+All automated engineering exit criteria are met on the verified PR head. Product-owner visual review and manual merge of PR #13 remain pending. A successful UI simulation is not native OS validation; only the later native phases can satisfy the OS-level requirements.
