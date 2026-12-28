@@ -10,7 +10,7 @@
 |---|---|
 | Monorepo | Workspace boundaries for desktop, web, shared contracts/UI, Rust crates, Java control-plane, browser extension, infrastructure and tests |
 | Toolchains | Pinned Node.js/pnpm, Rust, Java, Gradle, Spring Boot, React, TypeScript and Vite |
-| Locking | pnpm workspace lockfile, Cargo workspace lockfile, Gradle wrapper distribution and checksum |
+| Locking | pnpm workspace lockfile (exact CLI installed by CI; lockfile excludes package-manager boot metadata), Cargo workspace lockfile, Gradle wrapper distribution and checksum |
 | Contracts | JSON Schema Draft 2020-12 v1 contracts and OpenAPI 3.1.1 API specification |
 | Language mirrors | Typed TypeScript interfaces, Rust structs/enums and Java records |
 | Compatibility checks | Positive/negative fixtures, wire vocabulary checks, OpenAPI reference checks and Rust/Java smoke tests |
