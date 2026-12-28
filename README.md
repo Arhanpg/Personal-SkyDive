@@ -253,3 +253,8 @@ A current-upstream review confirms the stdio-only MCP server uses one pending re
 A live-source review confirms custom hostnames resolve once to a loopback/active-local IPv4 address and the returned numeric IP is bound directly; no second DNS lookup changes the listener. The explicit wildcard 0.0.0.0 mode uses the accepted socket's actual destination IP/port for Host matching. Requests require a 32-byte random bearer token compared in constant time, and Origin headers are rejected. Existing Rust tests cover custom address parsing, DHCP changes, MagicDNS, exact loopback/wildcard Host checks, credentials and Origin. The tests were inspected but not run; native Windows network/ACL tests remain outstanding. No new defect promoted.
 
 - [Detailed network/auth review](WINDOWS_SKYDIVE_NETWORK_AUTH_REVIEW_2026-12-28.md)
+## ThinkFlow Authorizer and Python execution review (2026-12-28)
+
+A current-upstream source review verifies the full chain: AST-based CodeCheck → per-run Authorizer → final dispatch admission → bounded driver call. CodeCheck restricts syntax/imports and blocks thread/process/native/dynamic-code escape paths; Gate enforces mode, scope and confirmation; Pause/Stop cancel and reset the worker. Input calls are bounded at 15s, read calls at 60s. An unconfirmed reset is retried; Guide/Dry-Run are withheld, while Act can proceed after fresh authorization, a behavior covered by tests. No new defect promoted. Current upstream tests were inspected but not run; the required native integration case is proving an old worker cannot dispatch during a later Act call after a failed/late reset.
+
+- [Detailed Authorizer/code-execution review](docs/THINKFLOW_AUTHORIZER_CODE_EXECUTION_REVIEW_2026-12-28.md)
