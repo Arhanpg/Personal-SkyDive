@@ -242,3 +242,9 @@ A patch is staged on [`patches/valen-f08-strong-env-bridge-token`](https://githu
 - [Four-case patch-contract harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/valen-f08-strong-env-bridge-token/upstream-patches/valen/f08-strong-env-bridge-token.test.mjs)
 
 Both patch hunks match the current upstream source exactly and counts are consistent (9→11 and 9→48); eight in-session token cases passed the semantic pattern check. The Node harness declares four tests but was not run with `node --test`; upstream tests and multi-user OS tests remain NOT RUN. This is a configuration-hardening finding, not a claim that the generated discovery token is weak or that arbitrary remote hosts can connect. Upstream remains unchanged.
+
+## OpenDive (elreco) MCP lifecycle second review (2026-12-28)
+
+A current-upstream review confirms the stdio-only MCP server uses one pending request, single-use observation IDs, 30-second expiry, Stop/AbortSignal invalidation and close cleanup. The Electron adapter forces Guard review mode to all for MCP and routes desktop actions through requireReview, preserving local confirmation even if ordinary desktop review is set to automatic. Three unit tests and a real stdio smoke script exist but were inspected, not run. Remaining validation: fake-clock expiry, disconnect during desktop_act, and interactive approval tests across supported operating systems. No new defect promoted.
+
+- [Detailed MCP lifecycle review](docs/OPENDIVE_ELRECO_MCP_LIFECYCLE_REVIEW_2026-12-28.md)
