@@ -73,3 +73,16 @@ The connected GitHub integration could push to Personal-SkyDive but had read-onl
 ## Recommended next engineering gate
 
 Prioritize: (1) Windows-native F-02 Escape-watcher and F-04 Job List/handle/process-tree tests; (2) ZeroDrag F-05/F-06 cancellation and F-07 Wayland hook-failure tests; (3) Valen F-08 cross-transport token tests; (4) ThinkFlow real-driver reset-failure/late-worker test; (5) LocalDive MCP always-confirm / goal-consent cases; then run platform-specific gateway, permission and MCP suites for positive-control projects.
+
+## Batch 1 live-source revalidation (2026-12-28)
+
+F-01, F-02 and strict F-04 patch proposals were re-fetched from Personal-SkyDive review branches and compared against the current upstream default-branch files. The exact upstream source blob SHAs still match the source pins recorded in their handoff reports. All 11 old-side patch hunk contexts and all unified-diff hunk counts passed.
+
+Additional local deterministic evidence:
+- Combined F-01/F-02/F-04 contract-model tests: 16 passed, 0 failed.
+- Read-only patch-context validator tests: 5 passed, 0 failed.
+- Python bytecode compilation: passed.
+
+These are model and patch-integrity checks, not upstream application tests. TypeScript build/tests, Rust formatting/compilation/Cargo tests, full-checkout git apply checks and native Windows failure-injection tests remain NOT RUN. No third-party upstream source was modified; F-01, F-02 and F-04 remain PATCH PROPOSED.
+
+Detailed evidence: [BATCH_1_LIVE_SOURCE_RECHECK_2026-12-28.md](BATCH_1_LIVE_SOURCE_RECHECK_2026-12-28.md).
