@@ -1,4 +1,4 @@
-# Jiwa — custom gateway and platform permission second review
+# Jiwa — custom gateway, platform permissions and action-guard second review
 
 **Date:** 2026-12-28  
 **Upstream:** [AryaBandhu/jiwa](https://github.com/AryaBandhu/jiwa), branch `main`  
@@ -6,7 +6,7 @@
 
 ## Review result
 
-**No new confirmed defect promoted.** Live upstream Jiwa retains the parsed custom-gateway policy and root-bound credential behavior. This review also clarifies how its permission states differ from the newer sibling OpenSky v0.9.19 implementation.
+**No new confirmed defect promoted.** Live upstream Jiwa retains the parsed custom-gateway policy, root-bound credential behavior and a multi-layer action guard. This review also clarifies how its permission states differ from the newer sibling OpenSky v0.9.19 implementation.
 
 ## Gateway and credential binding
 
@@ -51,3 +51,30 @@ These current upstream tests were inspected but **NOT RUN** in this review. No n
 ## Disposition
 
 **Positive control; no patch proposed.** Run Jiwa's current Node tests and native desktop integration. Prioritize custom URL/DNS boundary behavior, credential-root changes, macOS TCC repair limits, GNOME portal permission state, and Windows standard-versus-elevated input plus microphone privacy behavior.
+
+## Action approval, irreversible operations and secret handling — second cross-file review
+
+The current live upstream source was also followed through the actual dispatch path, not just the policy helpers.
+
+### Guard and dispatch lifecycle
+
+- The main desktop dispatcher calls `Guard.before()` for eligible input steps and then `Guard.after()` to verify the visible result. Stop/cancel calls the guard reset path, aborts the active controller, invalidates the current observation and increments the task epoch.
+- Each approval is tied to the exact active app, foreground window, accessibility target and captured frame. After the approval UI returns, the guard checks cancellation, waits briefly, checks the active app/window again and revalidates the frame/target before allowing dispatch.
+- A target that changes after approval is rejected rather than silently retargeted. A failed or uncertain native press is not retried as a pointer click. A no-effect click is marked unverified and the same input cannot be repeated while the screen remains unchanged.
+- The send path takes a fresh baseline before the submission, checks the approved draft/window, and requires fresh post-action evidence rather than counting an older receipt.
+
+### Intent, review modes and irreversible consequences
+
+`controls/policy.js` lists send, pay, delete, upload, grant and run as consequential classes. A request-scoped intent decision must explicitly allow them; absent scope or a refusal blocks the step and tells the model not to find another route for the same request. A model-provided effect can add a risk, but locally detected risks from the control/app/key are independently checked and are not removed by the model's effect.
+
+Jiwa's default review level is `never` (hands-free), which is an explicit product design. In that mode an explicitly requested delete that goes to Trash/Bin may proceed without a separate prompt; permanent deletion and other irreversible consequences still ask. Users can select the stricter `all` mode or other review levels. The README warns that detection can fail and tells users to type passwords and verification codes themselves.
+
+### Secret handling
+
+`controls/secrets.js` detects password/code/OTP/PIN/card/Aadhaar/PAN values and hands them back to the user rather than typing them. `Guard.before()` also asks the native accessibility layer whether the focused control is a secure field and hands it back if so. The secret is not repeated in the model-facing recovery instruction.
+
+### Regression coverage inspected
+
+`test/control-guard.test.js` has focused cases for app/window/target binding, preventing approvals from being created by model text, fresh draft/receipt checks, unverified-click no-repeat, changed target rejection, no pointer retry after a native press failure, Stop during approval/verification, timeout cancellation and sensitive workflow review overrides. The current tests were inspected but **NOT RUN**. The historical 550/550 result elsewhere in this ten-project report applies to the captured LocalDive snapshot, not Jiwa.
+
+**No new confirmed defect promoted.** The current implementation depends in part on control names, app identity, keyboard context and heuristic consequence detection. Run the native UI test matrix for standard/elevated Windows windows and secure input fields; test irreversible actions on unfamiliar/unlabelled controls; verify refusal and explicit scope across multi-step tasks; and retain `reviewMode: all` for users who require a prompt on every action.
