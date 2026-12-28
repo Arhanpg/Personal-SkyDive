@@ -43,7 +43,7 @@ flowchart TD
 | Rate limit / 429 | Honour retry-after and stop when budget expires | Never use browser or another helper to evade the limit |
 | Login expiry, MFA, CAPTCHA, bot challenge, age/consent gate | Pause for user | SkyDive may only present the visible session for manual user resolution; no automated solver, credential extraction or session cloning |
 | Permission denied / private target / unsupported API scope | No automatic provider switching | No fallback; return a typed denied/unavailable result |
-| Unsupported Home/For You feed API endpoint | No | No fallback to bulk feed extraction; an operator may manually use their own browser while SkyDive performs only explicitly scoped UI observation |
+| Unsupported Home/For You feed API endpoint | No API fallback; separate UI observation operation only | The social MCP tool can explicitly invoke a distinct, user-directed SkyDive visible-UI observation of a bounded number of rendered cards/screens. This is not an API fallback and must not inspect hidden endpoints, source code, background requests or off-screen content. |
 | Media helper unavailable or corrupt media | One bounded integrity-safe retry if transient | No alternate downloader solely to get around provider/source restrictions |
 | MCP transport unavailable | Client reconnect/backoff | A local agent may queue a job, but it must not silently switch to a different data-acquisition method |
 
