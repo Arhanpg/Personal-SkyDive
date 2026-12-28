@@ -20,8 +20,23 @@ The product blueprint was accepted as the working baseline in [PR #5](https://gi
 - [Phase 0 product charter, threat model and baseline](docs/PHASE_0/README.md)
 - [Phase 0 software requirements specification](docs/PHASE_0/SOFTWARE_REQUIREMENTS_SPECIFICATION.md)
 - [Phase 0 test strategy and evidence plan](docs/PHASE_0/TEST_STRATEGY.md)
+- [Phase 1 monorepo, toolchain and shared contracts](docs/PHASE_1/README.md)
+- [Phase 1 monorepo layout](docs/PHASE_1/MONOREPO_LAYOUT.md)
+- [Phase 1 toolchain baseline](docs/PHASE_1/TOOLCHAIN_BASELINE.md)
+- [Phase 1 contract guide](docs/PHASE_1/CONTRACTS_GUIDE.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-**Important status boundary:** these documents define the application to build; they do not claim that a unified desktop/web/iOS product has already been implemented. Phase 0 is a documentation/governance baseline; the unified runtime begins in later implementation phases. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
+**Important status boundary:** these documents define the application to build; they do not claim that a unified desktop/web/iOS product has already been implemented. Phase 0 is merged and establishes the product/security requirements baseline. Phase 1 is now building the monorepo, toolchain and language-neutral contracts; it does not yet claim a runnable desktop/web product. Application runtime work starts in the later implementation phases. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
+
+## Current development foundation
+
+- `apps/desktop/` and `apps/web/` establish future application boundaries; actual desktop runtime begins in Phase 3 and web operator UI in Phase 14.
+- `packages/contracts/` holds JSON Schema v1, OpenAPI, fixtures and TypeScript mirrors. `crates/contracts/` and `services/control-plane/` contain Rust and Java mirrors.
+- `toolchain.versions.json`, `rust-toolchain.toml`, `.nvmrc`, `.java-version` and the Gradle wrapper pin build tools and framework baselines.
+- Phase 1 CI validates contract fixtures and cross-language wire vocabulary on Windows/Linux, and compiles Rust/Java contract mirrors.
+- No live service endpoint, cloud resources, OS capture/input or application GUI is created in Phase 1.
+
+See [Phase 1 exit criteria](docs/PHASE_1/EXIT_CRITERIA.md) for build and CI evidence still required.
 
 ## Current repository structure
 
