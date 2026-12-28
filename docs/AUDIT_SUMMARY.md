@@ -299,3 +299,10 @@ The positive-control review also clarified two runtime gates: ThinkFlow intentio
 - [Batch 5 regression-hardening proposals and validation limits](docs/BATCH_5_REGRESSION_HARDENING_PROPOSALS_2026-12-28.md)
 - [LocalDive R01 review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/localdive-allow-risky-always-confirm-tests/upstream-patches/localdive)
 - [OpenDive R02 review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/opendive-observation-expiry-inflight-stop-tests/upstream-patches/opendive)
+
+## Batch 6 — ThinkFlow driver-backed MCP CI proposal (2026-12-28)
+
+R03 is staged on [patches/thinkflow-driver-reset-ci-coverage](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/thinkflow-driver-reset-ci-coverage). It adds a CI step after the pinned computer-use setup to run `bridge/tests/test_code_loop_mcp.py`, and includes that test path in the `linux-remote-start` job selector. The purpose is to prevent the test module's `pytest.importorskip("computer_use_agent.connection")` guard from silently skipping the integration where CI already has the driver installed.
+
+The local contract harness passed **5/5** checks; the patch has two structurally valid hunks and exact old-side context checks against upstream blobs at head `996823fbbc30996ec81050c121cf8740115e74bd`. The upstream test and workflow were NOT RUN or modified. R03 only enables existing cut/Pause/Stop integration tests; failed/late-reset overlap across a subsequent Act call remains a separate unverified native-driver requirement. Full details: [BATCH_6_THINKFLOW_DRIVER_CI_PROPOSAL_2026-12-28.md](BATCH_6_THINKFLOW_DRIVER_CI_PROPOSAL_2026-12-28.md).
+
