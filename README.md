@@ -15,6 +15,7 @@ The detailed product plan is under review in [PR branch: product/personal-skydiv
 - [Target architecture and trust boundaries](docs/PERSONAL_SKYDIVE_TARGET_ARCHITECTURE.md)
 - [Technology stack decision record](docs/PERSONAL_SKYDIVE_STACK_DECISION_RECORD.md)
 - [18-phase implementation roadmap](docs/PERSONAL_SKYDIVE_PHASED_IMPLEMENTATION_ROADMAP.md)
+- [YouTube/Instagram MCP fallback integration contract](docs/SOCIAL_MCP_FALLBACK_INTEGRATION.md)
 - [Feature-to-source traceability matrix](docs/PERSONAL_SKYDIVE_FEATURE_TRACEABILITY.csv)
 
 **Important status boundary:** these documents define the application to build; they do not claim that a unified desktop/web/iOS product has already been implemented. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
