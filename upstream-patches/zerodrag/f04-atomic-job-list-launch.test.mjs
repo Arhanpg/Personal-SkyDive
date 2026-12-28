@@ -122,6 +122,21 @@ test('worker membership verification and reader startup happen before ResumeThre
   assert.ok(membership >= 0 && reader > membership && resume > reader);
 });
 
+test('Windows API type imports and pipe failure cleanup are explicit', () => {
+  const addedLines = patch.split(/\r?\n/).filter((line) => line.startsWith('+')).join('\n');
+  assert.match(addedLines, /use windows::Win32::Foundation::HANDLE;/);
+  assert.match(addedLines, /PROCESS_INFORMATION,/);
+  assert.match(addedLines, /if let Err\(error\) = unsafe \{\s*CreatePipe/);
+  assert.match(addedLines, /CloseHandle\(read_pipe\)/);
+  assert.match(addedLines, /CloseHandle\(write_pipe\)/);
+});
+
+test('worker drop avoids an unbounded stdout-reader join', () => {
+  const addedLines = patch.split(/\r?\n/).filter((line) => line.startsWith('+')).join('\n');
+  assert.match(addedLines, /reader_thread\.is_finished\(\)/);
+  assert.match(addedLines, /Otherwise detach it/);
+});
+
 test('patch uses atomic job-list creation and avoids post-start assignment', () => {
   const addedLines = patch.split(/\r?\n/).filter((line) => line.startsWith('+')).join('\n');
   assert.match(addedLines, /CREATE_NO_WINDOW \| CREATE_SUSPENDED \| EXTENDED_STARTUPINFO_PRESENT/);
