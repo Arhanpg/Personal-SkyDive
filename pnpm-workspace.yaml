@@ -1,3 +1,9 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+engineStrict: true
+saveExact: true
+strictPeerDependencies: true
+autoInstallPeers: false
+pmOnFail: ignore
