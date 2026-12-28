@@ -12,8 +12,9 @@ function parseHunks(source) {
     if (!match) continue;
     let oldCount = 0;
     let newCount = 0;
-    for (let j = i + 1; j < lines.length && !lines[j].startsWith('diff --git '); j++) {
+    for (let j = i + 1; j < lines.length; j++) {
       const line = lines[j];
+      if (line.startsWith('diff --git ') || line.startsWith('--- ') || line.startsWith('+++ ')) break;
       if (line.startsWith('@@ ')) break;
       if (line.startsWith(' ') || line.startsWith('-')) oldCount++;
       if (line.startsWith(' ') || line.startsWith('+')) newCount++;
