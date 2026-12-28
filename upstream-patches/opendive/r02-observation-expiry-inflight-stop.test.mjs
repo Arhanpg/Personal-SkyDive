@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 
-const patch = fs.readFileSync(new URL('./R01-observation-expiry-inflight-stop.patch', import.meta.url), 'utf8');
+const patch = fs.readFileSync(new URL('./R02-observation-expiry-inflight-stop.patch', import.meta.url), 'utf8');
 
 test('observation expiry is tested with a deterministic 30000ms timer', () => {
   assert.match(patch, /delay === 30000/);
