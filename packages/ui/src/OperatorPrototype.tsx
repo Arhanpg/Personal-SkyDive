@@ -493,10 +493,10 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
   return (
     <div className={`app-shell surface-${surface}`}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <aside className="sidebar" aria-label="Primary navigation">
+      <aside className="sidebar" aria-label="Operator sidebar">
         <Brand />
         <div className="sidebar__workspace"><span className="workspace-avatar">S</span><span><strong>Personal workspace</strong><small>Local-first operator</small></span><Icon name="chevron-down" size={15} /></div>
-        <nav className="side-nav">
+        <nav className="side-nav" aria-label="Primary navigation">
           <div className="nav-group-label">WORKSPACE</div>
           {NAV.slice(0, 4).map(item => <NavButton key={item.key} item={item} active={view === item.key} onClick={() => navigate(item.key)} />)}
           <div className="nav-group-label nav-group-label--spaced">CONFIGURE</div>
@@ -519,7 +519,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
             {surface === "web" ? <Button size="sm" variant={connected ? "secondary" : "danger"} icon={connected ? "wifi" : "wifi-off"} onClick={simulateOffline}>{connected ? "Demo link online" : "Reconnect demo"}</Button> : <Badge tone="info" icon="monitor">Desktop prototype</Badge>}
             <Button size="sm" variant="quiet" icon={theme === "dark" ? "sun" : "moon"} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")} />
             <Button size="sm" variant={highContrast ? "primary" : "quiet"} icon="eye" aria-label="Toggle high contrast" aria-pressed={highContrast} onClick={() => setHighContrast(value => !value)} />
-            <Button size="sm" variant="secondary" icon="command" onClick={() => setCommandOpen(true)}><span className="command-button-label">Command</span><Kbd>Alt</Kbd><Kbd>⇧</Kbd><Kbd>Space</Kbd></Button>
+            <Button size="sm" variant="secondary" icon="command" aria-label="Open command bar" onClick={() => setCommandOpen(true)}><span className="command-button-label">Command</span><Kbd>Alt</Kbd><Kbd>⇧</Kbd><Kbd>Space</Kbd></Button>
           </div>
         </header>
 
