@@ -49,3 +49,12 @@ The two old-side patch hunks are checked against freshly fetched upstream blobs,
 Current Valen Team upstream main identifies package version 0.6.7 (the Personal-SkyDive imported archive is 0.6.5). The shared bridge HTTP core rejects only an empty token, while the existing discovery TOKEN_PATTERN requires 32–256 printable ASCII characters. The private bridge also delegates to this same core. The proposal applies TOKEN_PATTERN at that shared point.
 
 Patch evidence: bridge.mjs 9→11 and tests/bridge.test.mjs 9→48; both old-side contexts match the current live upstream. Eight token-pattern examples passed in-session. Four Node tests are declared but not run with node --test; npm and OS tests remain NOT RUN. The finding is P3 configuration hardening for explicitly supplied environment credentials; generated discovery tokens are already random and correctly sized.
+
+
+## F-08 private-IPC regression coverage addition
+
+The review patch now adds a dedicated case in tests/ipc.test.mjs in addition to the HTTP/controller case in tests/bridge.test.mjs. It calls startPrivateBridge() with a weak token and asserts that the shared createBridgeHttpServer() token guard rejects before the private socket starts. This tests the private-transport call path directly rather than relying only on static evidence that it delegates to the same core.
+
+The token policy intentionally mirrors the existing discovery validator: both apply TOKEN_PATTERN to token.trim(). Thus leading/trailing whitespace is normalized consistently by both routes, while embedded whitespace/control characters are rejected. This is an explicit normalization rule, not a mismatch between discovery and runtime validation.
+
+The patch now contains three file sections and three hunks. Full upstream Node tests and cross-platform private-IPC tests remain NOT RUN.
