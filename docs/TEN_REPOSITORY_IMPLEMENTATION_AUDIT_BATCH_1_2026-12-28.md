@@ -1,0 +1,173 @@
+# Ten-repository implementation audit — batch 1
+
+**Prepared:** 2026-12-28  
+**Repository:** Arhanpg/Personal-SkyDive  
+**Review type:** subsystem-focused static audit, source-backed finding verification, and selected isolated tests
+
+## Executive summary
+
+This batch audits control-plane behavior across all ten preserved implementations, focusing on desktop action authorization, local bridge security, emergency stop, process supervision, network endpoint classification, and testability.
+
+Four previously tracked defects were re-confirmed against the current upstream default-branch files:
+
+| ID | Project | Finding | Priority | Current upstream status |
+|---|---|---|---:|---|
+| F-01 | Opendive — BOT-HARI-01 | Stop marker can be deleted between PID publication and watcher initialization | P2 | OPEN; patch proposal staged in Personal-SkyDive |
+| F-02 | Freefall for Windows | Escape-watcher thread creation failure is ignored while the session worker starts | P2 | OPEN; Windows failure injection pending |
+| F-03 | ZeroDrag | Hostname-prefix checks can classify remote hostname lookalikes as loopback | P3 | OPEN; parsed-URL remediation proposed |
+| F-04 | ZeroDrag | UIA worker can be returned without confirmed Job Object assignment or reader-thread startup | P3 | OPEN; native Windows lifecycle testing pending |
+
+**No fifth high-confidence defect was promoted in this batch.** That is not a claim that the other six projects are defect-free. Several received positive control-pattern reviews and explicit regression watchpoints rather than a vulnerability finding.
+
+Focused tests passed from the captured source snapshots: ThinkFlow confirmation/action-gate tests **488/488**, LocalDive safety tests **550/550** under an isolated test setup with temporary stubs for unrelated GUI/runtime imports, and the independent F-01 semantic harness **3/3**. Elreco's custom-gateway test could not start because the environment lacks eventsource-parser. No complete application build, complete test suite, or native Windows failure-injection run is claimed.
+
+## Scope, evidence, and limitations
+
+The ten implementations directories are audited source copies imported from the uploaded ZIP snapshots. Their UPSTREAM.md files record archive names, SHA-256 checksums, package versions where available, file counts, and licensing notes. Most archives do not contain .git metadata, so their exact originating upstream commit cannot be inferred from the ZIP alone.
+
+For F-01 through F-04, the relevant source files were additionally re-fetched from the live upstream repositories' default branches on 2026-12-28. The upstream blob identifiers are included below. The upstream repositories were readable but the connected GitHub account did not have push permission to those three repositories. No third-party upstream source was changed.
+
+An inline audit header is navigation metadata, not a line-by-line code explanation. This report records what was inspected and the tests that were actually run; inferred behavior and proposed test cases are labelled accordingly.
+
+The original source ZIP binaries were not present in the available Library search results during this batch; only source-transfer JSONL/CSV exports were available. Therefore the earlier **296 pre-existing repository paths** remain path-covered but not byte-for-byte reconciled against the original ZIP members. This batch does not claim to close that integrity gap.
+
+## Project-by-project review
+
+### 01 — Opensky (saadkamal/opensky)
+
+**Inspected:** implementations/01-opensky/source/app/gateway-url.js, with adjacent proxy and permissions paths reviewed in the imported source snapshot.
+
+The gateway utility parses the supplied URL and applies an explicit HTTP policy. Plain HTTP is accepted only for the exact loopback allowlist or hosts classified as private; remote gateways must use HTTPS. The current loopback allowlist is deliberately narrow (localhost, 127.0.0.1, and [::1]). This is fail-closed for other valid addresses in 127.0.0.0/8 rather than a remote-host false positive.
+
+**No confirmed defect promoted.** Retain tests for hostname lookalikes, credentials in URLs, invalid ports, IPv6 literals, and proxy bypass behavior. Verify that only parsed loopback addresses—not strings which merely begin with a loopback-looking prefix—can bypass a configured proxy. Test the permission UI against actual platform capability checks rather than treating a helper executable's presence as proof that input or screen capture works.
+
+**Next validation:** run gateway/proxy and permissions tests on Windows, macOS, X11, and supported Wayland sessions. Include localhost.attacker.example, 127.0.0.1.attacker.example, and IPv6 loopback cases.
+
+### 02 — Open Skydive (Valen Team)
+
+**Inspected:** implementations/02-open-skydive-valen/source/src/safety-floor.mjs and implementations/02-open-skydive-valen/source/desktop/bridge.mjs.
+
+The safety floor distinguishes ordinary actions from sensitive fields, dangerous key presses, messages, and high-risk operations. Its comments and control flow explicitly avoid treating the absence of a risky keyword as proof that an action is safe. Turbo-send behavior is constrained by session context, and sensitive drafts or fields still trigger review paths.
+
+The local bridge has several strong defensive controls: 32-byte random bridge tokens, Bearer authorization, constant-time digest comparison, bounded request/discovery sizes, structured discovery-record validation, PID liveness checks, stale-record handling, symlink rejection, and restrictive filesystem permissions. On POSIX it verifies user ownership and directory/file modes (0700/0600) and opens the discovery file without following symlinks where supported. On Windows it validates the DACL against the current user plus approved system principals and refuses to write a discovery file if privacy cannot be established.
+
+**No confirmed defect promoted.** These controls deserve direct negative tests at the network boundary: absent/wrong/replayed tokens, stale PID, malformed discovery JSON, overlarge request bodies, symlink replacement, ACL drift, and shutdown while requests are in flight. Verify every startup path binds only to loopback where intended; a secure discovery file does not by itself prove that every listener configuration is local-only.
+
+**Next validation:** run bridge and safety-floor tests with injected fake ACL/process adapters, followed by Windows ACL tests on a real Windows runner.
+
+### 03 — Windows Skydive (DollarAkshay/Windows-Skydive)
+
+**Inspected:** implementations/03-windows-skydive/source/src/network.rs.
+
+The custom-network resolver accepts a constrained hostname form, resolves names, and only returns an IPv4 address if it is loopback or belongs to an active local adapter. It explicitly filters unspecified and loopback adapter addresses during enumeration and has special handling for the Tailscale CGNAT range plus the tunnel adapter identity. The unit-test cases reject scheme-bearing strings, explicit ports, malformed IPv4 and raw IPv6 in the current custom-address input path.
+
+**No confirmed defect promoted.** The current implementation is IPv4-oriented. That is a documented compatibility boundary to test, not a finding that IPv6 is accidentally supported. Native Windows tests should cover DHCP changes, disconnected adapters, duplicate addresses, VPN/Tailscale interface changes, DNS rebinding between validation and connection, and a hostname which resolves first to a local address and later to a remote one.
+
+**Next validation:** run the Rust unit tests and a Windows adapter integration matrix; confirm that the final connection uses the validated address rather than resolving the hostname again without equivalent checks.
+
+### 04 — openSkydive (ThinkFlowLab)
+
+**Inspected:** implementations/04-openskydive-thinkflow/source/bridge/openskydive_bridge/authorizer.py, bridge/tests/test_confirmation.py, and bridge/tests/test_gate.py.
+
+The Authorizer is a per-run gate, not just a keyword prompt. Its documented design tracks the user app, the app receiving input, pause/takeover state, repeated-click agreements, and whether global input escaped the gate's view. The gate tests explicitly distinguish input-producing calls from read-only calls, require confirmation for risky steps, and refuse input in guide/dry-run modes. Confirmation tests verify per-request identifiers, that a foreign identifier cannot answer a request, that a repeated answer is ignored, and that late answers after cancellation do not re-authorize a step.
+
+**Focused test result:** test_confirmation.py and test_gate.py — **488 passed, 0 failed** from the captured source snapshot, using Python 3.13.
+
+**No confirmed defect promoted.** Continue testing dynamic invocation, aliases, helper functions, background tasks, cancellation races, repeated-click agreement expiry, and steps where a model generates code that is hard to statically classify. Keep an always-confirm mode available; heuristic classification should not be treated as an authorization boundary on its own.
+
+### 05 — localdive (EschatiaLabs/localdive)
+
+**Inspected:** implementations/05-localdive/source/src/localdive/safety/killswitch.py, safety/policy.py, and implementations/05-localdive/source/tests/test_safety.py.
+
+The KillSwitch uses separate stop and pause events. A stop wakes paused work, check() raises a dedicated stop/pause exception, and wait() returns when control resumes or raises when the task is stopped. The policy evaluates the control being pressed, the target, the current window, and the deed being performed; it does not rely only on a window title. Payment and credential decisions remain confirm-required even when the risky-action override (yolo) is enabled. System permission/password dialogs are forbidden to the agent even under that override. The test module contains multilingual risky-control cases, system-dialog fixtures, shortcut aliases, card-number checks, and safe-action counterexamples.
+
+**Focused test result:** test_safety.py — **550 passed, 0 failed** using a copied isolated test module. Temporary import stubs were supplied for unrelated optional GUI/screen-capture/config-serialization packages absent from the environment (PySide6, mss, and tomli_w). The safety logic and test cases came from the captured source snapshot; no real desktop was accessed. This is not the complete LocalDive test suite.
+
+**No confirmed defect promoted.** Risk labels remain heuristic and should be regression-tested for new locales, unfamiliar UI controls, ambiguous labels, coordinates without a verified target, and new URI/file-launch schemes. Verify that stop checks bracket every long-running or irreversible action and are not skipped after retries/timeouts.
+
+### 06 — Freefall for Windows (voyager67/freefall-windows)
+
+**Inspected live upstream:** clients/windows-app/src-tauri/src/session_worker.rs blob 3012719223faa7419fb4b353f5882b8d5fc6d156; Tauri setup call site clients/windows-app/src-tauri/src/lib.rs blob 9e5e0e19d2cd0b2fb577e60b8bf5eb114a0b40b5.
+
+**F-02 remains confirmed and OPEN.** The Windows-only freefall-esc-watcher thread uses Builder::spawn(...) but discards its Result. The ordinary freefall-session worker is then started and the SessionHandle is returned. Thus an Escape-watcher startup failure can be silent while the runtime is registered. The ordinary worker's own spawn uses expect, which can panic rather than allowing setup to return a structured error.
+
+The repository has a separate Windows input-monitor path with stronger readiness/error handling; do not mistake that separate hook monitor for the dedicated physical_escape_down() Escape thread tracked by F-02.
+
+**Required correction:** make worker startup return Result, propagate the Escape-thread spawn error, signal watcher readiness before exposing the session handle, own the watcher with a stop flag and join handle, and clean it up if session-worker startup fails.
+
+**Next validation:** inject watcher-thread creation failure and session-thread creation failure; prove no SessionHandle is published unless both required workers are ready. Run on native Windows because the failure and keyboard polling path are platform-specific. No native test was run in this batch.
+
+### 07 — ZeroDrag (GeekLuffy/ZeroDrag)
+
+**Inspected live upstream:**
+
+- crates/zerodrag-llm/src/gemini.rs blob 882e79f1d752189530e7ff17b3f776bbaac5b2ce
+- crates/zerodrag-llm/src/anthropic.rs blob aa31594f93552134d93ecedf22f2565eefd55d14
+- crates/zerodrag-win/src/uia.rs blob 8a1115e4e9f5a4e9097f9b0b12229fb81945b2b3
+
+**F-03 remains confirmed and OPEN.** Gemini and Anthropic each use duplicated string-prefix logic for loopback URLs. Remote authorities such as localhost.attacker.example and 127.0.0.1.attacker.example satisfy those prefixes even though their parsed hosts are not loopback. The consequence is incorrect no_proxy() selection for a remote endpoint; do not overstate that as an automatic credential leak. Replace both predicates with one parsed-URL helper that checks the scheme and parsed host/IP, then test that the provider builders use the shared helper.
+
+**F-04 remains confirmed and OPEN.** Job Object creation/configuration can return None, the caller converts that to handle 0, process assignment errors are ignored, and the stdout-reader thread spawn result is discarded. The function can return SupervisedWorker without confirmed OS supervision or a reader. Errors after process creation also need explicit child termination/wait cleanup. Even checking AssignProcessToJobObject is insufficient for an absolute guarantee because the current Command::spawn() starts the process before assignment. Strict supervision requires a suspended child, assignment, then resume.
+
+**Next validation:** table-driven URL classification tests for both providers; injectable failure tests for Job Object creation/configuration/assignment, pipe extraction and reader-thread spawn; then a native Windows parent-termination integration test. No ZeroDrag Rust build or native Windows test was run in this batch.
+
+### 08 — OpenDive (elreco/opendive)
+
+**Inspected:** implementations/08-opendive-elreco/source/app/mcp-server.js, app/permissions.js, and app/gateway-url.js.
+
+The MCP server is explicitly stdio-based; this file creates no network listener. It allows only one pending request, accepts strict action schemas with bounded inputs, requires a current observation UUID, expires the observation after 30 seconds, invalidates it on stop, refuses stale observations, and closes the desktop controller when the session closes. Resume does not replay an action or restore an old screenshot. The body parser and request layer also have bounded-size/abort handling in the bridge code. Permission repair is scoped to a known application bundle ID and a single permission category; it is exposed as an explicit operation rather than a silent permission reset. The custom gateway requires HTTPS for remote endpoints and only allows HTTP for exact loopback names.
+
+**Test attempt:** node --test test/custom-gateway.test.js did not reach test execution because eventsource-parser is absent in this environment (MODULE_NOT_FOUND). This is an environment/dependency block, not a failing assertion.
+
+**No confirmed defect promoted.** After restoring project dependencies, run the MCP, custom-gateway, agent, browser, driver, and full npm test suites. Add tests proving expired/stale observation identifiers can never execute an action and that stopping/disconnecting cancels in-flight work.
+
+### 09 — Opendive (BOT-HARI-01/opendive)
+
+**Inspected live upstream:** src/core/stopRequest.ts blob 6e6b44de89a64938241097dd42938ca56744b2c6; src/electron/main.ts blob 3053984346e5ec42b30b51ae51b44a475fe35fdf.
+
+**F-01 remains confirmed and OPEN.** Electron startup publishes the PID file before calling the Windows stop-request watcher. Watcher initialization then synchronously removes stop.request before starting its polling interval. A CLI can therefore observe the newly published PID, create a valid stop marker, and have that marker deleted during watcher initialization.
+
+**Patch state:** a reviewable unified-diff proposal and handoff guide are staged on branch patches/opendive-f01-stop-watcher-race in Personal-SkyDive. A standalone stop-request-order.test.mjs harness was added to that branch. It passed **3/3** checks: reproduction of the original ordering, delivery exactly once with watcher-before-PID publication, and watcher cleanup when PID publication throws. The harness models the source contract and does not execute the upstream TypeScript project. Upstream npm run build and npm test remain NOT RUN.
+
+**Required correction:** clear stale markers and arm the watcher before publishing the PID; retain and dispose the watcher on shutdown; stop it if PID publication fails. Do not delete a PID belonging to another live process.
+
+### 10 — Jiwa (AryaBandhu/jiwa)
+
+**Inspected:** implementations/10-jiwa/source/app/gateway-url.js and app/permissions.js.
+
+The gateway helper has a parsed URL boundary and does not use the ZeroDrag-style raw-prefix check. It allows plain HTTP only for exact loopback or classified private/local hosts (RFC1918 IPv4, selected private/link-local IPv6 ranges, and .local names); remote custom gateways require HTTPS. The permissions helper reports platform-specific capabilities and includes an explicit macOS old-permission repair path.
+
+**No confirmed defect promoted.** There is a sibling-product consistency question: Jiwa reports Windows input as ready, while the inspected elreco OpenDive permissions helper reports Windows input as test. That may be intentional version-specific UX, but the readiness vocabulary should be documented and tested so ready never implies a real input probe when only platform support was inferred.
+
+**Next validation:** test the gateway allow/deny matrix, private-host parsing boundaries, IPv6 and .local cases, and Windows input readiness against a real elevated/non-elevated desktop.
+
+## Cross-project patterns to preserve
+
+1. **Do not publish readiness before safety mechanisms are armed.** F-01 and F-02 are both startup-order/readiness failures: a process/session becomes discoverable before a required stop mechanism is actually active.
+2. **A safety resource must be all-or-nothing.** F-04 shows why a worker should not be called supervised when job creation, assignment, pipes, or reader startup has not succeeded.
+3. **Parse network authorities; do not classify them with string prefixes.** The ZeroDrag false positive is avoidable with standard URL/IP parsing.
+4. **Consent must be bound to a particular request and scope.** ThinkFlow's per-request confirmation IDs, LocalDive's sensitive-operation rules, and Elreco's observation UUID/expiry are useful patterns.
+5. **A stop must invalidate pending work and stale capabilities.** Elreco's stop/close behavior and LocalDive's KillSwitch are useful references for cancellation and cleanup.
+6. **Permission state should reflect tested capability, not just OS support or helper presence.** Keep ready, test, allow, help, and restricted semantics consistent.
+
+## Test execution ledger
+
+| Test group | Source snapshot | Result | Qualification |
+|---|---|---:|---|
+| F-01 semantic harness | Reconstructed harness in Personal-SkyDive review branch | 3 passed / 0 failed | Isolated Node.js model; not upstream TypeScript |
+| ThinkFlow test_confirmation.py + test_gate.py | Captured ThinkFlow source snapshot | 488 passed / 0 failed | Focused Python tests only |
+| LocalDive test_safety.py | Captured LocalDive source snapshot | 550 passed / 0 failed | Isolated test module; unrelated optional imports stubbed; no desktop |
+| Elreco test/custom-gateway.test.js | Captured elreco source snapshot | BLOCKED before test execution | Missing eventsource-parser dependency |
+| Freefall F-02 Windows injection | Live upstream source | NOT RUN | Requires Windows thread-failure injection |
+| ZeroDrag F-03/F-04 | Live upstream source | NOT RUN | Rust provider tests and native Windows lifecycle tests pending |
+| Other complete project suites | Ten source snapshots | NOT RUN in this batch | Import/static coverage is not runtime certification |
+
+## Priorities for the next engineering batch
+
+1. **F-01:** apply the patch to a writable upstream fork, then run the upstream focused test and full test script.
+2. **F-02:** prepare a Rust Result-returning startup change with an injectable spawn seam and readiness ownership.
+3. **F-03:** implement the shared parsed-URL classifier and provider tests; keep the allowed .localhost suffix policy explicit.
+4. **F-04:** design the suspended-process launcher and RAII cleanup before writing the Windows integration test.
+5. **Integrity:** obtain the original ZIP archives again and reconcile the 296 pre-existing blobs by archive member path and pre-annotation SHA-256.
+
+The companion safety regression matrix records subsystem, evidence, disposition, and next test for all ten projects. The four finding-specific reproduction and remediation documents remain the canonical detailed defect records.
