@@ -86,3 +86,15 @@ Additional local deterministic evidence:
 These are model and patch-integrity checks, not upstream application tests. TypeScript build/tests, Rust formatting/compilation/Cargo tests, full-checkout git apply checks and native Windows failure-injection tests remain NOT RUN. No third-party upstream source was modified; F-01, F-02 and F-04 remain PATCH PROPOSED.
 
 Detailed evidence: [BATCH_1_LIVE_SOURCE_RECHECK_2026-12-28.md](BATCH_1_LIVE_SOURCE_RECHECK_2026-12-28.md).
+
+
+## Batch 2 verification checkpoint — ZeroDrag F-05/F-06/F-07 (2026-12-28)
+
+The three staged ZeroDrag proposals were rechecked against current upstream source. All eight diff hunks matched their exact old-side source context and had consistent line counts. A local deterministic Node.js contract-model suite passed 17/17 cases.
+
+The review also recorded two material limitations: F-05's proposed Rust test exercises the interruptible future but does not launch a real PowerShell process or prove descendant cleanup; F-06 cancellation cannot roll back a remote Gmail/Sheets write already accepted by the service. F-07's Linux X11 fallback provides Escape/Right Ctrl state but no physical F8 approval; the MCP path refuses actions that require interactive confirmation.
+
+These are source-compatibility and model-test results, not Rust/Cargo or native platform passes. All three findings remain PATCH PROPOSED, and no upstream third-party source was modified.
+
+- [Batch 2 revalidation report](docs/BATCH_2_ZERODRAG_CANCELLATION_LINUX_HOOKS_2026-12-28.md)
+- [17-case deterministic contract suite](scripts/tests/batch2_zerodrag_contracts.test.mjs)
