@@ -84,6 +84,7 @@ jobs:
           pnpm contracts:test
           pnpm toolchain:check
           pnpm security:secrets
+          pnpm native:check
 
       - name: Typecheck shared UI, desktop and web entrypoints
         run: pnpm ui:typecheck
