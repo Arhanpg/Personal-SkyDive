@@ -1,0 +1,142 @@
+diff --git a/crates/zerodrag-llm/Cargo.toml b/crates/zerodrag-llm/Cargo.toml
+index 90fd5895df5345b779c0141863f98342a8e6b390..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-llm/Cargo.toml
++++ b/crates/zerodrag-llm/Cargo.toml
+@@ -16,3 +16,4 @@
+ tokio.workspace = true
+ tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+ tracing.workspace = true
++url = "2"
+diff --git a/Cargo.lock b/Cargo.lock
+index 6fbf48f990b584606bbfee85492ac813dfb972e3..0000000000000000000000000000000000000000 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -6361,6 +6361,7 @@
+  "serde_json",
+  "thiserror 2.0.21",
+  "tokio",
+  "tokio-tungstenite",
+  "tracing",
++ "url",
+ ]
+diff --git a/crates/zerodrag-llm/src/lib.rs b/crates/zerodrag-llm/src/lib.rs
+index 661ce17e4e31f8e99dce3e3dc2dbc6bc947cf2f6..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-llm/src/lib.rs
++++ b/crates/zerodrag-llm/src/lib.rs
+@@ -5,6 +5,31 @@
+ use async_trait::async_trait;
+ use serde::{Deserialize, Serialize};
+ use thiserror::Error;
+ 
++/// Classifies only absolute HTTP URLs with a parsed loopback destination host.
++///
++/// Domain names in the reserved `.localhost` namespace are treated as local;
++/// IP literals are checked with the standard library's loopback predicates.
++/// Invalid URLs and non-HTTP schemes deliberately fail closed.
++pub(crate) fn is_loopback_http_url(raw_url: &str) -> bool {
++    let Ok(parsed_url) = url::Url::parse(raw_url) else {
++        return false;
++    };
++
++    if parsed_url.scheme() != "http" {
++        return false;
++    }
++
++    match parsed_url.host() {
++        Some(url::Host::Domain(host)) => {
++            let host = host.strip_suffix('.').unwrap_or(host);
++            host == "localhost" || host.ends_with(".localhost")
++        }
++        Some(url::Host::Ipv4(address)) => address.is_loopback(),
++        Some(url::Host::Ipv6(address)) => address.is_loopback(),
++        None => false,
++    }
++}
++
+ #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+ pub enum ProviderKind {
+diff --git a/crates/zerodrag-llm/src/gemini.rs b/crates/zerodrag-llm/src/gemini.rs
+index 882e79f1d752189530e7ff17b3f776bbaac5b2ce..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-llm/src/gemini.rs
++++ b/crates/zerodrag-llm/src/gemini.rs
+@@ -331,6 +331,3 @@
+ fn is_loopback_url(url: &str) -> bool {
+-    let lower = url.to_ascii_lowercase();
+-    lower.starts_with("http://127.0.0.1")
+-        || lower.starts_with("http://localhost")
+-        || lower.starts_with("http://[::1]")
++    crate::is_loopback_http_url(url)
+ }
+@@ -398,9 +395,7 @@
+     pub fn with_base_url(mut self, base_url: impl Into<String>) -> Self {
+         self.base_url = base_url.into().trim_end_matches('/').to_string();
+-        if is_loopback_url(&self.base_url)
+-            && let Ok(http) = build_gemini_http(&self.base_url, &self.api_key, self.read_timeout)
+-        {
++        if let Ok(http) = build_gemini_http(&self.base_url, &self.api_key, self.read_timeout) {
+             self.http = http;
+         }
+         self
+     }
+diff --git a/crates/zerodrag-llm/src/anthropic.rs b/crates/zerodrag-llm/src/anthropic.rs
+index aa31594f93552134d93ecedf22f2565eefd55d14..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-llm/src/anthropic.rs
++++ b/crates/zerodrag-llm/src/anthropic.rs
+@@ -250,6 +250,3 @@
+ fn is_loopback_url(url: &str) -> bool {
+-    let lower = url.to_ascii_lowercase();
+-    lower.starts_with("http://127.0.0.1")
+-        || lower.starts_with("http://localhost")
+-        || lower.starts_with("http://[::1]")
++    crate::is_loopback_http_url(url)
+ }
+@@ -307,9 +304,7 @@
+     pub fn with_base_url(mut self, base_url: impl Into<String>) -> Self {
+         self.base_url = base_url.into().trim_end_matches('/').to_string();
+-        if is_loopback_url(&self.base_url)
+-            && let Ok(http) = build_anthropic_http(&self.base_url, &self.api_key, self.read_timeout)
+-        {
++        if let Ok(http) = build_anthropic_http(&self.base_url, &self.api_key, self.read_timeout) {
+             self.http = http;
+         }
+         self
+     }
+@@ -233,4 +258,38 @@
+         assert_eq!(lines, ["data: caf\u{e9} \u{1f680}", "", "stop"]);
+         assert!(tail.is_empty());
+     }
+ }
++
++#[cfg(test)]
++mod loopback_url_tests {
++    use super::is_loopback_http_url;
++
++    #[test]
++    fn classifies_http_loopback_urls_by_parsed_host() {
++        let cases = [
++            ("http://localhost:8080/v1", true),
++            ("http://LOCALHOST", true),
++            ("http://localhost.:8080", true),
++            ("http://api.localhost:8000", true),
++            ("http://127.0.0.1:8000", true),
++            ("http://127.0.0.2", true),
++            ("http://[::1]:8000", true),
++            ("http://attacker.example@localhost", true),
++            ("http://localhost.attacker.example", false),
++            ("http://127.0.0.1.attacker.example", false),
++            ("http://localhost@attacker.example", false),
++            ("http://127.0.0.1@attacker.example", false),
++            ("http://localhostevil", false),
++            ("http://192.168.1.10", false),
++            ("https://localhost", false),
++            ("https://127.0.0.1", false),
++            ("file:///tmp/model", false),
++            ("not a URL", false),
++            ("http://[:::1]", false),
++        ];
++
++        for (input, expected) in cases {
++            assert_eq!(is_loopback_http_url(input), expected, "{input}");
++        }
++    }
++}
