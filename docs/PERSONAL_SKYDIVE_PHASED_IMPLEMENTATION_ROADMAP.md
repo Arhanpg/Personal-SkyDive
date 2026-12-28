@@ -440,3 +440,16 @@ Use statuses **PASS / FAIL / BLOCKED / NOT RUN / FLAKY**. Skipped tests are not 
 7. Build policy schema and approval flow against mock actions.
 
 Do not enable input automation until Phase 4 observation and Phase 5 safety gates pass.
+
+
+---
+
+## Phase 11 extension — social-agent MCP fallback interoperability
+
+The existing Phase 11 workflow/MCP/CLI milestone also includes a typed provider-fallback adapter for the internal YouTube-Agent and Instagram-Agent repositories. See [Social MCP Fallback Integration](SOCIAL_MCP_FALLBACK_INTEGRATION.md).
+
+**Deliverables:** versioned task envelope; provider error taxonomy; operation capability registry; local MCP/CLI invocation; same-scope handoff; fresh observation binding; one-action validation/execution; postcondition verification; unified result envelope; redacted event history.
+
+**Important boundary:** Personal-SkyDive is not a generic replacement for an unavailable social-platform API. Only explicitly registered browser/UI operations may be handed off. Unsupported API functions, access denials, private targets and rate limits remain unavailable/paused rather than being retried through another acquisition method.
+
+**Acceptance tests:** transient failure with eligible fallback; 429 and permission-denied no-fallback; unsupported Home/For You feed; stale observation; wrong account/window; manual login checkpoint; cancellation and duplicate idempotency; interrupted fallback recovery; no cookie/token exposure.
