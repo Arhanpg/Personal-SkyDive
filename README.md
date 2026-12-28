@@ -2,6 +2,23 @@
 
 This repository compares ten open-source desktop agents from the ZIP archives supplied for the project. Each project is preserved in its own ranked directory, with its original README, project-level research, and file/function catalogues retained in the companion audited source bundles.
 
+
+## Unified Personal-SkyDive product blueprint
+
+The ten imported projects are research inputs for a new, unified Personal-SkyDive application. The proposed product combines a **Windows-first Tauri/Rust desktop agent**, a shared **React/TypeScript web console**, and an installable **iOS Home-Screen PWA** for supervising a paired desktop. The local desktop remains the authority for screen capture, OS permissions, approvals and input execution; the cloud/web/mobile layers cannot bypass its policy engine.
+
+The detailed product plan is under review in [PR branch: product/personal-skydive-cross-platform-blueprint](https://github.com/Arhanpg/Personal-SkyDive/tree/product/personal-skydive-cross-platform-blueprint).
+
+- [Product blueprint and design direction](docs/PERSONAL_SKYDIVE_PRODUCT_BLUEPRINT.md)
+- [Ten-project capability catalogue](docs/PERSONAL_SKYDIVE_CAPABILITY_CATALOGUE.md)
+- [Product requirements and UX specification](docs/PERSONAL_SKYDIVE_PRODUCT_REQUIREMENTS.md)
+- [Target architecture and trust boundaries](docs/PERSONAL_SKYDIVE_TARGET_ARCHITECTURE.md)
+- [Technology stack decision record](docs/PERSONAL_SKYDIVE_STACK_DECISION_RECORD.md)
+- [18-phase implementation roadmap](docs/PERSONAL_SKYDIVE_PHASED_IMPLEMENTATION_ROADMAP.md)
+- [Feature-to-source traceability matrix](docs/PERSONAL_SKYDIVE_FEATURE_TRACEABILITY.csv)
+
+**Important status boundary:** these documents define the application to build; they do not claim that a unified desktop/web/iOS product has already been implemented. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
+
 ## Current repository structure
 
 - `implementations/` — ten ranked implementation directories with all 3,953 readable text source-tree files committed under their original project-relative paths; project audit sidecars and prior Opensky batch reviews are retained.
