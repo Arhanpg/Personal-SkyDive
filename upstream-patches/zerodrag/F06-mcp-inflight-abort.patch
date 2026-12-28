@@ -19,7 +19,7 @@ index 723ed0fc15540095485b5822dbf015c7b00c43e3..00000000000000000000000000000000
 +    pub mode: AgentMode,
 +}
 +
-+/// Await an MCP tool while observing Stop/double-Esc/takeover state.
++/// Await an MCP tool while observing Stop/double-Esc abort state.
 +/// Dropping a pending network future cancels the client-side request, but
 +/// cannot roll back a remote write that the service has already accepted.
 +async fn await_with_abort<F, T>(
