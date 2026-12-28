@@ -27,13 +27,13 @@ F-06 is specifically Stop/double-Esc cancellation, not physical-takeover cancell
 
 The second-pass reviews across OpenSky, Valen, Windows Skydive, ThinkFlow, LocalDive, OpenDive (elreco), and Jiwa did not produce additional confirmed defects. They recorded positive controls and focused native/runtime test gaps. That is not a claim that the remaining projects are defect-free.
 
-Tests actually executed remain limited: captured-snapshot ThinkFlow confirmation/action-gate tests **488/488**, captured-snapshot LocalDive safety tests **550/550** with temporary stubs for unrelated optional GUI/runtime imports, the F-01 isolated semantic harness **3/3**, plus in-session F-06/F-07/F-08 semantic checks described below. For F-06/F-07/F-08, committed Node harnesses declare test cases but were not run; Rust/Cargo, npm and native desktop suites remain NOT RUN. Elreco's earlier captured-snapshot custom-gateway test could not start because `eventsource-parser` was absent. No complete application build, complete project test suite, or native Windows failure-injection run is claimed.
+Tests actually executed remain limited: captured-snapshot ThinkFlow confirmation/action-gate tests **488/488**, captured-snapshot LocalDive safety tests **550/550** with temporary stubs for unrelated optional GUI/runtime imports, the F-01 isolated semantic harness **3/3**, plus in-session F-05/F-06/F-07/F-08 semantic checks described below. For F-05/F-06/F-07/F-08, committed Node harnesses declare test cases but were not run; Rust/Cargo, npm and native desktop suites remain NOT RUN. Elreco's earlier captured-snapshot custom-gateway test could not start because `eventsource-parser` was absent. No complete application build, complete project test suite, or native Windows failure-injection run is claimed.
 
 ## Scope, evidence, and limitations
 
 The ten implementations directories are audited source copies imported from the uploaded ZIP snapshots. Their UPSTREAM.md files record archive names, SHA-256 checksums, package versions where available, file counts, and licensing notes. Most archives do not contain .git metadata, so their exact originating upstream commit cannot be inferred from the ZIP alone.
 
-For findings F-01 through F-04 and F-06 through F-08, relevant files were re-fetched from the current upstream default branches on 2026-12-28. The upstream blob identifiers are included in the finding reports and review notes. The connected GitHub account had read-only access to the third-party upstream repositories reviewed here; patch proposals, harnesses and reports were pushed to Personal-SkyDive only. No third-party upstream source was changed.
+For findings F-01 through F-08, relevant files were re-fetched from the current upstream default branches on 2026-12-28. The upstream blob identifiers are included in the finding reports and review notes. The connected GitHub account had read-only access to the third-party upstream repositories reviewed here; patch proposals, harnesses and reports were pushed to Personal-SkyDive only. No third-party upstream source was changed.
 
 An inline audit header is navigation metadata, not a line-by-line code explanation. This report records what was inspected and the tests that were actually run; inferred behavior and proposed test cases are labelled accordingly.
 
@@ -199,7 +199,7 @@ Jiwa does not type passwords, OTPs, PINs, card numbers, Aadhaar or PAN values it
 | F-01 semantic harness | Personal-SkyDive review branch | 3 passed / 0 failed | Isolated source-contract model; not upstream TypeScript tests |
 | ThinkFlow confirmation + action gate | Captured snapshot | 488 passed / 0 failed | Focused Python tests only; current upstream suite not run |
 | LocalDive safety | Captured snapshot | 550 passed / 0 failed | Isolated module; unrelated optional GUI/runtime imports stubbed; no desktop |
-| F-05 PowerShell abort semantic checks | Live upstream patch contexts + in-session cancellation model | 3 scenarios passed | Seven Node tests declared but not run; Rust/Cargo/native Windows NOT RUN; descendant-process tree supervision unresolved |
+| F-05 PowerShell abort semantic checks | Live upstream patch contexts + in-session cancellation model | 3 scenarios passed | Seven Node tests declared but not run with node --test; Rust/Cargo/native Windows NOT RUN; descendant-process tree supervision unresolved |
 | F-06 MCP abort semantic checks | Live upstream patch contexts + in-session model | 3 scenarios passed | Eight Node tests declared but not run; Rust/Cargo/HTTP integration NOT RUN |
 | F-07 Linux MCP hook policy | Live upstream patch contexts + in-session model | 8 scenarios passed | Eight Node tests declared but not run; Rust/Linux/Wayland/Windows runtime tests NOT RUN |
 | F-08 bridge token policy | Live upstream shared validator + in-session values | 8 token cases checked | Four Node tests declared but not run; npm/multi-user OS tests NOT RUN |
