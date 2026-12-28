@@ -107,8 +107,8 @@ export function SelectField({ label, id, children, className = "", ...props }: {
 export function ToggleRow({ title, description, checked, onChange, disabled = false, tag }: { title: string; description: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; tag?: string }) {
   const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return <div className="toggle-row">
-    <div className="toggle-row__copy"><label htmlFor={id}>{title}</label><p>{description}</p>{tag ? <span className="field__hint">{tag}</span> : null}</div>
-    <button id={id} type="button" role="switch" aria-checked={checked} aria-label={title} disabled={disabled} className={`switch ${checked ? "is-on" : ""}`} onClick={() => onChange(!checked)}><span /></button>
+    <div className="toggle-row__copy"><span id={`${id}-label`} className="field__label">{title}</span><p>{description}</p>{tag ? <span className="field__hint">{tag}</span> : null}</div>
+    <button id={id} type="button" role="switch" aria-checked={checked} aria-labelledby={`${id}-label`} disabled={disabled} className={`switch ${checked ? "is-on" : ""}`} onClick={() => onChange(!checked)}><span /></button>
   </div>;
 }
 
