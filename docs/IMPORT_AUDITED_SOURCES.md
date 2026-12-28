@@ -35,3 +35,10 @@ From a local clone on Windows:
 The verifier checks all ten text-source path counts, the five required audit sidecars per project, the source-index aggregate counts and the binary-manifest row/byte totals. It does not install dependencies or run the applications.
 
 **Runtime boundary:** the source and static audit material are committed; application builds, test suites, desktop automation, Windows failure injection, and cross-platform runtime testing have not been performed as part of this Git import.
+
+
+## Byte-for-byte source archive reconciliation
+
+To verify that the imported source files still match their original uploaded ZIP snapshots, use [SOURCE_ARCHIVE_RECONCILIATION.md](SOURCE_ARCHIVE_RECONCILIATION.md) and run `scripts/reconcile_source_archives.py`. The tool checks original `sha256_before` values from each project's `FILE_AUDIT.csv`, compares local files after removing the inserted audit header in memory, and recognizes omitted binary assets only when their hashes match `SOURCE_BINARY_ASSET_MANIFEST.csv`. It is read-only and does not extract or overwrite source files. Its 14 focused unit tests are in `scripts/tests/test_reconcile_source_archives.py`.
+
+The original ZIP files are required for the actual comparison. Until they are supplied and the report is run, the 296 pre-existing paths remain path-covered but not byte-for-byte reconciled.
