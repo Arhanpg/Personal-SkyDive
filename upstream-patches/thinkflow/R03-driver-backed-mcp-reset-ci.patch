@@ -2,20 +2,20 @@ diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
 index 08faacd..0000000 100644
 --- a/.github/workflows/tests.yml
 +++ b/.github/workflows/tests.yml
-@@ -324,7 +324,11 @@
+@@ -324,8 +324,12 @@
        - name: Real typing, payment consent and input takeover on a private X display
          run: |
            sudo apt-get install -y -qq xauth libxtst6 gir1.2-gtk-3.0
            scripts/setup-agent.sh "$RUNNER_TEMP/computer-use"
            xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- sh -ec \
              'openbox & sleep 1; bridge/.venv/bin/python -u qa/live/safety_x11.py'
+       - name: A browser command typed into the bar reaches the window the person was in
+         run: |
 +      - name: Run driver-backed MCP cut, pause and stop tests
 +        run: |
 +          bridge/.venv/bin/python -c "import computer_use_agent.connection"
 +          bridge/.venv/bin/python -m pytest -q -rs bridge/tests/test_code_loop_mcp.py
-       - name: A browser command typed into the bar reaches the window the person was in
-         run: |
-diff --git a/scripts/ci_jobs.py b/scripts/ci_jobs.py
+ diff --git a/scripts/ci_jobs.py b/scripts/ci_jobs.py
 index 4575689..0000000 100644
 --- a/scripts/ci_jobs.py
 +++ b/scripts/ci_jobs.py
