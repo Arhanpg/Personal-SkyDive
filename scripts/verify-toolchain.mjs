@@ -10,6 +10,7 @@ const versions = JSON.parse(await read("toolchain.versions.json"));
 const pkg = JSON.parse(await read("package.json"));
 const workspace = await read("pnpm-workspace.yaml");
 const gradleCatalog = await read("gradle/libs.versions.toml");
+const rootPackage = JSON.parse(await read("package.json"));
 const wrapper = await read("gradle/wrapper/gradle-wrapper.properties");
 const rust = await read("rust-toolchain.toml");
 
@@ -17,6 +18,7 @@ assert.equal((await read(".nvmrc")).trim(), versions.runtimes.node, "Node pin dr
 assert.equal((await read(".java-version")).trim(), versions.runtimes.java, "Java pin drift");
 assert.equal(pkg.packageManager, `pnpm@${versions.runtimes.pnpm}`, "pnpm packageManager drift");
 assert.equal(pkg.engines.pnpm, `=${versions.runtimes.pnpm}`, "pnpm engine pin drift");
+assert.equal(rootPackage.devDependencies["@playwright/test"], versions.developmentTools.playwright, "Playwright pin drift");
 assert.match(workspace, /^pmOnFail: ignore$/m, "pnpm lockfile bootstrap policy missing");
 assert.match(workspace, /^engineStrict: true$/m, "strict engine enforcement missing");
 assert.ok(rust.includes(`channel = "${versions.runtimes.rust}"`), "Rust pin drift");
