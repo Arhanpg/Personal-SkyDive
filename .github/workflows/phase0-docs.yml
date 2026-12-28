@@ -1,0 +1,38 @@
+name: Phase 0 documentation validation
+
+on:
+  pull_request:
+    paths:
+      - "README.md"
+      - "docs/PHASE_0/**"
+      - "scripts/validate_phase0.py"
+      - "scripts/tests/test_phase0_*.py"
+      - ".github/workflows/phase0-docs.yml"
+  push:
+    branches:
+      - main
+      - "phase0/**"
+    paths:
+      - "README.md"
+      - "docs/PHASE_0/**"
+      - "scripts/validate_phase0.py"
+      - "scripts/tests/test_phase0_*.py"
+      - ".github/workflows/phase0-docs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-phase0:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Phase 0 documentation and traceability
+        run: python scripts/validate_phase0.py --root .
+      - name: Run Phase 0 validator unit tests
+        run: python -m unittest discover -s scripts/tests -p "test_phase0_*.py" -v
