@@ -61,3 +61,11 @@ test("theme and high-contrast controls update the document semantics", async ({ 
   await page.getByRole("button", { name: "Toggle high contrast" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "high");
 });
+
+test("remote follow-up and Take over are refused when offline rather than queued", async ({ page }) => {
+  await createObservingSession(page);
+  await page.getByRole("button", { name: "Demo link online" }).click();
+  await page.getByRole("button", { name: "Take over" }).click();
+  await expect(page.getByRole("status")).toContainText("Takeover not delivered");
+  await expect(page.getByText("Offline", { exact: true }).first()).toBeVisible();
+});
