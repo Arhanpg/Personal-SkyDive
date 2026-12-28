@@ -10,12 +10,24 @@ pub enum ReadinessStatus {
     NotInitialized,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PermissionStatus {
+    NotQueried,
+    Ready,
+    NeedsPermission,
+    Denied,
+    Restricted,
+    Unsupported,
+    RuntimeFailure,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PermissionReadiness {
-    pub screen_capture: ReadinessStatus,
-    pub accessibility: ReadinessStatus,
-    pub microphone: ReadinessStatus,
+    pub screen_capture: PermissionStatus,
+    pub accessibility: PermissionStatus,
+    pub microphone: PermissionStatus,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -52,9 +64,9 @@ impl RuntimeDiagnostics {
             core_network: ReadinessStatus::NotInitialized,
             // No OS permission APIs are queried or requested by this phase.
             permission_readiness: PermissionReadiness {
-                screen_capture: ReadinessStatus::NotQueried,
-                accessibility: ReadinessStatus::NotQueried,
-                microphone: ReadinessStatus::NotQueried,
+                screen_capture: PermissionStatus::NotQueried,
+                accessibility: PermissionStatus::NotQueried,
+                microphone: PermissionStatus::NotQueried,
             },
             // Actual capture/UIA/input/browser adapters arrive in later phases.
             adapters: AdapterReadiness {
@@ -76,7 +88,7 @@ pub fn get_runtime_diagnostics() -> RuntimeDiagnostics {
 
 #[cfg(test)]
 mod tests {
-    use super::{ReadinessStatus, RuntimeDiagnostics};
+    use super::{PermissionStatus, ReadinessStatus, RuntimeDiagnostics};
 
     #[test]
     fn permission_state_never_claims_a_grant_before_a_native_probe_exists() {
@@ -84,15 +96,15 @@ mod tests {
 
         assert_eq!(
             snapshot.permission_readiness.screen_capture,
-            ReadinessStatus::NotQueried
+            PermissionStatus::NotQueried
         );
         assert_eq!(
             snapshot.permission_readiness.accessibility,
-            ReadinessStatus::NotQueried
+            PermissionStatus::NotQueried
         );
         assert_eq!(
             snapshot.permission_readiness.microphone,
-            ReadinessStatus::NotQueried
+            PermissionStatus::NotQueried
         );
     }
 
