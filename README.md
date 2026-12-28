@@ -263,3 +263,8 @@ A current-upstream source review verifies the full chain: AST-based CodeCheck â†
 A live-upstream review confirms serialized cancellation: the session keeps a cancelled backend request active until its thread finishes, and the MCP desktop lock waits for cancelled thread work before allowing another desktop call. Input holds are released in `finally`. Payments/password fields/card numbers remain always-confirm under yolo; system permission/credential dialogs are forbidden. MCP `--allow-risky` does not silently authorize those always-confirm operations. One nuance is that `run_task` explicitly asks for goal-scoped approval of all confirmations arising within that task, rather than per-sensitive-action elicitation. Current upstream tests were inspected but not run; the earlier 550/550 result is from the imported snapshot only. No new defect promoted.
 
 - [Detailed LocalDive review](docs/LOCALDIVE_SAFETY_KILLSWITCH_MCP_REVIEW_2026-12-28.md)
+## OpenSky gateway, proxy and permissions second review (2026-12-28)
+
+Current live OpenSky v0.9.19 source was re-reviewed across URL normalization, key binding, redirects, system proxy routing and OS permissions. Custom HTTP gateways are restricted to loopback/private host classes; saved keys are bound to the normalized base URL and redirects are rejected. Proxy resolution is per destination, with a concurrency regression test. Permission UI differentiates macOS, GNOME, unsupported Wayland, Hyprland, X11 and Windows standard/elevated targets. Existing tests were inspected but not run; no new defect promoted.
+
+- [Detailed OpenSky review](docs/OPENSKY_GATEWAY_PROXY_PERMISSIONS_REVIEW_2026-12-28.md)
