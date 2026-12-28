@@ -30,7 +30,7 @@ index 661ce17e4e31f8e99dce3e3dc2dbc6bc947cf2f6..00000000000000000000000000000000
  
 +/// Classifies only absolute HTTP URLs with a parsed loopback destination host.
 +///
-+/// Domain names in the reserved `.localhost` namespace are treated as local;
++/// Domain names in the reserved .localhost namespace are treated as local;
 +/// IP literals are checked with the standard library's loopback predicates.
 +/// Invalid URLs and non-HTTP schemes deliberately fail closed.
 +pub(crate) fn is_loopback_http_url(raw_url: &str) -> bool {
@@ -55,6 +55,45 @@ index 661ce17e4e31f8e99dce3e3dc2dbc6bc947cf2f6..00000000000000000000000000000000
 +
  #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
  pub enum ProviderKind {
+@@ -233,4 +258,38 @@
+         assert_eq!(lines, ["data: caf\u{e9} \u{1f680}", "", "stop"]);
+         assert!(tail.is_empty());
+     }
+ }
++
++#[cfg(test)]
++mod loopback_url_tests {
++    use super::is_loopback_http_url;
++
++    #[test]
++    fn classifies_http_loopback_urls_by_parsed_host() {
++        let cases = [
++            ("http://localhost:8080/v1", true),
++            ("http://LOCALHOST", true),
++            ("http://localhost.:8080", true),
++            ("http://api.localhost:8000", true),
++            ("http://127.0.0.1:8000", true),
++            ("http://127.0.0.2", true),
++            ("http://[::1]:8000", true),
++            ("http://attacker.example@localhost", true),
++            ("http://localhost.attacker.example", false),
++            ("http://127.0.0.1.attacker.example", false),
++            ("http://localhost@attacker.example", false),
++            ("http://127.0.0.1@attacker.example", false),
++            ("http://localhostevil", false),
++            ("http://192.168.1.10", false),
++            ("https://localhost", false),
++            ("https://127.0.0.1", false),
++            ("file:///tmp/model", false),
++            ("not a URL", false),
++            ("http://[:::1]", false),
++        ];
++
++        for (input, expected) in cases {
++            assert_eq!(is_loopback_http_url(input), expected, "{input}");
++        }
++    }
++}
 diff --git a/crates/zerodrag-llm/src/gemini.rs b/crates/zerodrag-llm/src/gemini.rs
 index 882e79f1d752189530e7ff17b3f776bbaac5b2ce..0000000000000000000000000000000000000000 100644
 --- a/crates/zerodrag-llm/src/gemini.rs
@@ -101,42 +140,3 @@ index aa31594f93552134d93ecedf22f2565eefd55d14..00000000000000000000000000000000
          }
          self
      }
-@@ -233,4 +258,38 @@
-         assert_eq!(lines, ["data: caf\u{e9} \u{1f680}", "", "stop"]);
-         assert!(tail.is_empty());
-     }
- }
-+
-+#[cfg(test)]
-+mod loopback_url_tests {
-+    use super::is_loopback_http_url;
-+
-+    #[test]
-+    fn classifies_http_loopback_urls_by_parsed_host() {
-+        let cases = [
-+            ("http://localhost:8080/v1", true),
-+            ("http://LOCALHOST", true),
-+            ("http://localhost.:8080", true),
-+            ("http://api.localhost:8000", true),
-+            ("http://127.0.0.1:8000", true),
-+            ("http://127.0.0.2", true),
-+            ("http://[::1]:8000", true),
-+            ("http://attacker.example@localhost", true),
-+            ("http://localhost.attacker.example", false),
-+            ("http://127.0.0.1.attacker.example", false),
-+            ("http://localhost@attacker.example", false),
-+            ("http://127.0.0.1@attacker.example", false),
-+            ("http://localhostevil", false),
-+            ("http://192.168.1.10", false),
-+            ("https://localhost", false),
-+            ("https://127.0.0.1", false),
-+            ("file:///tmp/model", false),
-+            ("not a URL", false),
-+            ("http://[:::1]", false),
-+        ];
-+
-+        for (input, expected) in cases {
-+            assert_eq!(is_loopback_http_url(input), expected, "{input}");
-+        }
-+    }
-+}
