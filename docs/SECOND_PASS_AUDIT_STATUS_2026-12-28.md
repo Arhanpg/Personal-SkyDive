@@ -129,3 +129,10 @@ Test-only proposals R01 (LocalDive) and R02 (OpenDive/elreco) have been staged o
 The proposed upstream tests and full project suites remain NOT RUN. ThinkFlow's unconfirmed-reset Act behavior is intentional and covered by an existing test, but native driver overlap proof remains a high-priority requirement. OpenSky's global proxy runtime test is skipped on Node/Electron versions lacking `http.setGlobalProxyFromEnv`.
 
 See [Batch 5 report](BATCH_5_REGRESSION_HARDENING_PROPOSALS_2026-12-28.md).
+
+## Batch 6 verification checkpoint — ThinkFlow driver-backed CI proposal (2026-12-28)
+
+R03 is staged on Personal-SkyDive branch [patches/thinkflow-driver-reset-ci-coverage](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/thinkflow-driver-reset-ci-coverage). The patch runs the existing optional `bridge/tests/test_code_loop_mcp.py` module in the Linux job after the pinned computer-use agent is installed, and routes changes to that test into the same job through `scripts/ci_jobs.py`.
+
+Validation: local contract harness **5/5 passed**; two patch hunk counts are valid; old-side contexts match the fetched upstream workflow and selector. Source pins are recorded in [Batch 6 report](BATCH_6_THINKFLOW_DRIVER_CI_PROPOSAL_2026-12-28.md), using ThinkFlow head `996823fbbc30996ec81050c121cf8740115e74bd`. The upstream integration test, full project suite, GitHub Actions workflow and native driver tests remain NOT RUN. No ThinkFlow files were modified. This is CI coverage hardening, not proof of the separate failed/late-reset Act overlap case.
+
