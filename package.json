@@ -18,7 +18,10 @@
     "web:dev": "pnpm --filter @personal-skydive/web dev",
     "ui:typecheck": "pnpm --filter @personal-skydive/ui typecheck && pnpm --filter @personal-skydive/desktop typecheck && pnpm --filter @personal-skydive/web typecheck",
     "ui:build": "pnpm --filter @personal-skydive/desktop build && pnpm --filter @personal-skydive/web build",
-    "ui:e2e": "pnpm exec playwright test --config=apps/desktop/playwright.config.ts",
-    "ui:verify": "pnpm ui:typecheck && pnpm ui:build && pnpm ui:e2e"
+    "ui:e2e": "playwright test --config=playwright.config.ts",
+    "ui:verify": "pnpm contracts:check && pnpm toolchain:check && pnpm contracts:test && pnpm --filter @personal-skydive/ui typecheck && pnpm ui:typecheck && pnpm ui:build && pnpm ui:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
 }
