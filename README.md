@@ -25,18 +25,26 @@ The product blueprint was accepted as the working baseline in [PR #5](https://gi
 - [Phase 1 toolchain baseline](docs/PHASE_1/TOOLCHAIN_BASELINE.md)
 - [Phase 1 contract guide](docs/PHASE_1/CONTRACTS_GUIDE.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Phase 2 UX system and interaction prototype](docs/PHASE_2/README.md)
+- [Phase 2 screen specification](docs/PHASE_2/SCREEN_SPECIFICATION.md)
+- [Phase 2 design system](docs/PHASE_2/DESIGN_SYSTEM.md)
+- [Phase 2 accessibility and responsive behavior](docs/PHASE_2/ACCESSIBILITY_AND_RESPONSIVE.md)
+- [Phase 2 automated test strategy](docs/PHASE_2/TEST_STRATEGY.md)
+- [Phase 2 requirement traceability](docs/PHASE_2/REQUIREMENT_TRACEABILITY.csv)
 
-**Important status boundary:** these documents define the application to build; they do not claim that a unified desktop/web/iOS product has already been implemented. Phase 0 is merged and establishes the product/security requirements baseline. Phase 1 is now building the monorepo, toolchain and language-neutral contracts; it does not yet claim a runnable desktop/web product. Application runtime work starts in the later implementation phases. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
+**Important status boundary:** Phase 0 and Phase 1 are merged. Phase 2 is building a runnable, browser-based UX/interaction prototype in a review branch; it is not yet a native Tauri application and it does not access the OS, capture a real screen, use a microphone, inject input, connect providers or control a paired device. Native desktop runtime starts in Phase 3, read-only observation in Phase 4, safety authorization in Phase 5 and real input/Stop/takeover in Phase 6. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
 
 ## Current development foundation
 
-- `apps/desktop/` and `apps/web/` establish future application boundaries; actual desktop runtime begins in Phase 3 and web operator UI in Phase 14.
+- `apps/desktop/` and `apps/web/` are now runnable Vite/React shells sharing `packages/ui/`; the browser-based operator prototype is built in Phase 2.
+- `packages/ui/` includes the design tokens, reusable accessible components, all operator screens, the thirteen-state session machine and synthetic redacted fixtures.
+- `apps/web/` contains a responsive PWA manifest/icon and an app-shell service worker restricted to static assets; it does not cache JSON/API or task data.
 - `packages/contracts/` holds JSON Schema v1, OpenAPI, fixtures and TypeScript mirrors. `crates/contracts/` and `services/control-plane/` contain Rust and Java mirrors.
 - `toolchain.versions.json`, `rust-toolchain.toml`, `.nvmrc`, `.java-version` and the Gradle wrapper pin build tools and framework baselines.
-- Phase 1 CI validates contract fixtures and cross-language wire vocabulary on Windows/Linux, and compiles Rust/Java contract mirrors.
-- No live service endpoint, cloud resources, OS capture/input or application GUI is created in Phase 1.
+- Phase 1 contract CI is merged. Phase 2 adds Windows/Linux app typecheck/build, Playwright desktop/mobile UI tests, screenshot artifacts and PWA cache privacy tests.
+- The UI remains a synthetic prototype: no native desktop listener, OS capture/input, microphone, model provider, credential vault, cloud service or device pairing is started.
 
-See [Phase 1 exit criteria](docs/PHASE_1/EXIT_CRITERIA.md) for build and CI evidence still required.
+See [Phase 2 exit criteria](docs/PHASE_2/EXIT_CRITERIA.md) for the current review/CI gate.
 
 ## Current repository structure
 
