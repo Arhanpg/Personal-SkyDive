@@ -44,7 +44,7 @@ pnpm contracts:check
 pnpm toolchain:check
 pnpm contracts:test
 pnpm security:secrets
-pnpm sbom
+pnpm sbom:generate
 
 cargo fmt --all -- --check
 cargo test --locked --workspace
