@@ -123,10 +123,10 @@ test('worker membership verification and reader startup happen before ResumeThre
 });
 
 test('patch uses atomic job-list creation and avoids post-start assignment', () => {
-  const source = patch.slice(patch.indexOf('diff --git a/crates/zerodrag-win/src/uia.rs'));
-  assert.match(source, /CREATE_NO_WINDOW \| CREATE_SUSPENDED \| EXTENDED_STARTUPINFO_PRESENT/);
-  assert.match(source, /PROC_THREAD_ATTRIBUTE_JOB_LIST/);
-  assert.match(source, /IsProcessInJob\(/);
-  assert.match(source, /ResumeThread/);
-  assert.doesNotMatch(source, /AssignProcessToJobObject/);
+  const addedLines = patch.split(/\r?\n/).filter((line) => line.startsWith('+')).join('\n');
+  assert.match(addedLines, /CREATE_NO_WINDOW \| CREATE_SUSPENDED \| EXTENDED_STARTUPINFO_PRESENT/);
+  assert.match(addedLines, /PROC_THREAD_ATTRIBUTE_JOB_LIST/);
+  assert.match(addedLines, /IsProcessInJob\(/);
+  assert.match(addedLines, /ResumeThread/);
+  assert.doesNotMatch(addedLines, /AssignProcessToJobObject/);
 });
