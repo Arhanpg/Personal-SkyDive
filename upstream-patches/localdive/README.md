@@ -13,8 +13,8 @@ The live source currently supports this behavior through SafetyPolicy._ALWAYS, _
 
 ## Files
 
-- F09-allow-risky-always-confirm.patch — one test-only hunk in tests/test_mcp_server.py.
-- f09-allow-risky-always-confirm.test.mjs — patch-contract harness for the test content and hunk counts.
+- R01-allow-risky-always-confirm.patch — one test-only hunk in tests/test_mcp_server.py.
+- r01-allow-risky-always-confirm.test.mjs — patch-contract harness for the test content and hunk counts.
 
 ## Validation boundary
 
