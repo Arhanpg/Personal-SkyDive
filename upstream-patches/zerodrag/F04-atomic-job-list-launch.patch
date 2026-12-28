@@ -404,7 +404,12 @@ index 8a1115e4e9f5a4e9097f9b0b12229fb81945b2b3..00000000000000000000000000000000
 +        // before the stdout reader is joined.
 +        drop(self.job_handle.take());
 +        if let Some(reader_thread) = self.reader_thread.take() {
-+            let _ = reader_thread.join();
++            if reader_thread.is_finished() {
++                let _ = reader_thread.join();
++            }
++            // Otherwise detach it. Job closure requests termination of all
++            // members; do not make application teardown wait indefinitely for
++            // an inherited pipe handle held by a terminating descendant.
 +        }
 +    }
 +}
@@ -479,9 +484,20 @@ index 8a1115e4e9f5a4e9097f9b0b12229fb81945b2b3..00000000000000000000000000000000
 +    };
 +    let mut read_pipe = HANDLE::default();
 +    let mut write_pipe = HANDLE::default();
-+    unsafe {
++    if let Err(error) = unsafe {
 +        CreatePipe(&mut read_pipe, &mut write_pipe, Some(&security), 0)
-+            .map_err(|e| format!("CreatePipe failed: {e}"))?;
++    } {
++        // Defensive cleanup: do not leak either output handle if a partial
++        // failure leaves one side populated.
++        unsafe {
++            if !read_pipe.is_invalid() {
++                let _ = windows::Win32::Foundation::CloseHandle(read_pipe);
++            }
++            if !write_pipe.is_invalid() {
++                let _ = windows::Win32::Foundation::CloseHandle(write_pipe);
++            }
++        }
++        return Err(format!("CreatePipe failed: {error}"));
 +    }
 +    Ok((owned_win_handle(read_pipe), owned_win_handle(write_pipe)))
 +}
@@ -509,11 +525,11 @@ index 8a1115e4e9f5a4e9097f9b0b12229fb81945b2b3..00000000000000000000000000000000
 +    use std::os::windows::ffi::OsStrExt;
 +    use std::os::windows::io::AsRawHandle;
 +    use windows::core::{PCWSTR, PWSTR};
-+    use windows::Win32::Foundation::{HANDLE, PROCESS_INFORMATION};
++    use windows::Win32::Foundation::HANDLE;
 +    use windows::Win32::System::JobObjects::IsProcessInJob;
 +    use windows::Win32::System::Threading::{
 +        CreateProcessW, CREATE_NO_WINDOW, CREATE_SUSPENDED, EXTENDED_STARTUPINFO_PRESENT,
-+        PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST,
++        PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST, PROCESS_INFORMATION,
 +        STARTF_USESTDHANDLES, STARTUPINFOEXW,
 +    };
 +
