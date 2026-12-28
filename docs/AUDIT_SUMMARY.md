@@ -286,3 +286,16 @@ The review also records three specific regression improvements: make ThinkFlow's
 
 - [Batch 4 positive-control revalidation report](docs/BATCH_4_POSITIVE_CONTROL_REVALIDATION_2026-12-28.md)
 - [Six-repository machine-readable test matrix](docs/BATCH_4_POSITIVE_CONTROL_TEST_MATRIX_2026-12-28.csv)
+
+
+## Batch 5 regression-hardening proposals — 2026-12-28
+
+Two test-only regression proposals are staged on separate Personal-SkyDive review branches. LocalDive R01 adds an MCP test proving that password-field typing and payment actions remain refused when `allow_risky=True` and the client cannot elicit approval; the test asserts no actuator input. OpenDive R02 adds deterministic 30-second observation-expiry coverage plus Stop/disconnect tests while `desktop_act` is in flight, including no replay of an uncertain action.
+
+Both patch hunks were checked against the current live upstream test-file blobs: LocalDive 5→46 lines with exact context at line 1022; OpenDive 10→107 lines with exact context at line 128. These are patch-integrity checks only. The upstream Python and Node tests, patch application in writable forks, full suites and desktop smoke tests remain NOT RUN. No third-party source was modified.
+
+The positive-control review also clarified two runtime gates: ThinkFlow intentionally permits a later Act call after a failed/unconfirmed reset retry (covered by `test_a_run_that_may_click_still_runs`), so a native driver test must prove old worker input cannot overlap the fresh authorization path; OpenSky's real global-proxy integration test skips unless `http.setGlobalProxyFromEnv` is available in the selected Node/Electron runtime.
+
+- [Batch 5 regression-hardening proposals and validation limits](docs/BATCH_5_REGRESSION_HARDENING_PROPOSALS_2026-12-28.md)
+- [LocalDive R01 review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/localdive-allow-risky-always-confirm-tests/upstream-patches/localdive)
+- [OpenDive R02 review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/opendive-observation-expiry-inflight-stop-tests/upstream-patches/opendive)
