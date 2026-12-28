@@ -156,3 +156,14 @@ The final proposal now has 11 declared tests in its companion Node harness (not 
 ### F-04 process-launcher surface review
 
 A further GitHub code-search pass returned no additional direct Win32 CreateProcessW/CreateProcessA call sites. It did return standard-library and Tokio process-launch paths across app configuration, PowerShell integration and Explorer actions. This narrows the apparent cross-launcher inheritable-handle race, but is not proof of absence: a complete local checkout scan for raw CreateProcess/FFI wrappers and inherited-handle launchers is still required. The strict proposal continues to document the HANDLE_LIST concurrency caveat until that scan and Windows validation are complete.
+
+
+## F-05 ZeroDrag PowerShell abort-awareness finding (2026-12-28)
+
+Fresh source review of `crates/zerodrag-win/src/input.rs` found that `RunPowershellSafe` awaited `tokio::time::timeout(..., command.output())` directly. The same injector's `interruptible()` helper checks `SafetyHookState::is_aborted()` and physical `user_takeover` every 30 ms, but the PowerShell branch did not use it. Therefore an active PowerShell command could continue despite double-Esc, Stop or user takeover until it exited or reached its five-second timeout.
+
+Positive controls remain in place: `SafetyGate` unconditionally requires confirmation for `RunPowershellSafe`, including Turbo; the app stores the exact pending command line under an action ID and awaits a physical F8 approval sequence. This is not a confirmation bypass.
+
+A patch is staged on [`patches/zerodrag-f05-powershell-abort-aware`](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f05-powershell-abort-aware). It routes the PowerShell output future through `interruptible()`, retaining `kill_on_drop(true)` for the direct child, and adds a Rust Stop-interruption test. Both patch hunks match the live upstream source at exact offsets and have consistent line counts; three in-session semantic cancellation scenarios passed. The committed Node harness declares seven tests but was not run through `node --test`; Rust/Cargo and native Windows tests remain NOT RUN.
+
+**Residual limitation:** Tokio's child-drop kill setting does not promise descendant process-tree termination. A confirmed PowerShell script can start a child process that outlives the PowerShell host. Follow-up hardening should run PowerShell inside a kill-on-close Job Object using a suspended/atomic Job List launch. F-05 remains **CONFIRMED OPEN; PATCH PROPOSED** until upstream application and Windows tests pass. See [F05_ZERODRAG_POWERSHELL_ABORT_AWARE_2026-12-28.md](F05_ZERODRAG_POWERSHELL_ABORT_AWARE_2026-12-28.md).
