@@ -1,8 +1,14 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import type { NativeRuntimeDiagnostics, NativeRuntimeState } from "@personal-skydive/ui";
+import type { NativePermissionStatus, NativeRuntimeDiagnostics, NativeRuntimeState } from "@personal-skydive/ui";
 
 function isReadinessStatus(value: unknown): value is "not_queried" | "not_implemented" | "not_initialized" {
   return value === "not_queried" || value === "not_implemented" || value === "not_initialized";
+}
+
+function isPermissionStatus(value: unknown): value is NativePermissionStatus {
+  return value === "not_queried" || value === "ready" || value === "needs_permission" ||
+    value === "denied" || value === "restricted" || value === "unsupported" ||
+    value === "runtime_failure";
 }
 
 function isDiagnostics(value: unknown): value is NativeRuntimeDiagnostics {
@@ -19,9 +25,9 @@ function isDiagnostics(value: unknown): value is NativeRuntimeDiagnostics {
     isReadinessStatus(result.coreNetwork) &&
     isReadinessStatus(result.localDatabase) &&
     !!permissions &&
-    isReadinessStatus(permissions.screenCapture) &&
-    isReadinessStatus(permissions.accessibility) &&
-    isReadinessStatus(permissions.microphone) &&
+    isPermissionStatus(permissions.screenCapture) &&
+    isPermissionStatus(permissions.accessibility) &&
+    isPermissionStatus(permissions.microphone) &&
     !!adapters &&
     isReadinessStatus(adapters.screenCapture) &&
     isReadinessStatus(adapters.accessibility) &&
