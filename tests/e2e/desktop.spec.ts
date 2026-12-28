@@ -197,3 +197,13 @@ test("home and approval flows have no automated WCAG A/AA violations", async ({ 
   expect(approvalAudit.violations, JSON.stringify(approvalAudit.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })), null, 2)).toEqual([]);
 });
 
+
+test("uncertain outcome cannot be resumed or taken over until reconciled", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Diagnostics" }).click();
+  await page.getByRole("button", { name: "Simulate uncertain" }).click();
+  await expect(page.getByText("Uncertain", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Take over" }).click();
+  await expect(page.getByText("Uncertain", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("needs reconciliation");
+});
