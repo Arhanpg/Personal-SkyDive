@@ -13,11 +13,12 @@ On a multi-user host, another local account/process may be able to connect to a 
 The patch uses the existing TOKEN_PATTERN at the shared createBridgeHttpServer() boundary. This makes HTTP and private IPC enforce the same 32–256 printable ASCII token contract, regardless of whether the token came from environment variables or generated discovery.
 
 Tests added:
-- Reject missing, short, 31-character, over-256-character, whitespace-padded and embedded-control-character tokens before opening a listener.
-- Reject a short SKYDIVE_MCP_TOKEN when the controller starts from environment variables.
+- Reject missing, short, 31-character, over-256-character, embedded-space and embedded-control-character tokens before opening a listener.
+- Reject a short SKYDIVE_MCP_TOKEN when the HTTP controller starts from environment variables.
 - Accept the documented lower and upper token boundaries (32 and 256 printable ASCII characters).
+- Directly call startPrivateBridge() with a weak token and verify that the shared core rejects it before a private socket starts.
 
-The private IPC path calls the same createBridgeHttpServer() core, so the single validation guard also protects startPrivateBridge().
+The private IPC path calls the same createBridgeHttpServer() core, so the single validation guard also protects startPrivateBridge(). Both discovery and runtime validators intentionally apply TOKEN_PATTERN to token.trim(); leading/trailing whitespace is normalized consistently, while embedded whitespace is rejected.
 
 ## Current upstream evidence
 
@@ -25,6 +26,7 @@ The private IPC path calls the same createBridgeHttpServer() core, so the single
 |---|---|
 | desktop/bridge.mjs | 818127373f396dfa70a16a4d2e5ba3b4b8fba51b |
 | tests/bridge.test.mjs | 62bc7e7fc73336c514339d0d1069ed5ee0d69e96 |
+| tests/ipc.test.mjs | 6bd2822f61626596e2240a867e74343bd80e8f59 |
 | desktop/private-bridge.mjs | 844493b85dd5a7f362a2b22e8b98cb8c33c1d29d |
 
 - Existing discovery-record validation: TOKEN_PATTERN at bridge module scope.
@@ -40,7 +42,7 @@ The private IPC path calls the same createBridgeHttpServer() core, so the single
 
 ## Validation boundary
 
-The two old-side patch hunks are checked against freshly fetched upstream blobs, including the live TOKEN_PATTERN declaration and the shared private-bridge call path. A companion Node harness checks the patch contract and diff counts. The actual upstream Node test suite, npm test, lint/format checks, and multi-user OS integration tests remain NOT RUN here. Upstream GitHub access is read-only; no upstream source was modified.
+The three patch hunks across desktop/bridge.mjs, tests/bridge.test.mjs and tests/ipc.test.mjs are checked against freshly fetched upstream blobs, including the live TOKEN_PATTERN declaration and the shared private-bridge call path. All three old-side contexts and hunk counts match. The five-case companion Node harness checks the patch contract, token normalization, private-IPC coverage and diff counts. The actual upstream Node test suite, npm test, lint/format checks, and multi-user OS integration tests remain NOT RUN here. Upstream GitHub access is read-only; no upstream source was modified.
 
 **Status: CONFIRMED CONFIGURATION-HARDENING GAP; PATCH PROPOSED.** Apply to a writable fork and run node --test tests/bridge.test.mjs on supported Linux, macOS and Windows CI.
 
@@ -48,7 +50,7 @@ The two old-side patch hunks are checked against freshly fetched upstream blobs,
 
 Current Valen Team upstream main identifies package version 0.6.7 (the Personal-SkyDive imported archive is 0.6.5). The shared bridge HTTP core rejects only an empty token, while the existing discovery TOKEN_PATTERN requires 32–256 printable ASCII characters. The private bridge also delegates to this same core. The proposal applies TOKEN_PATTERN at that shared point.
 
-Patch evidence: bridge.mjs 9→11 and tests/bridge.test.mjs 9→48; both old-side contexts match the current live upstream. Eight token-pattern examples passed in-session. Four Node tests are declared but not run with node --test; npm and OS tests remain NOT RUN. The finding is P3 configuration hardening for explicitly supplied environment credentials; generated discovery tokens are already random and correctly sized.
+Patch evidence: bridge.mjs 9→11, tests/bridge.test.mjs 9→48, and tests/ipc.test.mjs 3→19; all three old-side contexts match the current live upstream. Eight token-pattern examples were checked in-session. The five-case patch-contract harness is committed but not run with node --test; the upstream bridge/ipc suites, npm and OS tests remain NOT RUN. The finding is P3 configuration hardening for explicitly supplied environment credentials; generated discovery tokens are already random and correctly sized.
 
 
 ## F-08 private-IPC regression coverage addition
