@@ -1,0 +1,356 @@
+diff --git a/clients/windows-app/src-tauri/src/session_worker.rs b/clients/windows-app/src-tauri/src/session_worker.rs
+index 3012719..0000000 100644
+--- a/clients/windows-app/src-tauri/src/session_worker.rs
++++ b/clients/windows-app/src-tauri/src/session_worker.rs
+@@ -1,7 +1,7 @@
+ //! Dedicated background worker owning the active \`freefall_client_core::session::Client\`
+ //! and real Windows backends, bridging WebSocket events to the Tauri popover and overlay.
+ 
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::sync::{Arc, Mutex};
+ use std::sync::mpsc::{self, Receiver, Sender};
+ use std::time::{Duration, Instant};
+@@ -35,57 +36,288 @@
+ pub struct SessionHandle {
+     pub tx: Sender<WorkerCmd>,
+     pub confirm_tx: Sender<(String, bool)>,
++    #[cfg(windows)]
++    _escape_watcher: EscapeWatcher,
+ }
+ 
++// Own the dedicated emergency watcher for exactly as long as the session
++// handle is managed by Tauri. Dropping the handle requests shutdown and joins
++// the thread so it cannot outlive the runtime that created it.
++#[cfg(any(windows, test))]
++struct EscapeWatcher {
++    stop: Arc<AtomicBool>,
++    thread: Option<std::thread::JoinHandle<()>>,
++}
++
++#[cfg(any(windows, test))]
++impl Drop for EscapeWatcher {
++    fn drop(&mut self) {
++        self.stop.store(true, Ordering::Release);
++        if let Some(thread) = self.thread.take() {
++            let _ = thread.join();
++        }
++    }
++}
++
++// The spawn seam makes thread creation and readiness failures deterministic in
++// tests. The caller must not publish a SessionHandle until this handshake has
++// completed after the worker's first physical-Escape sample.
++#[cfg(any(windows, test))]
++fn spawn_escape_watcher_with(
++    spawn: impl FnOnce(
++        Box<dyn FnOnce() + Send + 'static>,
++    ) -> std::io::Result<std::thread::JoinHandle<()>>,
++    run: impl FnOnce(Arc<AtomicBool>, mpsc::SyncSender<()>) + Send + 'static,
++    ready_timeout: Duration,
++) -> std::io::Result<EscapeWatcher> {
++    let stop = Arc::new(AtomicBool::new(false));
++    let thread_stop = Arc::clone(&stop);
++    let (ready_tx, ready_rx) = mpsc::sync_channel(1);
++    let thread = spawn(Box::new(move || run(thread_stop, ready_tx)))?;
++
++    match ready_rx.recv_timeout(ready_timeout) {
++        Ok(()) => Ok(EscapeWatcher {
++            stop,
++            thread: Some(thread),
++        }),
++        Err(error) => {
++            stop.store(true, Ordering::Release);
++            let _ = thread.join();
++            let (kind, message) = match error {
++                mpsc::RecvTimeoutError::Timeout => (
++                    std::io::ErrorKind::TimedOut,
++                    "Escape watcher did not become ready before the startup deadline",
++                ),
++                mpsc::RecvTimeoutError::Disconnected => (
++                    std::io::ErrorKind::Other,
++                    "Escape watcher exited before reporting readiness",
++                ),
++            };
++            Err(std::io::Error::new(kind, message))
++        }
++    }
++}
++
++// If session-worker creation fails after the emergency watcher is ready, the
++// local watcher owner is dropped before the error is returned.
++#[cfg(any(windows, test))]
++fn start_workers_with<T>(
++    start_watcher: impl FnOnce() -> std::io::Result<EscapeWatcher>,
++    start_session: impl FnOnce() -> std::io::Result<T>,
++) -> std::io::Result<(EscapeWatcher, T)> {
++    let watcher = start_watcher()?;
++    match start_session() {
++        Ok(session) => Ok((watcher, session)),
++        Err(error) => {
++            drop(watcher);
++            Err(error)
++        }
++    }
++}
++
++#[cfg(windows)]
++fn spawn_escape_watcher(
++    app: AppHandle,
++    tx: Sender<WorkerCmd>,
++    active_flag: Arc<AtomicBool>,
++) -> std::io::Result<EscapeWatcher> {
++    spawn_escape_watcher_with(
++        |task| {
++            std::thread::Builder::new()
++                .name("freefall-esc-watcher".into())
++                .spawn(task)
++        },
++        move |stop, ready| {
++            let mut was_down = false;
++            let mut ready = Some(ready);
++            while !stop.load(Ordering::Acquire) {
++                let down = freefall_windows::win::monitor::physical_escape_down();
++                if down && !was_down {
++                    if active_flag.load(Ordering::Relaxed) {
++                        emit(&app, "ff:killed", json!({ "reason": "Escape key pressed" }));
++                        emit(&app, "ff:overlay", json!({ "kind": "clear" }));
++                        emit(
++                            &app,
++                            "ff:label",
++                            json!({ "label": "Paused", "detail": "Stopped: Escape key pressed" }),
++                        );
++                        let _ = tx.send(WorkerCmd::StopNow);
++                    } else {
++                        emit(&app, "ff:killed", json!({ "reason": "Escape key pressed", "silent": true }));
++                        emit(&app, "ff:overlay", json!({ "kind": "clear" }));
++                    }
++                }
++                was_down = down;
++
++                // Signal only after the first physical key-state sample. A
++                // caller that times out disconnects this receiver; in that
++                // case this thread exits rather than continuing orphaned.
++                if let Some(ready) = ready.take() {
++                    if ready.send(()).is_err() {
++                        break;
++                    }
++                }
++                std::thread::sleep(Duration::from_millis(25));
++            }
++        },
++        Duration::from_secs(5),
++    )
++}
++
++fn spawn_session_worker_thread(
++    app: AppHandle,
++    rx: Receiver<WorkerCmd>,
++    confirm_rx: Arc<Mutex<Receiver<(String, bool)>>>,
++    active_flag: Arc<AtomicBool>,
++) -> std::io::Result<std::thread::JoinHandle<()>> {
++    std::thread::Builder::new()
++        .name("freefall-session".into())
++        .spawn(move || worker_loop(app, rx, confirm_rx, active_flag))
++}
++
+-pub fn spawn_worker(app: AppHandle) -> SessionHandle {
++pub fn spawn_worker(app: AppHandle) -> std::io::Result<SessionHandle> {
+     let (tx, rx) = mpsc::channel::<WorkerCmd>();
+     let (confirm_tx, confirm_rx) = mpsc::channel::<(String, bool)>();
+     let confirm_rx = Arc::new(Mutex::new(confirm_rx));
+     let active_flag = Arc::new(AtomicBool::new(false));
+ 
+-    // Dedicated OS-level Escape key emergency watcher: works in EVERY mode,
+-    // EVERY setting, with or without an API key, even if another window has focus.
+-    // When idle, it only emits a silent kill to stop any local UI loop without
+-    // flashing "Paused" or triggering a cooldown when the user presses Esc in other apps.
+     #[cfg(windows)]
+-    {
+-        let esc_app = app.clone();
+-        let esc_tx = tx.clone();
+-        let esc_active = Arc::clone(&active_flag);
+-        let _ = std::thread::Builder::new()
+-            .name("freefall-esc-watcher".into())
+-            .spawn(move || {
+-                let mut was_down = false;
+-                loop {
+-                    let down = freefall_windows::win::monitor::physical_escape_down();
+-                    if down && !was_down {
+-                        if esc_active.load(Ordering::Relaxed) {
+-                            emit(&esc_app, "ff:killed", json!({ "reason": "Escape key pressed" }));
+-                            emit(&esc_app, "ff:overlay", json!({ "kind": "clear" }));
+-                            emit(
+-                                &esc_app,
+-                                "ff:label",
+-                                json!({ "label": "Paused", "detail": "Stopped: Escape key pressed" }),
+-                            );
+-                            let _ = esc_tx.send(WorkerCmd::StopNow);
+-                        } else {
+-                            emit(&esc_app, "ff:killed", json!({ "reason": "Escape key pressed", "silent": true }));
+-                            emit(&esc_app, "ff:overlay", json!({ "kind": "clear" }));
+-                        }
+-                    }
+-                    was_down = down;
+-                    std::thread::sleep(Duration::from_millis(25));
+-                }
+-            });
+-    }
+-
+-    std::thread::Builder::new()
+-        .name("freefall-session".into())
+-        .spawn(move || worker_loop(app, rx, confirm_rx, active_flag))
+-        .expect("spawn session worker thread");
+-    SessionHandle { tx, confirm_tx }
++    #[cfg(windows)]
++    let (escape_watcher, _session_thread) = {
++        let watcher_app = app.clone();
++        let watcher_tx = tx.clone();
++        let watcher_active = Arc::clone(&active_flag);
++        start_workers_with(
++            move || spawn_escape_watcher(watcher_app, watcher_tx, watcher_active),
++            move || spawn_session_worker_thread(app, rx, confirm_rx, active_flag),
++        )?
++    };
++
++    #[cfg(not(windows))]
++    let _session_thread = spawn_session_worker_thread(app, rx, confirm_rx, active_flag)?;
++
++    #[cfg(windows)]
++    {
++        Ok(SessionHandle {
++            tx,
++            confirm_tx,
++            _escape_watcher: escape_watcher,
++        })
++    }
++    #[cfg(not(windows))]
++    {
++        Ok(SessionHandle { tx, confirm_tx })
++    }
+ }
++
++#[cfg(test)]
++mod escape_watcher_startup_tests {
++    use super::*;
++    use std::sync::atomic::AtomicBool;
++
++    fn spawn_task(
++        task: Box<dyn FnOnce() + Send + 'static>,
++    ) -> std::io::Result<std::thread::JoinHandle<()>> {
++        std::thread::Builder::new().spawn(task)
++    }
++
++    #[test]
++    fn escape_watcher_thread_creation_failure_prevents_session_start() {
++        let session_started = Arc::new(AtomicBool::new(false));
++        let session_flag = Arc::clone(&session_started);
++        let result = start_workers_with(
++            || {
++                spawn_escape_watcher_with(
++                    |_task| Err(std::io::Error::new(std::io::ErrorKind::Other, "injected spawn failure")),
++                    |_stop, _ready| panic!("watcher body must not run when spawn fails"),
++                    Duration::from_millis(25),
++                )
++            },
++            move || {
++                session_flag.store(true, Ordering::SeqCst);
++                Ok(())
++            },
++        );
++
++        assert!(result.is_err());
++        assert!(!session_started.load(Ordering::SeqCst));
++    }
++
++    #[test]
++    fn session_start_waits_until_escape_watcher_reports_ready() {
++        let watcher_ready = Arc::new(AtomicBool::new(false));
++        let worker_ready = Arc::clone(&watcher_ready);
++        let (watcher, session) = start_workers_with(
++            move || {
++                spawn_escape_watcher_with(
++                    spawn_task,
++                    move |stop, ready| {
++                        worker_ready.store(true, Ordering::SeqCst);
++                        ready.send(()).unwrap();
++                        while !stop.load(Ordering::Acquire) {
++                            std::thread::sleep(Duration::from_millis(1));
++                        }
++                    },
++                    Duration::from_secs(1),
++                )
++            },
++            || Ok("session-started"),
++        )
++        .expect("both workers should start");
++
++        assert!(watcher_ready.load(Ordering::SeqCst));
++        assert_eq!(session, "session-started");
++        drop(watcher);
++    }
++
++    #[test]
++    fn session_thread_creation_failure_stops_and_joins_escape_watcher() {
++        let watcher_exited = Arc::new(AtomicBool::new(false));
++        let worker_exited = Arc::clone(&watcher_exited);
++        let result = start_workers_with(
++            move || {
++                spawn_escape_watcher_with(
++                    spawn_task,
++                    move |stop, ready| {
++                        ready.send(()).unwrap();
++                        while !stop.load(Ordering::Acquire) {
++                            std::thread::sleep(Duration::from_millis(1));
++                        }
++                        worker_exited.store(true, Ordering::SeqCst);
++                    },
++                    Duration::from_secs(1),
++                )
++            },
++            || Err(std::io::Error::new(std::io::ErrorKind::Other, "injected session spawn failure")),
++        );
++
++        assert!(result.is_err());
++        assert!(watcher_exited.load(Ordering::SeqCst), "watcher must be joined on rollback");
++    }
++
++    #[test]
++    fn readiness_timeout_stops_and_joins_the_unready_watcher() {
++        let watcher_exited = Arc::new(AtomicBool::new(false));
++        let worker_exited = Arc::clone(&watcher_exited);
++        let result = spawn_escape_watcher_with(
++            spawn_task,
++            move |stop, _ready| {
++                while !stop.load(Ordering::Acquire) {
++                    std::thread::sleep(Duration::from_millis(1));
++                }
++                worker_exited.store(true, Ordering::SeqCst);
++            },
++            Duration::from_millis(10),
++        );
++
++        assert!(matches!(
++            result,
++            Err(ref error) if error.kind() == std::io::ErrorKind::TimedOut
++        ));
++        assert!(watcher_exited.load(Ordering::SeqCst), "timed-out watcher must be joined");
++    }
++}
+ 
+ fn emit(app: &AppHandle, event: &str, payload: serde_json::Value) {
+     let _ = app.emit(event, payload);
+ }
+diff --git a/clients/windows-app/src-tauri/src/lib.rs b/clients/windows-app/src-tauri/src/lib.rs
+index 9e5e0e1..0000000 100644
+--- a/clients/windows-app/src-tauri/src/lib.rs
++++ b/clients/windows-app/src-tauri/src/lib.rs
+@@ -368,8 +368,8 @@ pub fn run() {
+             let handle = app.handle().clone();
+             let settings = state::load_settings();
+-            let session = session_worker::spawn_worker(handle.clone());
++            let session = session_worker::spawn_worker(handle.clone())?;
+             let runtime = AppRuntime {
+                 settings: Mutex::new(settings.clone()),
+                 brain: Mutex::new(BrainManager::new()),
+                 session,
+ 
