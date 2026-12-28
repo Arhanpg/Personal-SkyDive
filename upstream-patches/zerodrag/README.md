@@ -19,3 +19,10 @@ Instrument the worker's first instruction with an event or pipe marker. Verify t
 ## Validation boundary
 
 The companion Node harness is a semantic model and diff-integrity check, not the Windows Rust implementation. It must pass locally, and exact old-side patch context is checked against the current upstream source blob. Rust formatting, compilation, Cargo tests, native Windows execution, handle tracing and process-tree termination tests remain NOT RUN because this environment lacks a Rust toolchain and Windows runner. No upstream source files are modified by staging this proposal in Personal-SkyDive.
+
+
+## Handle-inheritance concurrency note
+
+The three pipe/stdio handles must be marked inheritable to appear in `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`. Parent-side pipe handles have inheritance cleared, and the explicit list restricts the worker process to the three intended handles. However, another thread creating a process without its own handle list during the setup interval could inherit these inheritable handles. Audit all concurrent process launchers and use explicit handle lists or a shared synchronization policy across the application. See [Microsoft's handle-inheritance guidance](https://learn.microsoft.com/en-us/windows/win32/procthread/inheritance) and [the 2026 concurrency note](https://devblogs.microsoft.com/oldnewthing/20260511-00/?p=112313).
+
+The current validation is semantic and source-context based only. Rust formatting/build/tests and all native Windows checks remain NOT RUN. The companion Node harness is committed but has not been run with `node --test`.
