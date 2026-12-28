@@ -519,7 +519,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
             {surface === "web" ? <Button size="sm" variant={connected ? "secondary" : "danger"} icon={connected ? "wifi" : "wifi-off"} onClick={simulateOffline}>{connected ? "Demo link online" : "Reconnect demo"}</Button> : <Badge tone="info" icon="monitor">Desktop prototype</Badge>}
             <Button size="sm" variant="quiet" icon={theme === "dark" ? "sun" : "moon"} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")} />
             <Button size="sm" variant={highContrast ? "primary" : "quiet"} icon="eye" aria-label="Toggle high contrast" aria-pressed={highContrast} onClick={() => setHighContrast(value => !value)} />
-            <Button size="sm" variant="secondary" icon="command" aria-label="Command Alt ⇧ Space, open command bar" onClick={() => setCommandOpen(true)}><span className="command-button-label">Command</span><Kbd>Alt</Kbd><Kbd>⇧</Kbd><Kbd>Space</Kbd></Button>
+            <Button size="sm" variant="secondary" icon="command" onClick={() => setCommandOpen(true)}><span className="command-button-label">Command</span><Kbd>Alt</Kbd><Kbd>⇧</Kbd><Kbd>Space</Kbd></Button>
           </div>
         </header>
 
