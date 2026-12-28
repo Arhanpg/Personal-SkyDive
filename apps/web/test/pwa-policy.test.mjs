@@ -9,7 +9,7 @@ const serviceWorker = await readFile(path.resolve(here, "../public/sw.js"), "utf
 
 test("PWA cache is explicitly limited to the app shell and static asset extensions", () => {
   assert.match(serviceWorker, /const APP_SHELL = \[/);
-  const staticAssetLine = serviceWorker.split(/\\r?\\n/).find(line => line.startsWith("const STATIC_ASSET ="));
+  const staticAssetLine = serviceWorker.split(/\r?\n/).find(line => line.startsWith("const STATIC_ASSET ="));
   assert.ok(staticAssetLine, "static asset allowlist must be explicit");
   assert.ok(staticAssetLine.includes("js|css|svg|png|webp|woff2?"), "allowlist must contain only static file extensions");
   assert.doesNotMatch(staticAssetLine, /json|html|api/i, "API/data extensions must not be cached");
