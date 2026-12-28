@@ -66,6 +66,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
   const [session, setSession] = useState<DemoSession>(DEFAULT_SESSION);
   const [goal, setGoal] = useState("");
   const [draftGoal, setDraftGoal] = useState("");
+  const [voicePreview, setVoicePreview] = useState(false);
   const [mode, setMode] = useState<Mode>("Observe");
   const [target, setTarget] = useState(TARGETS[0]);
   const [approval, setApproval] = useState<ApprovalPreview>(MOCK_APPROVAL);
@@ -141,6 +142,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
     setEvents(previous => [makeEvent("New session ready", "A fresh synthetic session was created. No native process was started."), ...previous]);
     setGoal("");
     setDraftGoal("");
+    setVoicePreview(false);
     setView("new-task");
   }, [mode, target]);
 
@@ -154,12 +156,13 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
       setToast("Task not started. The paired desktop is offline; no request was queued.");
       return;
     }
-    if (active && session.state !== "Completed" && session.state !== "Failed" && session.state !== "Stopped") {
+    if (active && !["Listening", "Completed", "Failed", "Stopped"].includes(session.state)) {
       setToast("A task is already active. Use follow-up steering or Stop before starting another.");
       return;
     }
     setGoal(clean);
     setDraftGoal(clean);
+    setVoicePreview(false);
     setSession(previous => {
       const base = ["Completed", "Failed", "Stopped"].includes(previous.state)
         ? transitionSession(previous, "Idle")
@@ -171,6 +174,33 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
     setCommandOpen(false);
     setView("plan");
   }, [active, appendEvent, connected, mode, session.state, surface, target]);
+
+  const beginVoicePreview = useCallback(() => {
+    if (surface === "web" && !connected) {
+      setToast("Voice preview unavailable while the paired desktop is offline. No microphone was accessed.");
+      return;
+    }
+    if (!["Idle", "Completed", "Stopped", "Failed"].includes(session.state)) {
+      setToast("Finish or stop the current task before starting a voice-entry preview.");
+      return;
+    }
+    setSession(previous => {
+      const idle = ["Completed", "Stopped", "Failed"].includes(previous.state)
+        ? transitionSession(previous, "Idle")
+        : previous;
+      return transitionSession({ ...idle, goal: "", mode, target }, "Listening", { updatedAt: "Just now" });
+    });
+    setDraftGoal("Please summarize the visible demo notes and prepare a draft for review.");
+    setVoicePreview(true);
+    appendEvent(makeEvent("Voice interaction preview started", "Simulated Listening state only. No microphone permission was requested and no audio was captured.", "neutral"));
+    setToast("Listening state is simulated. No microphone was accessed.");
+  }, [appendEvent, connected, mode, session.state, surface, target]);
+
+  const switchVoiceToText = useCallback(() => {
+    setVoicePreview(false);
+    setToast("Text entry selected. Your instruction remains editable before plan preview.");
+    appendEvent(makeEvent("Switched to text entry", "The simulated voice transcript remains in the editable task field.", "neutral"));
+  }, [appendEvent]);
 
   const beginObserving = useCallback(() => {
     const observationId = nextObservation(session.observationId);
@@ -282,6 +312,8 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
         if (base.state !== "Idle") base = transitionSession(base, "Idle");
         base = transitionSession({ ...base, goal: "Reconcile an example external submission", mode, target }, "Planning");
       }
+      if (base.state === "Uncertain") base = transitionSession(base, "Stopped");
+      if (base.state === "Stopped") base = transitionSession(base, "Idle");
       if (base.state === "Planning") base = transitionSession(base, "Observing");
       if (base.state === "Paused" || base.state === "Offline") base = transitionSession(base, "Observing", { observationId: nextObservation(base.observationId) });
       if (base.state === "Observing") base = transitionSession(base, "Awaiting Approval");
@@ -359,6 +391,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
         return <NewTaskScreen
           goal={draftGoal} onGoal={setDraftGoal} mode={mode} onMode={setMode}
           target={target} onTarget={setTarget} onPreview={() => startPlan(draftGoal)}
+          isVoicePreview={voicePreview} onVoicePreview={beginVoicePreview} onSwitchToText={switchVoiceToText}
         />;
       case "plan":
         return <PlanScreen
@@ -578,13 +611,14 @@ function Principle({ icon, title, description }: { icon: "eye" | "shield-check" 
   return <div className="principle"><span className="principle__icon"><Icon name={icon} size={19} /></span><div><strong>{title}</strong><p>{description}</p></div></div>;
 }
 
-function NewTaskScreen({ goal, onGoal, mode, onMode, target, onTarget, onPreview }: { goal: string; onGoal: (value: string) => void; mode: Mode; onMode: (value: Mode) => void; target: string; onTarget: (value: string) => void; onPreview: () => void }) {
+function NewTaskScreen({ goal, onGoal, mode, onMode, target, onTarget, onPreview, isVoicePreview, onVoicePreview, onSwitchToText }: { goal: string; onGoal: (value: string) => void; mode: Mode; onMode: (value: Mode) => void; target: string; onTarget: (value: string) => void; onPreview: () => void; isVoicePreview: boolean; onVoicePreview: () => void; onSwitchToText: () => void }) {
   return <div className="content-grid content-grid--task">
     <div className="screen-stack">
       <Card padding="lg" className="task-composer">
         <div className="composer-icon"><Icon name="sparkles" size={22} /></div>
         <div className="eyebrow">TASK INSTRUCTION</div>
         <h2>What do you want to accomplish?</h2>
+        <div className="voice-preview-row"><div className="voice-preview-copy"><span className={`voice-indicator ${isVoicePreview ? "is-listening" : ""}`} aria-hidden="true" /><div><strong>{isVoicePreview ? "Listening · simulated" : "Voice entry preview"}</strong><small>{isVoicePreview ? "A sample transcript is shown below. No microphone is active." : "Try the voice interaction design without granting microphone access."}</small></div></div><div className="voice-preview-actions"><Button size="sm" variant={isVoicePreview ? "secondary" : "outline"} icon="mic" onClick={onVoicePreview} disabled={isVoicePreview}>{isVoicePreview ? "Listening preview" : "Preview voice"}</Button>{isVoicePreview ? <Button size="sm" variant="quiet" icon="keyboard" onClick={onSwitchToText}>Use text</Button> : null}</div></div>
         <TextAreaField id="task-goal" label="Describe the task" rows={5} value={goal} onChange={event => onGoal(event.target.value)} placeholder="Example: Review the project notes in the selected window and prepare a concise summary for me to review." hint="Keep the request specific. The plan will show the selected app/window and any protected steps." />
         <div className="example-prompts"><span>Try:</span><button type="button" onClick={() => onGoal("Review this documentation page and list the three most important issues.")}>Review a page</button><button type="button" onClick={() => onGoal("Prepare a draft weekly project update using the visible sample notes. Do not send it.")}>Prepare a draft</button><button type="button" onClick={() => onGoal("Inspect this settings screen and explain the available options without changing anything.")}>Explain a screen</button></div>
         <Divider />
