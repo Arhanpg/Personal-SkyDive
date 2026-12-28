@@ -1,0 +1,40 @@
+# JavaScript / pnpm
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+
+# Rust
+/target/
+**/target/
+
+# Gradle / Java
+.gradle/
+**/build/
+*.class
+
+# Tauri generated output (future phases)
+src-tauri/target/
+src-tauri/gen/
+
+# Local env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.private/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+artifacts/
+test-results/
+playwright-report/
