@@ -9,13 +9,13 @@ index 08faacd..0000000 100644
            scripts/setup-agent.sh "$RUNNER_TEMP/computer-use"
            xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- sh -ec \
              'openbox & sleep 1; bridge/.venv/bin/python -u qa/live/safety_x11.py'
-       - name: A browser command typed into the bar reaches the window the person was in
-         run: |
 +      - name: Run driver-backed MCP cut, pause and stop tests
 +        run: |
 +          bridge/.venv/bin/python -c "import computer_use_agent.connection"
 +          bridge/.venv/bin/python -m pytest -q -rs bridge/tests/test_code_loop_mcp.py
- diff --git a/scripts/ci_jobs.py b/scripts/ci_jobs.py
+       - name: A browser command typed into the bar reaches the window the person was in
+         run: |
+diff --git a/scripts/ci_jobs.py b/scripts/ci_jobs.py
 index 4575689..0000000 100644
 --- a/scripts/ci_jobs.py
 +++ b/scripts/ci_jobs.py
