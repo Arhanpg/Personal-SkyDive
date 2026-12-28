@@ -24,5 +24,11 @@
   "developmentTools": {
     "playwright": "1.66.1",
     "axePlaywright": "4.14.1"
+  },
+  "nativeFrameworks": {
+    "tauriRust": "2.13.1",
+    "tauriBuild": "2.8.1",
+    "tauriCli": "2.13.1",
+    "tauriApi": "2.13.0"
   }
 }

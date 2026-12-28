@@ -11,6 +11,7 @@ import {
 } from "./data";
 import type { ApprovalPreview, DemoEvent, DemoSession, Mode, SessionState, ViewKey } from "./data";
 import { SESSION_STATES, isActiveState, transitionSession } from "./session-machine.mjs";
+import type { NativeProbeStatus, NativeRuntimeState } from "./native-runtime";
 import "./tokens.css";
 import "./prototype.css";
 
@@ -62,7 +63,8 @@ function titleFor(view: ViewKey): string {
   return TITLES[view].title;
 }
 
-export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }) {
+export function OperatorPrototype({ surface = "desktop", nativeRuntime }: { surface?: Surface; nativeRuntime?: NativeRuntimeState }) {
+  const activeNativeRuntime: NativeRuntimeState = nativeRuntime ?? { status: "browser_preview" };
   const [view, setView] = useState<ViewKey>("home");
   const [session, setSession] = useState<DemoSession>(DEFAULT_SESSION);
   const [goal, setGoal] = useState("");
@@ -395,15 +397,25 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
 
   const copyDiagnostics = useCallback(async () => {
     const report = JSON.stringify({
-      product: "Personal-SkyDive UX prototype",
-      prototypeVersion: "0.2.0",
+      product: "Personal-SkyDive desktop operator",
+      prototypeVersion: "0.3.0",
       surface,
       sessionState: session.state,
       mode: session.mode,
       target: session.target,
       observationId: session.observationId,
       connection: surface === "web" ? connected ? "demo-connected" : "demo-offline" : "local-prototype-only",
-      note: "Synthetic redacted diagnostics. No OS details, credentials, raw media or provider data.",
+      nativeRuntime: activeNativeRuntime.status === "available" ? {
+        status: "available",
+        appVersion: activeNativeRuntime.diagnostics.appVersion,
+        operatingSystem: activeNativeRuntime.diagnostics.operatingSystem,
+        architecture: activeNativeRuntime.diagnostics.architecture,
+        permissionReadiness: activeNativeRuntime.diagnostics.permissionReadiness,
+        adapters: activeNativeRuntime.diagnostics.adapters,
+        coreNetwork: activeNativeRuntime.diagnostics.coreNetwork,
+        localDatabase: activeNativeRuntime.diagnostics.localDatabase,
+      } : { status: activeNativeRuntime.status },
+      note: "Read-only native metadata only. No process/window titles, paths, credentials, raw media, clipboard or user content.",
     }, null, 2);
     try {
       await navigator.clipboard.writeText(report);
@@ -412,7 +424,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
     } catch {
       setToast("Clipboard access was unavailable. No diagnostics were exported.");
     }
-  }, [connected, session, surface]);
+  }, [activeNativeRuntime, connected, session, surface]);
 
   const navigate = useCallback((next: ViewKey) => {
     setView(next);
@@ -475,9 +487,10 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
         return <PrivacyScreen
           excludedApps={excludedApps} onToggleExcluded={toggleExcludedApp}
           retention={retention} onRetention={setRetention} showDemoData={showDemoData} onShowDemo={setShowDemoData}
+          nativeRuntime={activeNativeRuntime}
         />;
       case "diagnostics":
-        return <DiagnosticsScreen connected={connected} surface={surface}
+        return <DiagnosticsScreen nativeRuntime={activeNativeRuntime} connected={connected} surface={surface}
           onCopy={copyDiagnostics} copied={diagnosticsCopied} onSimulateOffline={simulateOffline}
           onUncertain={simulateUncertain} onOpenComponents={() => navigate("components")}
         />;
@@ -857,11 +870,14 @@ function IntegrationRow({ icon, title, phase, detail }: { icon: "globe" | "termi
   return <div className="integration-row"><span className="integration-row__icon"><Icon name={icon} size={19} /></span><span className="integration-row__copy"><strong>{title}</strong><small>{detail}</small></span><Badge tone="neutral">{phase}</Badge></div>;
 }
 
-function PrivacyScreen({ excludedApps, onToggleExcluded, retention, onRetention, showDemoData, onShowDemo }: { excludedApps: string[]; onToggleExcluded: (app: string) => void; retention: string; onRetention: (value: string) => void; showDemoData: boolean; onShowDemo: (value: boolean) => void }) {
+function PrivacyScreen({ excludedApps, onToggleExcluded, retention, onRetention, showDemoData, onShowDemo, nativeRuntime }: { excludedApps: string[]; onToggleExcluded: (app: string) => void; retention: string; onRetention: (value: string) => void; showDemoData: boolean; onShowDemo: (value: boolean) => void; nativeRuntime: NativeRuntimeState }) {
+  const native = nativeRuntime.status === "available" ? nativeRuntime.diagnostics : null;
+  const permissionState = (value?: NativeProbeStatus) => value ? nativeProbeLabel(value) : nativeRuntime.status === "unavailable" ? "Bridge unavailable" : "Not queried";
+  const permissionDetail = native ? "Read-only native status; this phase did not request or query the OS permission." : nativeRuntime.status === "browser_preview" ? "Browser preview · no native permission API is available." : nativeRuntime.status === "loading" ? "Connecting to the read-only native diagnostics command…" : "Native diagnostics unavailable; no permission is assumed granted.";
   return <div className="content-grid content-grid--privacy">
     <div className="screen-stack">
-      <Card padding="md"><SectionHeader title="Permission readiness" description="The prototype does not query or request operating-system permissions." />
-        <div className="permission-list"><PermissionRow title="Screen recording / capture" detail="Not queried · Phase 3/4 native broker" status="Unknown" /><PermissionRow title="Accessibility / UI Automation" detail="Not queried · Phase 3/4 native broker" status="Unknown" /><PermissionRow title="Microphone" detail="Not requested · voice arrives in Phase 9" status="Not requested" /><PermissionRow title="Browser profile" detail="No browser connection · Phase 8" status="Not connected" /></div>
+      <Card padding="md"><SectionHeader title="Permission readiness" description="Phase 3 reports only what the Rust diagnostics command actually knows." />
+        <div className="permission-list"><PermissionRow title="Screen recording / capture" detail={permissionDetail} status={permissionState(native?.permissionReadiness.screenCapture)} /><PermissionRow title="Accessibility / UI Automation" detail={permissionDetail} status={permissionState(native?.permissionReadiness.accessibility)} /><PermissionRow title="Microphone" detail="Not queried or requested by the Phase 3 shell." status={permissionState(native?.permissionReadiness.microphone)} /><PermissionRow title="Browser profile" detail="Browser adapter is not implemented in Phase 3." status={native ? nativeProbeLabel(native.adapters.browser) : "Not connected"} /></div>
       </Card>
       <Card padding="md"><SectionHeader title="Excluded applications" description="These demo exclusions illustrate private-scope controls; they are not enforced by an OS adapter." />
         <div className="exclude-list">{["Password manager", "Banking app", "Private messaging", "Health records"].map(app => <ToggleRow key={app} title={app} description="Exclude from screen observation and model context." checked={excludedApps.includes(app)} onChange={() => onToggleExcluded(app)} />)}</div>
@@ -875,22 +891,36 @@ function PrivacyScreen({ excludedApps, onToggleExcluded, retention, onRetention,
   </div>;
 }
 
+function nativeProbeLabel(status: NativeProbeStatus): string {
+  switch (status) {
+    case "not_queried": return "Not queried";
+    case "not_implemented": return "Not implemented";
+    case "not_initialized": return "Not initialized";
+  }
+}
+
 function PermissionRow({ title, detail, status }: { title: string; detail: string; status: string }) {
   return <div className="permission-row"><span className="permission-row__icon"><Icon name="lock" size={17} /></span><span className="permission-row__copy"><strong>{title}</strong><small>{detail}</small></span><Badge tone="neutral">{status}</Badge></div>;
 }
 
-function DiagnosticsScreen({ connected, surface, onCopy, copied, onSimulateOffline, onUncertain, onOpenComponents }: { connected: boolean; surface: Surface; onCopy: () => void; copied: boolean; onSimulateOffline: () => void; onUncertain: () => void; onOpenComponents: () => void }) {
+function DiagnosticsScreen({ nativeRuntime, connected, surface, onCopy, copied, onSimulateOffline, onUncertain, onOpenComponents }: { nativeRuntime: NativeRuntimeState; connected: boolean; surface: Surface; onCopy: () => void; copied: boolean; onSimulateOffline: () => void; onUncertain: () => void; onOpenComponents: () => void }) {
+  const native = nativeRuntime.status === "available" ? nativeRuntime.diagnostics : null;
+  const shellLabel = native ? `Running · ${native.appVersion}` : nativeRuntime.status === "loading" ? "Connecting…" : nativeRuntime.status === "unavailable" ? "Diagnostics unavailable" : "Browser preview · no native shell";
   const checks = [
     ["UI prototype", "Available", "success"],
-    ["Native desktop runtime", "Not installed", "neutral"],
-    ["OS screen capture", "Not queried", "neutral"],
-    ["Accessibility adapter", "Not queried", "neutral"],
+    ["Native desktop shell", shellLabel, native ? "success" : "neutral"],
+    ["Operating system", native ? `${native.operatingSystem} · ${native.architecture}` : "Not available in browser preview", "neutral"],
+    ["Screen permission", native ? nativeProbeLabel(native.permissionReadiness.screenCapture) : "Not queried", "neutral"],
+    ["Accessibility permission", native ? nativeProbeLabel(native.permissionReadiness.accessibility) : "Not queried", "neutral"],
+    ["Screen capture adapter", native ? nativeProbeLabel(native.adapters.screenCapture) : "Not implemented · Phase 4", "warning"],
     ["Input ownership / emergency Stop", "Not implemented · Phase 6", "warning"],
+    ["Native core network", native ? nativeProbeLabel(native.coreNetwork) : "Not initialized", "neutral"],
+    ["Local database", native ? nativeProbeLabel(native.localDatabase) : "Not initialized", "neutral"],
     ["Provider transport", "Not connected", "neutral"],
     ["Cloud pairing / realtime", "Not implemented · Phase 13", "neutral"],
   ] as const;
   return <div className="screen-stack">
-    <div className="diagnostics-banner"><div><Badge tone="warning" icon="info">Prototype build 0.2.0</Badge><h2>UI and mock state machine are available.</h2><p>Native OS capabilities are unimplemented and unverified. No “ready” status is inferred from this screen.</p></div><Button variant="outline" icon="copy" onClick={onCopy}>{copied ? "Copied" : "Copy redacted report"}</Button></div>
+    <div className="diagnostics-banner"><div><Badge tone={native ? "good" : "warning"} icon="info">{native ? "Native shell attached" : "Phase 3 diagnostics"}</Badge><h2>{native ? "Rust desktop shell is running." : "Native shell status is not available in this browser preview."}</h2><p>{native ? `Read-only snapshot · ${native.operatingSystem} · ${native.architecture}. Permission probes remain not queried and adapters are not initialized.` : "The Tauri-only command is not invoked in a browser. No OS permissions are requested or inferred."}</p></div><Button variant="outline" icon="copy" onClick={onCopy}>{copied ? "Copied" : "Copy redacted report"}</Button></div>
     <div className="content-grid content-grid--diagnostics">
       <Card padding="md"><SectionHeader title="System checks" description="Truthful status from the Phase 2 prototype." /><div className="diagnostic-list">{checks.map(([label, status, tone]) => <div className="diagnostic-row" key={label}><span className="diagnostic-row__copy"><strong>{label}</strong><small>{status}</small></span><Badge tone={tone === "success" ? "good" : tone === "warning" ? "warning" : "neutral"}>{tone === "success" ? "Available" : tone === "warning" ? "Blocked" : "Not checked"}</Badge></div>)}</div></Card>
       <Card padding="md"><SectionHeader title="Prototype controls" description="Exercise difficult UI states without connecting a real device." /><div className="diagnostic-controls"><div><span><strong>Remote link</strong><small>{surface === "web" ? connected ? "Demo connected" : "Demo offline" : "Local prototype only"}</small></span><Button variant="outline" size="sm" onClick={onSimulateOffline}>{connected ? "Simulate offline" : "Reconnect demo"}</Button></div><div><span><strong>Uncertain outcome</strong><small>Show reconciliation before retry.</small></span><Button variant="outline" size="sm" onClick={onUncertain}>Simulate uncertain</Button></div><div><span><strong>Design system</strong><small>Inspect tokens and components.</small></span><Button variant="outline" size="sm" icon="arrow-right" onClick={onOpenComponents}>Open UI kit</Button></div></div></Card>

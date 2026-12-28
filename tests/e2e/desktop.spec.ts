@@ -207,3 +207,14 @@ test("uncertain outcome cannot be resumed or taken over until reconciled", async
   await expect(page.getByText("Uncertain", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("status")).toContainText("needs reconciliation");
 });
+
+test("browser preview never claims native permissions or adapters are ready", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Diagnostics" }).click();
+  await expect(page.getByText("Browser preview · no native shell")).toBeVisible();
+  await expect(page.getByText("Screen permission")).toBeVisible();
+  await expect(page.getByText("Not queried").first()).toBeVisible();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Permissions & privacy" }).click();
+  await expect(page.getByText("Browser preview · no native permission API is available.").first()).toBeVisible();
+  await expect(page.getByText("Screen recording / capture")).toBeVisible();
+});

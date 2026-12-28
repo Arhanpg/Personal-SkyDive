@@ -21,7 +21,10 @@
     "ui:e2e": "playwright test --config=playwright.config.ts",
     "ui:verify": "pnpm contracts:check && pnpm toolchain:check && pnpm contracts:test && pnpm ui:unit && pnpm --filter @personal-skydive/ui typecheck && pnpm ui:typecheck && pnpm ui:build && pnpm ui:e2e",
     "ui:unit": "node --test packages/ui/test/session-machine.test.mjs && pnpm pwa:unit",
-    "pwa:unit": "node --test apps/web/test/pwa-policy.test.mjs"
+    "pwa:unit": "node --test apps/web/test/pwa-policy.test.mjs",
+    "desktop:native:dev": "pnpm --filter @personal-skydive/desktop tauri:dev",
+    "desktop:native:build": "pnpm --filter @personal-skydive/desktop tauri:build",
+    "native:check": "node scripts/verify-native-boundary.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

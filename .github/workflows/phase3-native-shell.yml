@@ -1,0 +1,173 @@
+name: Phase 3 native Windows desktop shell
+
+on:
+  pull_request:
+    branches:
+      - phase2/ux-system-interaction-prototype
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "toolchain.versions.json"
+      - "pnpm-lock.yaml"
+      - "apps/desktop/**"
+      - "packages/ui/**"
+      - "packages/contracts/**"
+      - "crates/contracts/**"
+      - "scripts/verify-toolchain.mjs"
+      - "docs/PHASE_3/**"
+      - ".github/workflows/phase3-native-shell.yml"
+      - ".github/workflows/phase1-monorepo.yml"
+  push:
+    branches:
+      - "phase3/**"
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "toolchain.versions.json"
+      - "pnpm-lock.yaml"
+      - "apps/desktop/**"
+      - "packages/ui/**"
+      - "packages/contracts/**"
+      - "crates/contracts/**"
+      - "scripts/verify-toolchain.mjs"
+      - "docs/PHASE_3/**"
+      - ".github/workflows/phase3-native-shell.yml"
+      - ".github/workflows/phase1-monorepo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase3-native-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-native:
+    name: Windows native build, Rust tests and frontend validation
+    runs-on: windows-latest
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Install pnpm 12.31.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+          run_install: false
+
+      - name: Set up Node.js 26.13.0
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Set up Rust 1.101.0 (MSVC)
+        uses: dtolnay/rust-toolchain@1.101.0
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt, clippy
+
+      - name: Resolve and freeze JavaScript workspace
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+
+      - name: Generate current Rust workspace lockfile
+        run: cargo generate-lockfile
+
+      - name: Validate shared contracts and exact toolchain pins
+        run: |
+          pnpm contracts:check
+          pnpm contracts:test
+          pnpm toolchain:check
+          pnpm security:secrets
+          pnpm native:check
+
+      - name: Typecheck shared UI, desktop and web entrypoints
+        run: pnpm ui:typecheck
+
+      - name: Build browser desktop and web assets
+        run: pnpm ui:build
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Rust workspace tests (locked)
+        run: cargo test --locked --workspace
+
+      - name: Run Clippy with warnings denied
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Build native Tauri release executable
+        run: pnpm --filter @personal-skydive/desktop tauri:build
+
+      - name: Upload native Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-windows-native-executable
+          path: target/release/personal-skydive-desktop.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload generated lockfiles for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-generated-lockfiles
+          path: |
+            Cargo.lock
+            pnpm-lock.yaml
+          if-no-files-found: error
+          retention-days: 14
+
+  commit-lockfiles:
+    name: Commit generated workspace lockfiles after native validation
+    needs: [windows-native]
+    if: ${{ success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out Phase 3 branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 1
+
+      - name: Install pnpm 12.31.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+          run_install: false
+
+      - name: Set up Node.js 26.13.0
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Set up Rust 1.101.0
+        uses: dtolnay/rust-toolchain@1.101.0
+
+      - name: Regenerate deterministic lockfiles
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+          cargo generate-lockfile
+
+      - name: Commit lockfiles after successful Windows validation
+        env:
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          if git diff --quiet -- Cargo.lock pnpm-lock.yaml; then
+            echo "Cargo.lock and pnpm-lock.yaml are already current."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock pnpm-lock.yaml
+            git commit -m "build(phase3): commit validated Tauri workspace lockfiles"
+            git fetch origin "$BRANCH_NAME"
+            git rebase "origin/$BRANCH_NAME"
+            git push origin "HEAD:$BRANCH_NAME"
+          fi
