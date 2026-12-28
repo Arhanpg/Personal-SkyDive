@@ -133,14 +133,9 @@ The live Gemini and Anthropic provider implementations were re-fetched from Zero
 The patch, apply notes and Node harness are staged on [`patches/zerodrag-f03-parsed-loopback-url`](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f03-parsed-loopback-url). Seven Node harness tests passed; all eight hunk counts and all eight old-side source contexts match the freshly fetched upstream blobs. Rust/Cargo execution, complete-checkout `git apply --check`, and actual proxy-environment integration remain NOT RUN. GitHub permissions on `GeekLuffy/ZeroDrag` are read-only, and no upstream source was modified. F-03 remains **CONFIRMED OPEN; PATCH PROPOSED**. See [F03_ZERODRAG_PARSED_LOOPBACK_URL_PATCH_2026-12-28.md](F03_ZERODRAG_PARSED_LOOPBACK_URL_PATCH_2026-12-28.md).
 
 
-## F-04 ZeroDrag Windows UIA worker supervision patch staged (2026-12-28)
+## F-04 ZeroDrag UIA worker supervision — historical incremental patch (superseded)
 
-The current UIA worker implementation was re-fetched from ZeroDrag `main` (uia.rs blob `8a1115e4e9f5a4e9097f9b0b12229fb81945b2b3`). A focused patch proposal now makes Job Object creation/configuration and process assignment mandatory, adds a child startup rollback guard, checks stdin/stdout and reader-thread creation, and gives Job Object / reader resources explicit cleanup ownership. The patch is staged on [`patches/zerodrag-f04-job-object-fail-closed`](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f04-job-object-fail-closed).
-
-Eight Node semantic/patch tests passed. A synthetic-file `git apply --check` against the exact 113-line upstream source excerpt at its original line offset passed, and the applied replacement matched the proposed code. This is not a full project checkout/build/test. Native Windows validation remains NOT RUN.
-
-**Residual race is explicit:** std::process::Command::spawn starts the worker before Job Object assignment. A strict containment guarantee still requires a suspended native launch (CREATE_SUSPENDED), assignment, then ResumeThread. The proposed patch is therefore incremental hardening, not a complete race-free fix. GitHub permissions on GeekLuffy/ZeroDrag are read-only; no upstream source was modified. F-04 remains **CONFIRMED OPEN; PATCH PROPOSED (RESIDUAL SPAWN RACE)**. See [F04_ZERODRAG_JOB_OBJECT_SUPERVISION_PATCH_2026-12-28.md](F04_ZERODRAG_JOB_OBJECT_SUPERVISION_PATCH_2026-12-28.md).
-
+The first review branch made Job Object creation/configuration and post-spawn assignment mandatory, added a child rollback guard and checked reader startup, but retained a `Command::spawn()`-before-assignment interval. It is kept as historical incremental hardening only. **It is superseded for strict-launch use** by the atomic Job List proposal documented below and in [F04_ZERODRAG_ATOMIC_JOB_LIST_LAUNCH_2026-12-28.md](F04_ZERODRAG_ATOMIC_JOB_LIST_LAUNCH_2026-12-28.md).
 
 ## F-04 strict ZeroDrag UIA worker launch staged (2026-12-28)
 
