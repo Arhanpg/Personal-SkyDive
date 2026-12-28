@@ -101,6 +101,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Validate schemas and OpenAPI references
         run: pnpm contracts:check
+      - name: Verify pinned toolchain versions
+        run: pnpm toolchain:check
       - name: Run contract compatibility tests
         run: pnpm contracts:test
       - name: Scan product workspaces for obvious secrets
