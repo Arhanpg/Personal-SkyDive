@@ -98,3 +98,15 @@ These are source-compatibility and model-test results, not Rust/Cargo or native 
 
 - [Batch 2 revalidation report](docs/BATCH_2_ZERODRAG_CANCELLATION_LINUX_HOOKS_2026-12-28.md)
 - [17-case deterministic contract suite](scripts/tests/batch2_zerodrag_contracts.test.mjs)
+
+
+## Batch 3 verification checkpoint — F-03 and F-08 (2026-12-28)
+
+The current ZeroDrag and Valen upstream files were re-fetched. F-03's eight patch hunks match exact source contexts; F-08's revised three-file patch has three of three matching hunks. F-08's Personal-SkyDive review branch now includes a direct private-IPC short-token rejection regression in tests/ipc.test.mjs, in addition to the HTTP/controller regression.
+
+A local deterministic Node.js contract-model suite passed 18/18 cases covering parsed loopback URL policy, proxy-client reconfiguration, token boundaries, whitespace normalization, and the shared HTTP/private-IPC token policy. The discovery validator and runtime guard both apply TOKEN_PATTERN to token.trim(), so leading/trailing whitespace normalization is consistent; embedded whitespace remains rejected.
+
+These results are source-compatibility and model-test evidence only. Rust/Cargo, upstream Node suites, full-checkout patch application and native multi-user/platform validation remain NOT RUN. F-03 and F-08 remain PATCH PROPOSED; no third-party upstream source was modified.
+
+- [Batch 3 revalidation report](docs/BATCH_3_URL_AND_BRIDGE_TOKEN_2026-12-28.md)
+- [18-case deterministic contract suite](scripts/tests/batch3_url_and_bridge_token_contracts.test.mjs)
