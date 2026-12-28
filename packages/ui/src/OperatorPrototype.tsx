@@ -199,8 +199,11 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
 
   const switchVoiceToText = useCallback(() => {
     setVoicePreview(false);
+    setSession(previous => previous.state === "Listening"
+      ? transitionSession(previous, "Idle", { updatedAt: "Just now" })
+      : previous);
     setToast("Text entry selected. Your instruction remains editable before plan preview.");
-    appendEvent(makeEvent("Switched to text entry", "The simulated voice transcript remains in the editable task field.", "neutral"));
+    appendEvent(makeEvent("Switched to text entry", "The simulated voice transcript remains in the editable task field; the listening preview was cancelled.", "neutral"));
   }, [appendEvent]);
 
   const beginObserving = useCallback(() => {
