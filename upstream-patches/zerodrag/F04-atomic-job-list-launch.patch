@@ -514,7 +514,7 @@ index 8a1115e4e9f5a4e9097f9b0b12229fb81945b2b3..00000000000000000000000000000000
 +    use windows::Win32::System::Threading::{
 +        CreateProcessW, CREATE_NO_WINDOW, CREATE_SUSPENDED, EXTENDED_STARTUPINFO_PRESENT,
 +        PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST,
-+        ResumeThread, STARTF_USESTDHANDLES, STARTUPINFOEXW, INFINITE,
++        STARTF_USESTDHANDLES, STARTUPINFOEXW,
 +    };
 +
 +    let exe = std::env::current_exe().map_err(|e| format!("current_exe failed: {e}"))?;
