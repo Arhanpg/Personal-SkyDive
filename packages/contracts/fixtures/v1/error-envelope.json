@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.0.0",
+  "requestId": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+  "code": "STALE_OBSERVATION",
+  "message": "Observation expired; capture a new frame.",
+  "retryable": true,
+  "occurredAt": "2026-12-29T10:00:00Z"
+}

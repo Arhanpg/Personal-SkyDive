@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "approvalId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "actionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "actionHash": {
+      "type": "string",
+      "pattern": "^[A-Fa-f0-9]{64}$"
+    },
+    "targetDescription": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "consequence": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "destination": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "dataRoute": {
+      "type": "string",
+      "enum": [
+        "local",
+        "hosted_provider",
+        "cloud_control_plane"
+      ]
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "nonce": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "denied",
+        "expired",
+        "consumed"
+      ]
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "approvalId",
+    "actionId",
+    "actionHash",
+    "targetDescription",
+    "consequence",
+    "dataRoute",
+    "expiresAt",
+    "nonce",
+    "status",
+    "requestedAt"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.personal-skydive.local/v1/approval-request.schema.json",
+  "title": "Approval Request",
+  "description": "Versioned Personal-SkyDive v1 contract. Unknown top-level fields are rejected."
+}

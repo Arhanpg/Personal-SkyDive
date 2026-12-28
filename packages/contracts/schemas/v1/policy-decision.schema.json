@@ -1,0 +1,81 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "decisionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "actionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "allow",
+        "deny",
+        "require_approval"
+      ]
+    },
+    "reasonCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+    },
+    "policyVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "requiredApprovalScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actionHash": {
+          "type": "string",
+          "pattern": "^[A-Fa-f0-9]{64}$"
+        },
+        "targetReference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "actionHash",
+        "targetReference",
+        "expiresAt"
+      ]
+    },
+    "reasonDetail": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "decisionId",
+    "actionId",
+    "outcome",
+    "reasonCode",
+    "policyVersion",
+    "evaluatedAt"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.personal-skydive.local/v1/policy-decision.schema.json",
+  "title": "Policy Decision",
+  "description": "Versioned Personal-SkyDive v1 contract. Unknown top-level fields are rejected."
+}

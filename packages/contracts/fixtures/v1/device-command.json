@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "commandId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "deviceId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "sessionId": "11111111-1111-4111-8111-111111111111",
+  "commandType": "pause",
+  "payload": {
+    "reason": "operator_request"
+  },
+  "issuedAt": "2026-12-29T10:00:00Z",
+  "expiresAt": "2026-12-29T10:00:30Z",
+  "nonce": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+  "idempotencyKey": "command-key-20261229-0001",
+  "requestingUserId": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+  "requestedScope": {
+    "mode": "observe",
+    "targetReference": "window:test",
+    "operations": [
+      "screen.read"
+    ]
+  }
+}

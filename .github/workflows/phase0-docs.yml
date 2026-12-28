@@ -26,10 +26,11 @@ jobs:
   validate-phase0:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Check out exact source revision
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

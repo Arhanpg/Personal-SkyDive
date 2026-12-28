@@ -1,0 +1,13 @@
+{
+  "schema": "session-request.schema.json",
+  "data": {
+    "schemaVersion": "1.0.0",
+    "requestId": "11111111-1111-4111-8111-111111111111",
+    "mode": "observe",
+    "target": {
+      "kind": "window",
+      "identity": "window:test"
+    },
+    "clientCorrelationId": "22222222-2222-4222-8222-222222222222"
+  }
+}

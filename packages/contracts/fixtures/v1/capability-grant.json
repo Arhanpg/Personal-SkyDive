@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "grantId": "99999999-9999-4999-8999-999999999999",
+  "subjectId": "local-owner",
+  "targetScope": {
+    "kind": "application",
+    "identity": "test-app"
+  },
+  "operations": [
+    "screen.read"
+  ],
+  "modes": [
+    "observe",
+    "guide"
+  ],
+  "issuedAt": "2026-12-29T10:00:00Z",
+  "expiresAt": "2026-12-29T11:00:00Z",
+  "revoked": false
+}

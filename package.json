@@ -1,0 +1,18 @@
+{
+  "name": "personal-skydive",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first supervised desktop agent monorepo",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=26.13.0 <27",
+    "pnpm": "=12.31.0"
+  },
+  "scripts": {
+    "contracts:check": "node scripts/verify-contracts.mjs",
+    "contracts:test": "node --test packages/contracts/test/contracts.test.mjs",
+    "security:secrets": "node scripts/scan-secrets.mjs",
+    "toolchain:check": "node scripts/verify-toolchain.mjs",
+    "sbom:generate": "node scripts/generate-sbom.mjs"
+  }
+}

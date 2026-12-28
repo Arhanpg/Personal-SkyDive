@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0.0",
+  "observationId": "44444444-4444-4444-8444-444444444444",
+  "capturedAt": "2026-12-29T10:00:00Z",
+  "target": {
+    "kind": "window",
+    "identity": "window:test",
+    "processId": 1337,
+    "processStartIdentity": "start:test"
+  },
+  "scope": {
+    "kind": "window",
+    "scopeId": "window:test",
+    "private": true
+  },
+  "freshnessToken": "freshness-token-0123456789abcdef",
+  "sources": [
+    "screenshot",
+    "accessibility_tree"
+  ],
+  "secureFieldsExcluded": true,
+  "dataClass": "C2"
+}

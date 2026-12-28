@@ -40,4 +40,4 @@ CAP-038,Local MCP server,P1,11,Desktop local core,planned,P01-P10,capability con
 CAP-039,CLI and typed SDK,P2,11,Desktop local core,planned,P01-P10,shared contracts,consumer compatibility tests,engineering
 CAP-040,Local model runtime adapter,P1,12,Windows-first desktop,planned,P01-P10,Ollama/LM Studio,hardware and privacy tests,engineering
 CAP-041,Enforced local-only routing,P0,12,Desktop local core,planned,P01-P10,central route policy,network egress suite,security
-CAP-042,Cloud pairing, web console and iOS PWA,P2,13-15,Cloud + companion,planned,P09-P10,Spring Boot control plane,auth/replay/offline tests,engineering
+CAP-042,"Cloud pairing, web console and iOS PWA",P2,13-15,Cloud + companion,planned,P09-P10,Spring Boot control plane,auth/replay/offline tests,engineering

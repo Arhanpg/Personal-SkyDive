@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0.0",
+  "workflowId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "version": 1,
+  "name": "Inspect selected window",
+  "description": "Read-only example",
+  "inputs": [],
+  "steps": [],
+  "targetScope": {
+    "kind": "application",
+    "identity": "test-app"
+  },
+  "createdAt": "2026-12-29T10:00:00Z",
+  "updatedAt": "2026-12-29T10:00:00Z"
+}
