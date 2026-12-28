@@ -11,14 +11,14 @@ import {
 } from "./data";
 import type { ApprovalPreview, DemoEvent, DemoSession, Mode, SessionState, ViewKey } from "./data";
 import { SESSION_STATES, isActiveState, transitionSession } from "./session-machine.mjs";
-import type { NativeProbeStatus, NativeRuntimeState } from "./native-runtime";
+import type { NativePermissionStatus, NativeProbeStatus, NativeRuntimeState } from "./native-runtime";
 import "./tokens.css";
 import "./prototype.css";
 
 type Surface = "desktop" | "web";
 type Theme = "dark" | "light";
 
-const NAV: Array<{ key: ViewKey; label: string; icon: "home" | "plus" | "activity" | "clock" | "workflow" | "plug" | "shield" | "heart-pulse" }> = [
+const NAV: Array<{ key: ViewKey; label: string; icon: "home" | "plus" | "activity" | "clock" | "workflow" | "plug" | "shield" | "heart-pulse" | "settings" }> = [
   { key: "home", label: "Home", icon: "home" },
   { key: "new-task", label: "New task", icon: "plus" },
   { key: "live", label: "Live task", icon: "activity" },
@@ -27,6 +27,7 @@ const NAV: Array<{ key: ViewKey; label: string; icon: "home" | "plus" | "activit
   { key: "connections", label: "Connections", icon: "plug" },
   { key: "privacy", label: "Permissions & privacy", icon: "shield" },
   { key: "diagnostics", label: "Diagnostics", icon: "heart-pulse" },
+  { key: "onboarding", label: "Device setup", icon: "settings" },
 ];
 
 const TITLES: Record<ViewKey, { title: string; subtitle: string }> = {
@@ -38,6 +39,7 @@ const TITLES: Record<ViewKey, { title: string; subtitle: string }> = {
   history: { title: "Task history", subtitle: "Completed, stopped and uncertain sessions with redacted evidence." },
   workflows: { title: "Workflows", subtitle: "Reusable recipes are not permission grants. Every run is checked again." },
   connections: { title: "Connections", subtitle: "Provider and integration routes, with local and hosted destinations clearly separated." },
+  onboarding: { title: "Device setup", subtitle: "Review platform readiness, permission states and a safe starting mode." },
   privacy: { title: "Permissions & privacy", subtitle: "Capture scope, data routing and permissions remain explicit and inspectable." },
   diagnostics: { title: "Diagnostics", subtitle: "Prototype health, state catalogue and reproducible evidence boundaries." },
   components: { title: "Design system", subtitle: "Tokens, interaction patterns and accessible component variants." },
@@ -483,6 +485,9 @@ export function OperatorPrototype({ surface = "desktop", nativeRuntime }: { surf
           preferred={preferredProvider} onPreferred={setPreferredProvider} connected={connected}
           onToggleConnection={simulateOffline} surface={surface}
         />;
+      case "onboarding":
+        return <OnboardingScreen nativeRuntime={activeNativeRuntime} mode={mode} onMode={setMode}
+          onReviewPrivacy={() => navigate("privacy")} onStartTask={() => navigate("new-task")} />;
       case "privacy":
         return <PrivacyScreen
           excludedApps={excludedApps} onToggleExcluded={toggleExcludedApp}
@@ -870,9 +875,69 @@ function IntegrationRow({ icon, title, phase, detail }: { icon: "globe" | "termi
   return <div className="integration-row"><span className="integration-row__icon"><Icon name={icon} size={19} /></span><span className="integration-row__copy"><strong>{title}</strong><small>{detail}</small></span><Badge tone="neutral">{phase}</Badge></div>;
 }
 
+function OnboardingScreen({ nativeRuntime, mode, onMode, onReviewPrivacy, onStartTask }: {
+  nativeRuntime: NativeRuntimeState;
+  mode: Mode;
+  onMode: (value: Mode) => void;
+  onReviewPrivacy: () => void;
+  onStartTask: () => void;
+}) {
+  const native = nativeRuntime.status === "available" ? nativeRuntime.diagnostics : null;
+  const permission = (value?: NativePermissionStatus) => value ? nativePermissionLabel(value) : "Not queried";
+  const platformStatus = nativeRuntime.status === "browser_preview"
+    ? "Browser preview · native platform not queried"
+    : nativeRuntime.status === "loading"
+      ? "Checking native runtime…"
+      : nativeRuntime.status === "unavailable"
+        ? "Native diagnostics unavailable"
+        : native?.operatingSystem === "windows"
+          ? `Windows desktop detected · ${native.architecture} · version not queried`
+          : `Native host detected · ${native?.operatingSystem ?? "unknown"} · not validated in this milestone`;
+  const shellStatus = native ? "Native shell running" : nativeRuntime.status === "browser_preview" ? "Preview only" : "Unavailable";
+  const localStore = native ? nativeProbeLabel(native.localDatabase) : "Not initialized";
+  const networkStatus = native ? nativeProbeLabel(native.coreNetwork) : "Not initialized";
+  const modes: Mode[] = ["Observe", "Guide", "Assist", "Act", "Private"];
+
+  return <div className="screen-stack">
+    <Card padding="lg">
+      <Badge tone={native ? "good" : "warning"} icon="shield-check">First-run readiness checklist</Badge>
+      <h2 className="section-title">Welcome to Personal-SkyDive</h2>
+      <p className="muted-note">Review what this build can verify before starting a task. Setup never silently enables a permission or an action capability.</p>
+      <div className="diagnostic-list">
+        <div className="diagnostic-row"><span className="diagnostic-row__copy"><strong>Desktop runtime</strong><small>{platformStatus}</small></span><Badge tone={native ? "good" : "neutral"}>{shellStatus}</Badge></div>
+        <div className="diagnostic-row"><span className="diagnostic-row__copy"><strong>Local database</strong><small>Local settings are not persisted by this Phase 3 onboarding slice.</small></span><Badge tone="neutral">{localStore}</Badge></div>
+        <div className="diagnostic-row"><span className="diagnostic-row__copy"><strong>Native core network</strong><small>No provider or cloud connection is started by this setup flow.</small></span><Badge tone="neutral">{networkStatus}</Badge></div>
+      </div>
+    </Card>
+    <Card padding="md">
+      <SectionHeader title="Operating-system permissions" description="These are explicit broker outcomes. Phase 3 has not queried or requested any permission." />
+      <div className="permission-list">
+        <PermissionRow title="Screen capture" detail="No screen pixels or window content are collected during setup." status={permission(native?.permissionReadiness.screenCapture)} />
+        <PermissionRow title="Accessibility / UI Automation" detail="No window tree, element metadata or accessibility stream is queried." status={permission(native?.permissionReadiness.accessibility)} />
+        <PermissionRow title="Microphone" detail="No audio device is opened and no audio is recorded." status={permission(native?.permissionReadiness.microphone)} />
+      </div>
+      <Notice title="No permission request has been made" tone="info">A “not queried” result is not a grant. The permission broker will request access only in a later, explicit flow after the user reviews its purpose and scope.</Notice>
+    </Card>
+    <Card padding="md">
+      <SectionHeader title="Choose a safe starting mode" description="This selection applies to the next task in this window. It is not persisted until local settings storage is implemented." />
+      <div className="task-options">
+        {modes.map(value => <button key={value} type="button" className={`task-option ${mode === value ? "is-selected" : ""}`} aria-pressed={mode === value} onClick={() => onMode(value)}>
+          <span><strong>{value}</strong><small>{value === "Observe" ? "Read-only planning and observation." : value === "Guide" ? "You perform actions with step-by-step guidance." : value === "Assist" ? "Suggested actions remain under your approval." : value === "Act" ? "Higher-risk mode; authorization is still required." : "Prefer the local data route when it is available."}</small></span>
+          {mode === value ? <Badge tone="good">Selected</Badge> : null}
+        </button>)}
+      </div>
+      <div className="approval-actions">
+        <Button variant="outline" icon="shield" onClick={onReviewPrivacy}>Review privacy controls</Button>
+        <Button variant="primary" icon="arrow-right" onClick={onStartTask}>Continue to first task</Button>
+      </div>
+    </Card>
+    <Notice title="Safe-by-default setup" tone="warning">This is a readiness checklist, not an authorization grant. No permission dialogs, capture, UI Automation, microphone, input injection, provider requests or cloud calls are started.</Notice>
+  </div>;
+}
+
 function PrivacyScreen({ excludedApps, onToggleExcluded, retention, onRetention, showDemoData, onShowDemo, nativeRuntime }: { excludedApps: string[]; onToggleExcluded: (app: string) => void; retention: string; onRetention: (value: string) => void; showDemoData: boolean; onShowDemo: (value: boolean) => void; nativeRuntime: NativeRuntimeState }) {
   const native = nativeRuntime.status === "available" ? nativeRuntime.diagnostics : null;
-  const permissionState = (value?: NativeProbeStatus) => value ? nativeProbeLabel(value) : nativeRuntime.status === "unavailable" ? "Bridge unavailable" : "Not queried";
+  const permissionState = (value?: NativePermissionStatus) => value ? nativePermissionLabel(value) : nativeRuntime.status === "unavailable" ? "Bridge unavailable" : "Not queried";
   const permissionDetail = native ? "Read-only native status; this phase did not request or query the OS permission." : nativeRuntime.status === "browser_preview" ? "Browser preview · no native permission API is available." : nativeRuntime.status === "loading" ? "Connecting to the read-only native diagnostics command…" : "Native diagnostics unavailable; no permission is assumed granted.";
   return <div className="content-grid content-grid--privacy">
     <div className="screen-stack">
@@ -889,6 +954,18 @@ function PrivacyScreen({ excludedApps, onToggleExcluded, retention, onRetention,
     </div>
     <Notice title="Secure fields are excluded" tone="success">Password fields, credential values and sensitive contents are marked secure before extraction in the target architecture. This prototype only displays redacted fixture values.</Notice>
   </div>;
+}
+
+function nativePermissionLabel(status: NativePermissionStatus): string {
+  switch (status) {
+    case "not_queried": return "Not queried";
+    case "ready": return "Ready";
+    case "needs_permission": return "Permission needed";
+    case "denied": return "Denied";
+    case "restricted": return "Restricted by policy";
+    case "unsupported": return "Unsupported";
+    case "runtime_failure": return "Probe failed";
+  }
 }
 
 function nativeProbeLabel(status: NativeProbeStatus): string {
@@ -910,8 +987,8 @@ function DiagnosticsScreen({ nativeRuntime, connected, surface, onCopy, copied, 
     ["UI prototype", "Available", "success"],
     ["Native desktop shell", shellLabel, native ? "success" : "neutral"],
     ["Operating system", native ? `${native.operatingSystem} · ${native.architecture}` : "Not available in browser preview", "neutral"],
-    ["Screen permission", native ? nativeProbeLabel(native.permissionReadiness.screenCapture) : "Not queried", "neutral"],
-    ["Accessibility permission", native ? nativeProbeLabel(native.permissionReadiness.accessibility) : "Not queried", "neutral"],
+    ["Screen permission", native ? nativePermissionLabel(native.permissionReadiness.screenCapture) : "Not queried", "neutral"],
+    ["Accessibility permission", native ? nativePermissionLabel(native.permissionReadiness.accessibility) : "Not queried", "neutral"],
     ["Screen capture adapter", native ? nativeProbeLabel(native.adapters.screenCapture) : "Not implemented · Phase 4", "warning"],
     ["Input ownership / emergency Stop", "Not implemented · Phase 6", "warning"],
     ["Native core network", native ? nativeProbeLabel(native.coreNetwork) : "Not initialized", "neutral"],
