@@ -112,14 +112,8 @@ mod tests {
             ReadinessStatus::NotImplemented
         );
         assert_eq!(snapshot.adapters.browser, ReadinessStatus::NotImplemented);
-        assert_eq!(
-            snapshot.local_database,
-            ReadinessStatus::NotInitialized
-        );
-        assert_eq!(
-            snapshot.core_network,
-            ReadinessStatus::NotInitialized
-        );
+        assert_eq!(snapshot.local_database, ReadinessStatus::NotInitialized);
+        assert_eq!(snapshot.core_network, ReadinessStatus::NotInitialized);
     }
 
     #[test]
