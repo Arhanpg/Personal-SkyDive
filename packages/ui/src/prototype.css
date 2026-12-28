@@ -676,3 +676,25 @@
   .welcome-panel__actions .button { width: 100%; }
   .metric-card { grid-template-columns: minmax(0, 1fr) auto; }
 }
+
+
+/* Final responsive safety overrides: keep all navigation and controls reachable. */
+@media (max-width: 900px) {
+  .welcome-graphic { display: none; }
+  .app-shell, .app-main, .main-content, .topbar, .safety-strip { min-width: 0; }
+  .app-main { flex: 1 1 0; width: calc(100% - 205px); }
+  .main-content { width: 100%; max-width: 100%; box-sizing: border-box; }
+  .topbar { gap: 6px; }
+  .topbar__left { min-width: 0; flex: 1 1 auto; }
+  .topbar__actions { min-width: 0; flex: 0 1 auto; gap: 4px; }
+  .topbar__actions .command-button-label,
+  .topbar__actions .kbd { display: none; }
+  .topbar__actions > button[aria-label^="Command"] { width: 34px; min-width: 34px; padding: 0; }
+}
+@media (max-width: 700px) {
+  .app-shell { display: block; width: 100%; min-width: 0; overflow-x: clip; }
+  .app-main { width: 100%; min-width: 0; }
+  .topbar__actions > button[aria-label="Toggle high contrast"] { display: inline-flex; }
+  .topbar__actions > button[aria-label^="Command"] { display: none; }
+  .welcome-panel, .welcome-panel__copy { min-width: 0; }
+}
