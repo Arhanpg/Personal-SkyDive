@@ -43,16 +43,16 @@ There is still a process-wide concurrency consideration: during the short setup-
 
 - [Atomic Job List patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/F04-atomic-job-list-launch.patch)
 - [Patch README and Windows test plan](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/README.md)
-- [Eight-case launch-contract harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/f04-atomic-job-list-launch.test.mjs)
+- [11-case Node launch-contract harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/f04-atomic-job-list-launch.test.mjs)
 
 ## Validation completed
 
 - Eight semantic launch-contract scenarios passed in the in-session JavaScript validation: setup failures before process creation, CreateProcessW failure, membership failure, reader startup failure, ResumeThread failure, success-path ordering, and explicit handle-list scope.
-- Both unified-diff hunk counts are consistent: `Cargo.toml` 47 → 49 lines and `uia.rs` 113 → 440 lines.
+- Both unified-diff hunk counts are consistent: `Cargo.toml` 47 → 49 lines and `uia.rs` 113 → 456 lines.
 - Both old-side hunks match the exact current upstream files at their expected source offsets.
 - The patch changes only the UIA worker block and the Windows feature list.
 
-The committed Node test file is a reproducible companion harness, but it was **not** run through `node --test` in this execution. The semantic validation above was executed separately. No full-checkout `git apply --check` was run.
+The companion Node file declares **11 `node:test` cases**, including patch-integrity, imports and cleanup checks, but was **not** executed with `node --test` in this execution. Separately, eight semantic launch-contract scenarios passed in the in-session JavaScript validator. No full-checkout `git apply --check` was run.
 
 ## Not yet validated
 
@@ -69,3 +69,20 @@ The GitHub integration has read-only permission on `GeekLuffy/ZeroDrag`; the ups
 - [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
 - [Handle inheritance](https://learn.microsoft.com/en-us/windows/win32/procthread/inheritance)
 - [Additional notes on concurrent process handle inheritance](https://devblogs.microsoft.com/oldnewthing/20260511-00/?p=112313)
+
+
+## Second source/API review — cleanup and binding corrections (2026-12-28)
+
+A further review was performed against current upstream files and the published windows crate 0.62.2 API references:
+
+- Corrected the PROCESS_INFORMATION import to windows::Win32::System::Threading (it is not exported by Win32::Foundation).
+- Updated CreatePipe failure handling to close either output handle if an API failure leaves one populated, avoiding a partial-pipe handle leak.
+- Changed worker teardown so it joins the stdout-reader only if JoinHandle::is_finished() is already true; otherwise it detaches after requesting kill-on-close job teardown. This avoids an unbounded synchronous join if an inherited pipe remains open while a descendant is terminating.
+- Confirmed the actual application CLI parses --uia-worker as RunMode::UiaWorker and dispatches to run_uia_worker_stdio(); the proposed command line matches the current entry point.
+- Confirmed the windows 0.62.2 binding signatures and module paths for CreateProcessW, InitializeProcThreadAttributeList, UpdateProcThreadAttribute, CreatePipe, IsProcessInJob, ResumeThread, PROCESS_INFORMATION, STARTUPINFOEXW and LPPROC_THREAD_ATTRIBUTE_LIST.
+
+After these changes, the patch passed two exact old-side upstream context checks and both unified-diff hunk-count checks: Cargo 47 → 49, UIA worker 113 → 456. The added-code review confirms the atomic Job List attribute remains present, the obsolete post-start assignment call is absent from the replacement code, the reader starts before resume, and partial-pipe cleanup / bounded reader teardown are present.
+
+Testing distinction: eight semantic launch-contract scenarios passed in the in-session JavaScript validator. The committed companion Node file now contains 11 test declarations, but it has not been run through node --test. Neither result is a Rust compile or native Windows test.
+
+Relevant API references: [windows 0.62.2 CreateProcessW](https://microsoft.github.io/windows-docs-rs/doc/windows/Win32/System/Threading/fn.CreateProcessW.html), [UpdateProcThreadAttribute](https://microsoft.github.io/windows-docs-rs/doc/windows/Win32/System/Threading/fn.UpdateProcThreadAttribute.html), [InitializeProcThreadAttributeList](https://microsoft.github.io/windows-docs-rs/doc/windows/Win32/System/Threading/fn.InitializeProcThreadAttributeList.html), [CreatePipe](https://microsoft.github.io/windows-docs-rs/doc/windows/Win32/System/Pipes/fn.CreatePipe.html), [PROCESS_INFORMATION](https://microsoft.github.io/windows-docs-rs/doc/windows/Win32/System/Threading/struct.PROCESS_INFORMATION.html), and [Microsoft PROC_THREAD_ATTRIBUTE_JOB_LIST support and semantics](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute).
