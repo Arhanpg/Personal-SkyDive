@@ -443,6 +443,11 @@
 }
 @media (max-width: 900px) {
   .sidebar { flex-basis: 205px; width: 205px; padding-right: 12px; padding-left: 12px; }
+  .topbar { padding-right: 14px; padding-left: 14px; gap: 8px; }
+  .topbar .breadcrumb > span, .topbar .breadcrumb > svg { display: none; }
+  .topbar__actions > .badge { display: none; }
+  .topbar__actions .command-button-label, .topbar__actions .kbd { display: none; }
+  .topbar__actions > .button:last-child { width: 36px; min-width: 36px; padding: 0; }
   .topbar { padding-right: 17px; padding-left: 17px; }
   .safety-strip { align-items: flex-start; padding-right: 17px; padding-left: 17px; }
   .safety-strip__context { flex-wrap: wrap; }
