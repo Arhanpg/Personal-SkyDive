@@ -17,8 +17,8 @@ The current implementation already contains the expiry timer and onclose cleanup
 
 ## Files
 
-- F09-observation-expiry-inflight-stop.patch — test-only hunk in test/mcp-server.test.js.
-- f09-observation-expiry-inflight-stop.test.mjs — patch-contract harness for timer, Stop, disconnect and diff structure.
+- R02-observation-expiry-inflight-stop.patch — test-only hunk in test/mcp-server.test.js.
+- r02-observation-expiry-inflight-stop.test.mjs — patch-contract harness for timer, Stop, disconnect and diff structure.
 
 ## Validation boundary
 
