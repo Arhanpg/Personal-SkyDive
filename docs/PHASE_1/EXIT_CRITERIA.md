@@ -12,6 +12,7 @@ Phase 1 is complete only when the monorepo can be cloned from a clean checkout a
 - [x] Eleven JSON Schema v1 contract envelopes authored.
 - [x] OpenAPI 3.1.1 contract authored with external schema references.
 - [x] TypeScript, Rust and Java type mirrors authored.
+- [x] Phase 0 capability register CSV field with embedded commas quoted so the existing CSV validator parses all 42 capabilities correctly.
 - [x] Positive and negative fixtures authored.
 - [x] Contract verifier and Node test suite authored.
 - [x] Rust unit tests and Java smoke tests authored.
