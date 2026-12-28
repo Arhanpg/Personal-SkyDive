@@ -248,3 +248,8 @@ Both patch hunks match the current upstream source exactly and counts are consis
 A current-upstream review confirms the stdio-only MCP server uses one pending request, single-use observation IDs, 30-second expiry, Stop/AbortSignal invalidation and close cleanup. The Electron adapter forces Guard review mode to all for MCP and routes desktop actions through requireReview, preserving local confirmation even if ordinary desktop review is set to automatic. Three unit tests and a real stdio smoke script exist but were inspected, not run. Remaining validation: fake-clock expiry, disconnect during desktop_act, and interactive approval tests across supported operating systems. No new defect promoted.
 
 - [Detailed MCP lifecycle review](docs/OPENDIVE_ELRECO_MCP_LIFECYCLE_REVIEW_2026-12-28.md)
+## Windows Skydive network binding/auth review (2026-12-28)
+
+A live-source review confirms custom hostnames resolve once to a loopback/active-local IPv4 address and the returned numeric IP is bound directly; no second DNS lookup changes the listener. The explicit wildcard 0.0.0.0 mode uses the accepted socket's actual destination IP/port for Host matching. Requests require a 32-byte random bearer token compared in constant time, and Origin headers are rejected. Existing Rust tests cover custom address parsing, DHCP changes, MagicDNS, exact loopback/wildcard Host checks, credentials and Origin. The tests were inspected but not run; native Windows network/ACL tests remain outstanding. No new defect promoted.
+
+- [Detailed network/auth review](WINDOWS_SKYDIVE_NETWORK_AUTH_REVIEW_2026-12-28.md)
