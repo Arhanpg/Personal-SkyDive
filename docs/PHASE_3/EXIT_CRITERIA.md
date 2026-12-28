@@ -15,11 +15,11 @@
 
 ## Automated release gates
 
-- [ ] Workspace lockfiles regenerated and committed by CI.
-- [ ] Phase 3 Windows Rust fmt/tests/Clippy pass.
-- [ ] Phase 3 Tauri release executable builds successfully on Windows.
-- [ ] Phase 2 Linux/Windows UI typecheck/build and Chromium suite pass on the stacked PR.
-- [ ] Phase 1 Node/Rust/Java contract matrix passes after Cargo.lock is current.
+- [x] Workspace `Cargo.lock` and `pnpm-lock.yaml` regenerated, frozen-install validated and committed to the Phase 3 branch by CI.
+- [x] Phase 3 Windows Rust fmt/tests/Clippy passed with warnings denied.
+- [x] Phase 3 Tauri release executable built successfully on Windows and was uploaded as a CI artifact.
+- [x] Phase 2 Linux/Windows UI typecheck/build and Chromium 20/20 + axe WCAG A/AA suite passed on the same PR head.
+- [x] Phase 1 Node/Rust/Java contract matrix passed on Linux/Windows after the lockfiles were generated.
 
 ## Product-owner Windows acceptance
 
@@ -38,4 +38,4 @@
 - Browser automation, microphone and actual voice — later roadmap phases.
 - MSI/NSIS installers, signing, auto-updates and production release channels — release engineering after the native lifecycle and security review.
 
-A passing CI build is not a substitute for manual Windows lifecycle, WebView2 and security acceptance.
+Automated engineering gates are green on the Phase 3 head. Mainline integration is in [PR #15](https://github.com/Arhanpg/Personal-SkyDive/pull/15). A passing CI build is not a substitute for manual Windows lifecycle, WebView2 and security acceptance.
