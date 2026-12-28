@@ -28,8 +28,8 @@ assert.equal(uiPackage.devDependencies["react-dom"], versions.applicationFramewo
 assert.match(workspace, /^pmOnFail: ignore$/m, "pnpm lockfile bootstrap policy missing");
 assert.match(workspace, /^engineStrict: true$/m, "strict engine enforcement missing");
 assert.ok(rust.includes(`channel = "${versions.runtimes.rust}"`), "Rust pin drift");
-assert.ok(tauriCargo.includes('tauri = { version = "=\u0024{versions.nativeFrameworks.tauriRust}"'), "Tauri Rust version drift");
-assert.ok(tauriCargo.includes('tauri-build = { version = "=\u0024{versions.nativeFrameworks.tauriBuild}"'), "tauri-build version drift");
+assert.ok(tauriCargo.includes(`tauri = { version = "=${versions.nativeFrameworks.tauriRust}"`), "Tauri Rust version drift");
+assert.ok(tauriCargo.includes(`tauri-build = { version = "=${versions.nativeFrameworks.tauriBuild}"`), "tauri-build version drift");
 assert.equal(desktopPackage.devDependencies["@tauri-apps/cli"], versions.nativeFrameworks.tauriCli, "Tauri CLI version drift");
 assert.equal(desktopPackage.dependencies["@tauri-apps/api"], versions.nativeFrameworks.tauriApi, "Tauri API version drift");
 assert.ok(wrapper.includes(`gradle-${versions.runtimes.gradle}-bin.zip`), "Gradle wrapper version drift");
