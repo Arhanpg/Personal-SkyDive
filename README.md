@@ -184,3 +184,17 @@ The incremental Job Object patch left a spawn-before-assignment interval. A stri
 - [11-case Node regression harness (not executed with node --test)](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/f04-atomic-job-list-launch.test.mjs)
 
 Eight semantic launch-contract scenarios passed in the validation pass; both diff hunk counts and exact old-side source contexts were checked. The companion Node harness was committed but not executed with `node --test`. Rust/Cargo and native Windows validation remain NOT RUN. The explicit handle list narrows inheritance for this worker, but all concurrent process launchers should use their own explicit handle lists or shared synchronization to avoid the platform-wide inheritable-handle race. No upstream source was modified.
+
+
+## F-05 ZeroDrag PowerShell abort-aware execution (2026-12-28)
+
+The Windows injector's `RunPowershellSafe` branch waited on a five-second `tokio::process::Command::output()` timeout directly, even though the same injector provides an `interruptible()` wrapper that checks emergency abort and physical takeover every 30 ms. This meant Stop/double-Esc/takeover was not polled while the PowerShell host was running. The SafetyGate still requires confirmation for all PowerShell actions, including Turbo, and the app pins the approved command to an action ID and physical F8 signal; this is not an approval bypass.
+
+A focused patch now wraps the PowerShell output future in the same abort-aware wrapper and adds a Rust Stop-interruption regression test.
+
+- [F-05 report and validation boundary](docs/F05_ZERODRAG_POWERSHELL_ABORT_AWARE_2026-12-28.md)
+- [F-05 review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f05-powershell-abort-aware)
+- [Unified patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f05-powershell-abort-aware/upstream-patches/zerodrag/F05-powershell-abort-aware.patch)
+- [Seven-case Node harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f05-powershell-abort-aware/upstream-patches/zerodrag/f05-powershell-abort.test.mjs)
+
+The patch's two hunk counts and old-side source contexts passed checks; three in-session semantic cancellation scenarios passed. The committed Node harness declares seven tests but has not been run with `node --test`; Rust/Cargo and native Windows tests remain NOT RUN. Tokio's `kill_on_drop(true)` kills the associated direct child, not a guaranteed descendant process tree, so a kill-on-close Job Object remains a separate hardening requirement. No upstream source was modified; F-05 remains **CONFIRMED OPEN; PATCH PROPOSED**.
