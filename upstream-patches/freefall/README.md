@@ -62,3 +62,14 @@ The proposal is based on the pinned live upstream source. It is not applied to `
 The patch has not been compiled or tested with Cargo in this environment because the Rust toolchain is unavailable. The companion Node.js harness validates the intended startup/readiness/cleanup contract and patch contents only; it does not substitute for the Rust unit tests, `cargo fmt`, `cargo test`, or a native Windows run.
 
 F-02 remains **PATCH PROPOSED**, not PATCHED or FIX VERIFIED, until an upstream fork applies it and the required tests pass.
+
+
+## Additional validation (2026-12-28)
+
+- Re-fetched both live upstream target files; their blob SHAs still match the source pins above.
+- Parsed the unified diff and verified both hunk line counts (57 old / 288 new lines in session_worker.rs; 8 / 8 lines in lib.rs).
+- Matched every old-side line of both patch hunks as an exact contiguous sequence in the fetched upstream source. The session-worker hunk matched at source line 40; the Tauri setup hunk matched at source line 370.
+- The companion Node harness is `f02-startup-contract.test.mjs`. Its five executable semantic tests cover spawn failure, readiness gating, rollback after session spawn failure, readiness timeout, and watcher disposal. Two additional tests inspect the adjacent patch file and validate its hunk counts; they run automatically when the patch and harness are placed side-by-side in a checkout.
+- The local Node run passed all five semantic tests. The two patch-file tests are skipped in the isolated local harness folder because that folder contains only the harness, not the GitHub patch artifact; the patch checks were performed separately against the fetched branch file and upstream sources.
+
+Still outstanding: a full local `git apply --check` in an upstream clone, Rust compilation, `cargo fmt`, `cargo test`, and native Windows validation.
