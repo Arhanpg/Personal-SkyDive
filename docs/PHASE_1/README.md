@@ -41,6 +41,7 @@ From the repository root:
 ```bash
 pnpm install --frozen-lockfile
 pnpm contracts:check
+pnpm toolchain:check
 pnpm contracts:test
 pnpm security:secrets
 pnpm sbom
