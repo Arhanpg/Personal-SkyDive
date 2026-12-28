@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent, RefObject } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import {
   Badge, Button, Card, Divider, Field, Icon, Kbd, Notice, SectionHeader,
