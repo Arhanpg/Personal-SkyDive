@@ -19,6 +19,7 @@ assert.equal((await read(".java-version")).trim(), versions.runtimes.java, "Java
 assert.equal(pkg.packageManager, `pnpm@${versions.runtimes.pnpm}`, "pnpm packageManager drift");
 assert.equal(pkg.engines.pnpm, `=${versions.runtimes.pnpm}`, "pnpm engine pin drift");
 assert.equal(rootPackage.devDependencies["@playwright/test"], versions.developmentTools.playwright, "Playwright pin drift");
+assert.equal(rootPackage.devDependencies["@axe-core/playwright"], versions.developmentTools.axePlaywright, "axe Playwright pin drift");
 assert.match(workspace, /^pmOnFail: ignore$/m, "pnpm lockfile bootstrap policy missing");
 assert.match(workspace, /^engineStrict: true$/m, "strict engine enforcement missing");
 assert.ok(rust.includes(`channel = "${versions.runtimes.rust}"`), "Rust pin drift");
