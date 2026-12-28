@@ -1,7 +1,14 @@
 import { defineConfig } from "vite";
-import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const uiEntry = fileURLToPath(new URL("../../packages/ui/src/index.ts", import.meta.url));
+
 export default defineConfig({
-  resolve: { alias: { "@personal-skydive/ui": path.resolve(__dirname, "../../packages/ui/src/index.ts") } },
+  resolve: {
+    alias: {
+      "@personal-skydive/ui": uiEntry,
+    },
+  },
   server: { host: "0.0.0.0" },
   build: { sourcemap: true, target: "es2022" },
 });
