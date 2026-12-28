@@ -12,7 +12,7 @@
     "contracts:check": "node scripts/verify-contracts.mjs",
     "contracts:test": "node --test packages/contracts/test/contracts.test.mjs",
     "security:secrets": "node scripts/scan-secrets.mjs",
-    "sbom": "node scripts/generate-sbom.mjs",
-    "toolchain:check": "node scripts/verify-toolchain.mjs"
+    "toolchain:check": "node scripts/verify-toolchain.mjs",
+    "sbom:generate": "node scripts/generate-sbom.mjs"
   }
 }
