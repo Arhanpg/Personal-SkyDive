@@ -181,6 +181,6 @@ The incremental Job Object patch left a spawn-before-assignment interval. A stri
 
 - [F-04 strict-launch report](docs/F04_ZERODRAG_ATOMIC_JOB_LIST_LAUNCH_2026-12-28.md)
 - [Atomic launch patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/F04-atomic-job-list-launch.patch)
-- [Eight-case semantic harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/f04-atomic-job-list-launch.test.mjs)
+- [11-case Node regression harness (not executed with node --test)](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/f04-atomic-job-list-launch.test.mjs)
 
 Eight semantic launch-contract scenarios passed in the validation pass; both diff hunk counts and exact old-side source contexts were checked. The companion Node harness was committed but not executed with `node --test`. Rust/Cargo and native Windows validation remain NOT RUN. The explicit handle list narrows inheritance for this worker, but all concurrent process launchers should use their own explicit handle lists or shared synchronization to avoid the platform-wide inheritable-handle race. No upstream source was modified.
