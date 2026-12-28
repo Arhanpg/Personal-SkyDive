@@ -1,0 +1,51 @@
+diff --git a/tests/test_mcp_server.py b/tests/test_mcp_server.py
+index 3ea197e..0000000 100644
+--- a/tests/test_mcp_server.py
++++ b/tests/test_mcp_server.py
+@@ -1022,5 +1022,46 @@
+     blocked = asyncio.run(uac_scenario())
+     assert not blocked["ok"]
+     assert blocked["code"] == "needs_user"
+     assert len(questions) == 3
+     assert uac_desk.input() == []
++
++def test_mcp_allow_risky_still_requires_password_and_payment_confirmation(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
++) -> None:
++    pane = Pane(1, "Checkout", app="Browser")
++    password = pane.button("Password", role="textbox")
++    payments: list[str] = []
++    pane.button("Pay $12", lambda: payments.append("paid"))
++    desk = Desktop(pane)
++    api.use_runtime(
++        api.Runtime(
++            {"action_log": str(tmp_path / "actions.jsonl")},
++            screen=desk,
++            actuator=desk,
++            grounder=desk,
++            elements=desk,
++            windows=desk,
++        )
++    )
++    monkeypatch.setattr(
++        mcp_server,
++        "active_window",
++        lambda: SimpleNamespace(title="Checkout", app="Browser"),
++    )
++
++    async def scenario() -> tuple[dict[str, Any], dict[str, Any]]:
++        async with Client(create_server(allow_risky=True)) as session:
++            typed = structured(
++                await session.call_tool(
++                    "type_text", {"text": "synthetic-password", "target": "Password"}
++                )
++            )
++            paid = structured(await session.call_tool("click", {"target": "Pay $12"}))
++            return typed, paid
++
++    typed, paid = asyncio.run(scenario())
++    assert not typed["ok"] and typed["code"] == "needs_user"
++    assert not paid["ok"] and paid["code"] == "needs_user"
++    assert password.value == ""
++    assert payments == []
++    assert desk.input() == []
