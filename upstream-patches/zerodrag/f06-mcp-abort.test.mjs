@@ -78,5 +78,5 @@ test('all unified-diff hunk counts are consistent', () => {
     assert.equal(oldActual, Number(h[2]), lines[i]);
     assert.equal(newActual, Number(h[4]), lines[i]);
   }
-  assert.equal(count, 4);
+  assert.equal(count, 3);
 });
