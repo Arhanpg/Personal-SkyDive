@@ -70,3 +70,27 @@ index 62bc7e7fc73336c514339d0d1069ed5ee0d69e96..00000000000000000000000000000000
  test('readJson settles on aborted, premature close, and pre-aborted streams without leaking', async () => {
    // 1. Mid-body 'aborted' followed by 'error' (ECONNRESET) rejects cleanly without uncaught error.
    const abortedReq = new EventEmitter()
+diff --git a/tests/ipc.test.mjs b/tests/ipc.test.mjs
+index 6bd2822f61626596e2240a867e74343bd80e8f59..0000000000000000000000000000000000000000 100644
+--- a/tests/ipc.test.mjs
++++ b/tests/ipc.test.mjs
+@@ -54,3 +54,19 @@
+ }
+ 
++test('private IPC validates the bridge token before opening a socket', async () => {
++  const { base, dir } = makeShortDir()
++  try {
++    await assert.rejects(
++      startPrivateBridge({
++        dir,
++        token: 'short',
++        sessionId: generateSessionId(),
++      }),
++      /Bridge token must be 32 to 256 printable ASCII characters/,
++    )
++  } finally {
++    rmSync(base, { recursive: true, force: true })
++  }
++})
++
+ test('real local private IPC round-trip: stdio MCP observe, annotate, act, stop, suspend, disconnect, and exit cleanup with zero TCP listener', { timeout: 10000 }, async () => {
