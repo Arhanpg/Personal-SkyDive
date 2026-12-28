@@ -43,3 +43,12 @@ The patch old-side hunk contexts must match the freshly fetched upstream file. T
 The existing `interruptible()` wrapper checks abort and physical takeover every 30 ms. The PowerShell branch now uses that wrapper in the proposed patch while preserving the separate five-second timeout and `kill_on_drop(true)`. Both source-context hunks match upstream `input.rs` with correct counts (23 → 29 and 18 → 34).
 
 Seven tests are declared in the committed Node harness, but the harness has not been run with `node --test`. Three semantic cancellation scenarios passed in the in-session validator. Rust/Cargo and native Windows validation remain NOT RUN. Descendant-process cleanup is not guaranteed by Tokio's direct-child kill-on-drop behaviour; a Job Object remains necessary for tree-wide cleanup.
+
+
+## F-05 validation-scope correction (2026-12-28)
+
+The added Rust test `stop_interrupts_long_running_process_future` exercises the generic `WinInputInjector::interruptible()` wrapper with a 15-second sleep. It does **not** launch a real PowerShell child process, observe `tokio::process::Command::output()` cancellation, or verify OS process termination. Therefore it demonstrates cancellation polling semantics but is not a process-lifecycle regression test.
+
+Before F-05 can be marked tested, add a Windows-only integration test that launches a controlled, harmless child process through the same `RunPowershellSafe` path, injects Stop and physical takeover, and verifies the direct child exits promptly. A separate descendant-process case must verify the documented limitation: `kill_on_drop(true)` alone is not a process-tree guarantee. Do not claim descendant cleanup until PowerShell is placed in a kill-on-close Job Object and a native process-tree test passes.
+
+F-05 remains **CONFIRMED OPEN; PATCH PROPOSED**. The companion Node harness and semantic model do not substitute for this Windows integration test.
