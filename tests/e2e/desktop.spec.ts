@@ -12,7 +12,6 @@ async function observeAndRequestApproval(page) {
   await expect(page.getByText("Observing", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Request protected-action approval" }).click();
   await expect(page.getByRole("heading", { name: "Approval required" })).toBeVisible();
-  await page.getByRole("button", { name: "Review approval" }).click();
   await expect(page.getByRole("heading", { name: "Review this exact action" })).toBeVisible();
 }
 
@@ -51,7 +50,7 @@ test("task flow requires fresh observation before exact-action approval", async 
   await page.getByRole("button", { name: "Begin observation" }).click();
   await expect(page.getByRole("heading", { name: "Live task" })).toBeVisible();
   await page.getByRole("button", { name: "Request protected-action approval" }).click();
-  await page.getByRole("button", { name: "Review approval" }).click();
+  await expect(page.getByRole("heading", { name: "Review this exact action" })).toBeVisible();
   await expect(page.getByText("https://example.test/register")).toBeVisible();
   await expect(page.getByText("sha256: 8F1C…4A92 (illustrative)")).toBeVisible();
   await expect(page.getByText("Sample name: [REDACTED]")).toBeVisible();
