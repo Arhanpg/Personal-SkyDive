@@ -3,6 +3,7 @@ name: Phase 3 native Windows desktop shell
 on:
   pull_request:
     branches:
+      - main
       - phase2/ux-system-interaction-prototype
     paths:
       - "Cargo.toml"
