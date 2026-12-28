@@ -27,11 +27,21 @@ When adding a future Rust command:
 The Rust response uses camelCase JSON field names and snake_case readiness values. The TypeScript bridge validates the complete required shape before passing it to the shared UI. Unknown or malformed payloads become a fixed `runtime_diagnostics_unavailable` state; raw IPC exceptions are not shown or exported.
 
 Readiness value meanings:
-- `not_queried`: no OS permission API has been called.
+
+**Permission broker outcomes** (screen capture, accessibility/UIA and microphone):
+- `not_queried`: no OS permission API has been called. This is the only value emitted by the current Phase 3 shell.
+- `ready`: an explicit platform probe confirms access is available.
+- `needs_permission`: a supported permission can be requested after user consent.
+- `denied`: the user or platform denied access.
+- `restricted`: access is blocked by OS, device or organization policy.
+- `unsupported`: the capability or permission model is not supported on this platform.
+- `runtime_failure`: the platform permission probe failed; it is not treated as permission granted.
+
+**Adapter/subsystem readiness**:
 - `not_implemented`: the adapter does not exist in this build.
 - `not_initialized`: a subsystem such as the local store or native core network client has not been started.
 
-No value means a permission is granted or a capability is available.
+The Device setup screen shows these outcomes without converting unknown/not-queried states into grants. No current Phase 3 command requests permission or launches a permission prompt.
 
 ## Browser preview behavior
 
