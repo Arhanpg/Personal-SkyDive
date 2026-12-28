@@ -82,19 +82,19 @@ test('reader startup and ResumeThread failures do not return a worker', () => {
 
 test('explicit inherited-handle list contains only the worker stdio handles', () => {
   const source = patch.slice(patch.indexOf('diff --git a/crates/zerodrag-win/src/uia.rs'));
-  assert.match(source, /let inherited_handles = \\[\\s*handle_ref\\(&child_stdin_read\\),\\s*handle_ref\\(&child_stdout_write\\),\\s*HANDLE\\(child_stderr/);
+  assert.match(source, /let inherited_handles = \[\s*handle_ref\(&child_stdin_read\),\s*handle_ref\(&child_stdout_write\),\s*HANDLE\(child_stderr/);
   assert.match(source, /PROC_THREAD_ATTRIBUTE_HANDLE_LIST/);
   assert.match(source, /PROC_THREAD_ATTRIBUTE_JOB_LIST/);
-  assert.match(source, /set_handle_inherit\\(handle_ref\\(&parent_stdin_write\\), false\\)/);
-  assert.match(source, /set_handle_inherit\\(handle_ref\\(&parent_stdout_read\\), false\\)/);
+  assert.match(source, /set_handle_inherit\(handle_ref\(&parent_stdin_write\), false\)/);
+  assert.match(source, /set_handle_inherit\(handle_ref\(&parent_stdout_read\), false\)/);
 });
 
 test('both unified-diff hunks have consistent line counts', () => {
-  const lines = patch.split(/\\r?\\n/);
+  const lines = patch.split(/\r?\n/);
   assert.equal((patch.match(/^diff --git /gm) ?? []).length, 2);
   let count = 0;
   for (let i = 0; i < lines.length; i++) {
-    const header = lines[i].match(/^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@/);
+    const header = lines[i].match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
     if (!header) continue;
     count++;
     const oldExpected = Number(header[2] ?? 1);
@@ -114,11 +114,19 @@ test('both unified-diff hunks have consistent line counts', () => {
   assert.equal(count, 2);
 });
 
-test('patch uses supported atomic job-list creation and avoids post-start assignment', () => {
+test('worker membership verification and reader startup happen before ResumeThread', () => {
   const source = patch.slice(patch.indexOf('diff --git a/crates/zerodrag-win/src/uia.rs'));
-  assert.match(source, /CREATE_NO_WINDOW \\| CREATE_SUSPENDED \\| EXTENDED_STARTUPINFO_PRESENT/);
+  const membership = source.indexOf('IsProcessInJob(');
+  const reader = source.indexOf('.spawn(move || {', membership);
+  const resume = source.indexOf('process_guard.resume()', reader);
+  assert.ok(membership >= 0 && reader > membership && resume > reader);
+});
+
+test('patch uses atomic job-list creation and avoids post-start assignment', () => {
+  const source = patch.slice(patch.indexOf('diff --git a/crates/zerodrag-win/src/uia.rs'));
+  assert.match(source, /CREATE_NO_WINDOW \| CREATE_SUSPENDED \| EXTENDED_STARTUPINFO_PRESENT/);
   assert.match(source, /PROC_THREAD_ATTRIBUTE_JOB_LIST/);
-  assert.match(source, /IsProcessInJob\\(/);
+  assert.match(source, /IsProcessInJob\(/);
   assert.match(source, /ResumeThread/);
   assert.doesNotMatch(source, /AssignProcessToJobObject/);
 });
