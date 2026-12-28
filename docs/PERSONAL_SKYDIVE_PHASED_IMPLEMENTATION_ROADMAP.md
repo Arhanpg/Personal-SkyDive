@@ -62,6 +62,11 @@ The roadmap puts **screen observation before input**, and **safety authorization
 
 ## Phase 2 — UX system and interaction prototype
 
+**Implementation branch:** `phase2/ux-system-interaction-prototype`  
+**Current deliverable:** shared React operator UI and runnable desktop/web browser shells, with synthetic deterministic fixtures. Final exit depends on generated lockfile commit and green Windows/Linux CI.
+
+
+
 **Goal:** specify the operator experience before privileged commands exist.
 
 **Deliverables**
