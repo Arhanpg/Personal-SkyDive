@@ -1,0 +1,130 @@
+diff --git a/crates/zerodrag-app/src/mcp.rs b/crates/zerodrag-app/src/mcp.rs
+index 723ed0fc15540095485b5822dbf015c7b00c43e3..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-app/src/mcp.rs
++++ b/crates/zerodrag-app/src/mcp.rs
+@@ -1,4 +1,4 @@
+-use std::sync::Arc;
++use std::sync::Arc;
+ 
+ use serde_json::{Value, json};
+ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+@@ -13,13 +13,41 @@
+ use crate::workspace;
+ 
+ /// Shared safety and mode context for MCP tool execution.
+-#[derive(Clone)]
+-pub struct McpContext {
+-    pub safety_state: Arc<SafetyHookState>,
+-    pub mode: AgentMode,
+-}
+-
+-fn jsonrpc_ok
++#[derive(Clone)]
++pub struct McpContext {
++    pub safety_state: Arc<SafetyHookState>,
++    pub mode: AgentMode,
++}
++
++/// Await an MCP tool while observing Stop/double-Esc/takeover state.
++/// Dropping a pending network future cancels the client-side request, but
++/// cannot roll back a remote write that the service has already accepted.
++async fn await_with_abort<F, T>(
++    safety: &SafetyHookState,
++    generation: u64,
++    work: F,
++) -> Option<T>
++where
++    F: std::future::Future<Output = T>,
++{
++    tokio::pin!(work);
++    loop {
++        if safety.is_aborted() || safety.abort_gen() != generation {
++            return None;
++        }
++        tokio::select! {
++            result = &mut work => {
++                if safety.is_aborted() || safety.abort_gen() != generation {
++                    return None;
++                }
++                return Some(result);
++            }
++            _ = tokio::time::sleep(std::time::Duration::from_millis(30)) => {}
++        }
++    }
++}
++
++fn jsonrpc_ok
+     json!({
+         "jsonrpc": "2.0",
+         "id": id,
+@@ -644,8 +672,16 @@
+         };
+         let args = params.get("arguments").unwrap_or(&Value::Null);
+         let generation = ctx.safety_state.abort_gen();
+-        let result = execute_tool(name, args, ctx).await;
+-        if ctx.safety_state.is_aborted() || ctx.safety_state.abort_gen() != generation {
++        let result = await_with_abort(
++            &ctx.safety_state,
++            generation,
++            execute_tool(name, args, ctx),
++        )
++        .await;
++        let Some(result) = result else {
++            return Some(jsonrpc_ok(req_id, tool_text_result("Aborted".into(), true)));
++        };
++        if ctx.safety_state.is_aborted() || ctx.safety_state.abort_gen() != generation {
+             return Some(jsonrpc_ok(req_id, tool_text_result("Aborted".into(), true)));
+         }
+         return match result {
+@@ -680,6 +716,48 @@
+                 || stdout.flush().await.is_err())
+         {
+             break;
+-        }
+-    }
+-}
++        }
++    }
++
++    #[tokio::test]
++    async fn abort_drops_in_flight_mcp_future() {
++        use std::sync::atomic::{AtomicBool, Ordering};
++
++        struct DropFlag(Arc<AtomicBool>);
++        impl Drop for DropFlag {
++            fn drop(&mut self) {
++                self.0.store(true, Ordering::SeqCst);
++            }
++        }
++
++        let safety = SafetyHookState::new();
++        let generation = safety.abort_gen();
++        let dropped = Arc::new(AtomicBool::new(false));
++        let work = {
++            let dropped = Arc::clone(&dropped);
++            async move {
++                let _drop_flag = DropFlag(dropped);
++                tokio::time::sleep(std::time::Duration::from_secs(15)).await;
++                "finished"
++            }
++        };
++        let stop = {
++            let safety = Arc::clone(&safety);
++            async move {
++                tokio::time::sleep(std::time::Duration::from_millis(40)).await;
++                safety.abort_with(zerodrag_win::hooks::AbortReason::StopRequested);
++            }
++        };
++        let (result, ()) = tokio::join!(await_with_abort(&safety, generation, work), stop);
++        assert!(result.is_none(), "an aborted tool future must not return success");
++        assert!(dropped.load(Ordering::SeqCst), "the pending future must be dropped");
++    }
++
++    #[tokio::test]
++    async fn mcp_abort_wrapper_preserves_normal_completion() {
++        let safety = SafetyHookState::new();
++        let generation = safety.abort_gen();
++        let result = await_with_abort(&safety, generation, async { 42 }).await;
++        assert_eq!(result, Some(42));
++    }
++}
