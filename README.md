@@ -162,3 +162,14 @@ The current Gemini and Anthropic providers use string-prefix tests to classify l
 - [Node URL and patch-integrity harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f03-parsed-loopback-url/upstream-patches/zerodrag/f03-loopback-url.test.mjs)
 
 Seven Node harness tests passed; all eight patch hunk counts and all eight old-side contexts match the current fetched upstream files. Rust formatting, compilation, Cargo tests, a full clone-based `git apply --check`, and proxy-config integration remain NOT RUN. The upstream repository is read-only for this integration, so no ZeroDrag source was changed. F-03 remains **PATCH PROPOSED**, not PATCHED or FIX VERIFIED.
+
+
+## F-04 ZeroDrag Windows UIA worker supervision patch proposal (2026-12-28)
+
+The live UIA worker source silently tolerates Job Object setup/assignment failures and ignores stdout-reader thread creation failure. A fail-closed startup and cleanup proposal is staged on the [F-04 review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f04-job-object-fail-closed).
+
+- [F-04 report and validation boundary](docs/F04_ZERODRAG_JOB_OBJECT_SUPERVISION_PATCH_2026-12-28.md)
+- [Unified upstream patch proposal](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-job-object-fail-closed/upstream-patches/zerodrag/F04-job-object-fail-closed.patch)
+- [Node failure-injection / patch-integrity harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-job-object-fail-closed/upstream-patches/zerodrag/f04-job-startup.test.mjs)
+
+Eight Node tests passed. A synthetic-file `git apply --check` against the exact 113-line upstream source block at its original line offset passed, and the applied block matched the proposal. **Important:** the patch retains the std::process::Command spawn-before-Job-Object-assignment race. A strict fix still needs CREATE_SUSPENDED → assign → ResumeThread. Full project apply/build and native Windows tests remain NOT RUN; upstream is read-only and unchanged. F-04 remains **CONFIRMED OPEN; PATCH PROPOSED (RESIDUAL SPAWN RACE)**.
