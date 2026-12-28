@@ -129,3 +129,14 @@ A subsystem-level review now covers desktop action authorization, local bridge s
 - [Safety regression matrix](docs/SAFETY_REGRESSION_MATRIX_2026-12-28.csv)
 
 Focused validation in this batch: ThinkFlow confirmation/gate tests 488 passed; LocalDive safety tests 550 passed with temporary stubs for unrelated optional GUI/runtime imports; the isolated F-01 semantic harness 3 passed. Elreco's custom-gateway test could not start because eventsource-parser was unavailable. Native Windows tests, full project suites, and the 296-path byte-hash reconciliation remain pending. No upstream third-party code was modified.
+
+
+## Original ZIP integrity reconciliation
+
+A read-only verifier and regression suite are now available to compare the original uploaded ZIPs, each project's `FILE_AUDIT.csv` pre-annotation hashes, and the imported source tree. It strips only injected audit headers in memory and validates intentionally omitted binary assets against the binary manifest. It does not extract or modify files.
+
+- [Original ZIP reconciliation instructions](docs/SOURCE_ARCHIVE_RECONCILIATION.md)
+- [Read-only reconciliation script](scripts/reconcile_source_archives.py)
+- [Reconciliation unit tests](scripts/tests/test_reconcile_source_archives.py)
+
+The 14 unit tests pass locally. The actual ten ZIP reconciliation has **not** yet been run because the original archive bytes were not available in the current working files; therefore the 296 pre-existing file blobs remain unreconciled until those original archives are supplied.
