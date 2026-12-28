@@ -469,9 +469,8 @@
   .topbar__actions { gap: 4px; }
   .topbar__actions > .badge { display: none; }
   .topbar__actions > button { min-width: 34px; padding: 0 8px; }
-  .topbar__actions > button:nth-child(3) { display: none; }
+  .topbar__actions > button:last-child { display: none; }
   .command-button-label, .command-button-label + .kbd, .topbar__actions .kbd { display: none; }
-  .topbar__actions > button:last-child { width: 36px; padding: 0; }
   .safety-strip { position: relative; top: auto; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 13px; }
   .safety-strip__context { display: flex; flex-wrap: wrap; gap: 6px 8px; }
   .safety-strip__label { width: 100%; font-size: 8px; }
@@ -581,7 +580,7 @@
   .live-layout { grid-template-columns: minmax(0, 1fr); }
   .live-right { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .state-catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .welcome-graphic { width: 205px; flex-basis: 205px; transform: scale(.88); }
+  .welcome-graphic { display: none; }
   .safety-strip__label { display: none; }
 }
 @media (max-width: 700px) {
