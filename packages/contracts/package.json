@@ -1,0 +1,7 @@
+{
+  "name": "@personal-skydive/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Versioned language-neutral API and runtime contracts."
+}
