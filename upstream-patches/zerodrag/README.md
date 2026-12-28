@@ -51,3 +51,17 @@ Also test with working evdev hooks: Drive/Background starts and physical double-
 Both old-side source contexts and hunk counts must match the freshly fetched upstream file. The Node harness checks the mode policy and diff integrity. The Rust unit test is included but NOT RUN; Rust formatting/build, Linux runtime tests, Wayland/evdev permission tests and full-project `git apply --check` remain NOT RUN. GitHub access to upstream ZeroDrag is read-only, so no upstream source was changed.
 
 **Status: CONFIRMED OPEN; PATCH PROPOSED.** Apply to a writable fork and verify with an actual Linux/Wayland environment where physical keyboard access is denied.
+
+
+## F-07 Linux MCP startup must require safety hooks for mutating modes (2026-12-28)
+
+Linux `require_hooks()` returns `None` after logging a warning when the global keyboard source is unavailable. That fallback is reasonable for the GUI, which has an on-screen Stop button, but `run_mcp()` is a headless stdio server and originally ignored the optional result before starting Drive/Background mode.
+
+A patch now makes Linux MCP Drive/Background fail closed when `HookHandle::spawn()` cannot start; Guide/Dry-Run remain read-only and may start without hooks. Windows keeps its existing fail-closed path; GUI behavior is unchanged.
+
+- [F-07 report](docs/F07_ZERODRAG_MCP_LINUX_HOOKS_REQUIRED_2026-12-28.md)
+- [Review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f07-mcp-requires-linux-hooks)
+- [Unified patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/F07-mcp-requires-linux-hooks.patch)
+- [Eight-case Node policy harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/f07-mcp-linux-hooks.test.mjs)
+
+Three patch hunks match exact live upstream source contexts and counts; eight in-session policy scenarios passed. The companion Node harness declares eight cases but was not run with `node --test`; the Rust unit test, build and Linux/Wayland runtime tests remain NOT RUN. No upstream source was modified. F-07 remains **CONFIRMED OPEN; PATCH PROPOSED**.
