@@ -1,0 +1,75 @@
+# Ten-repository second-pass audit status
+
+Date: 2026-12-28
+Repository: Arhanpg/Personal-SkyDive
+
+Primary register: AUDIT_SUMMARY.md
+Per-project report: TEN_REPOSITORY_IMPLEMENTATION_AUDIT_BATCH_1_2026-12-28.md
+Machine-readable coverage: SAFETY_REGRESSION_MATRIX_2026-12-28.csv
+
+## Overall disposition
+
+The second source-review pass covers all ten imported projects. Four projects have tracked remediation proposals: Opendive BOT-HARI-01 (F-01), Freefall for Windows (F-02), ZeroDrag (F-03 through F-07), and Open Skydive / Valen (F-08). Six projects received positive-control reviews with no new defect promoted in this pass: OpenSky, Windows Skydive, ThinkFlow, LocalDive, OpenDive / elreco, and Jiwa.
+
+No upstream third-party repository was modified. All proposed diffs and handoff notes remain on review branches inside Personal-SkyDive. They are proposals for application to writable forks, not upstream fixes. The earlier incremental F-04 branch is historical and superseded for strict-launch use by the atomic suspended-process proposal.
+
+## Ten-project disposition
+
+| # | Project | Second-pass disposition | Remaining validation |
+|---:|---|---|---|
+| 1 | OpenSky, saadkamal/opensky v0.9.19 | Positive control: parsed custom URL policy, root-bound credentials, redirect rejection, per-destination proxy routing and platform-specific permissions. | Current Node/Electron tests and native macOS, Windows, GNOME, Hyprland and X11 integration. |
+| 2 | Open Skydive / Valen, Valen-Team/open-skydive v0.6.7 live upstream | F-08: shared bridge runtime accepts any non-empty environment token although discovery validation requires 32–256 printable ASCII characters. Patch staged. | Apply in writable fork; bridge tests on Linux/macOS/Windows; environment and private-IPC token tests; multi-user OS checks. |
+| 3 | Windows Skydive, DollarAkshay/Windows-Skydive | Positive control: resolves host once to allowed IPv4 and binds that numeric IP; wildcard Host uses accepted-socket destination; 32-byte bearer token checked constant-time; Origin rejected. | Rust tests and native Windows DHCP/VPN, DNS-change, wildcard-bind, Host and token ACL tests. |
+| 4 | ThinkFlow, ThinkFlowLab/openSkydive | Positive control: CodeCheck → Authorizer → final dispatch gate → bounded RPC; per-run confirmation and worker reset. Reset-failure / Act nuance documented. | Current upstream suite; native driver proof that an old worker cannot dispatch during a later Act call after failed or late reset. |
+| 5 | LocalDive, EschatiaLabs/localdive v0.3.0 | Positive control: KillSwitch and session serialization prevent old work overlapping a new task; always-confirm payments/credentials and forbidden system dialogs remain under YOLO. Goal-scoped MCP consent scope documented. | Current suite; _ALWAYS actions through MCP run_task with --allow-risky and with/without overlay; consent-scope and Stop/Pause input-hold tests. |
+| 6 | Freefall for Windows, voyager67/freefall-windows | F-02: dedicated Escape watcher thread-spawn failure ignored; readiness-gated RAII patch staged. | Rust formatting/build/tests and native Windows thread-creation/readiness failure injection. |
+| 7 | ZeroDrag, GeekLuffy/ZeroDrag | F-03 parsed URL loopback; F-04 atomic suspended Job List launch; F-05 PowerShell abort awareness; F-06 MCP in-flight cancellation; F-07 Linux MCP mutating modes require global hooks. | Rust/Cargo and native Windows/Linux tests. F-04 needs process-launcher / handle-inheritance scan; F-05 descendant cleanup still needs a Job Object; F-06 remote writes are non-transactional; F-07 needs Wayland/no-evdev testing. |
+| 8 | OpenDive / elreco, elreco/opendive v1.11.6 | Positive control: stdio MCP, one pending request, one-use observation UUID, 30-second expiry, Stop invalidation, Guard review forced to all. | Existing three MCP tests and real stdio smoke; fake-clock expiry, disconnect-during-action and native approval tests. |
+| 9 | Opendive / BOT-HARI-01, BOT-HARI-01/opendive | F-01: stop marker can be deleted between PID publication and watcher initialization; watcher-before-PID proposal staged. | Writable fork, TypeScript build/tests and Windows stop-request startup-race test. |
+| 10 | Jiwa, AryaBandhu/jiwa v0.9.5 | Positive control: parsed custom URL, root-bound key, redirect rejection and platform-specific permission states; no separate proxy layer like newer OpenSky. | Current Node suite and native Windows standard/elevated target, microphone, macOS TCC and Linux portal tests. |
+
+## Finding and patch register
+
+| Finding | Project | Priority | Review branch | Status |
+|---|---|---:|---|---|
+| F-01 | Opendive BOT-HARI-01 | P2 | patches/opendive-f01-stop-watcher-race | OPEN; PATCH PROPOSED |
+| F-02 | Freefall Windows | P2 | patches/freefall-f02-escape-watcher-failure | OPEN; PATCH PROPOSED |
+| F-03 | ZeroDrag | P3 | patches/zerodrag-f03-parsed-loopback-url | OPEN; PATCH PROPOSED |
+| F-04 | ZeroDrag | P3 | patches/zerodrag-f04-atomic-job-list-launch | OPEN; STRICT PATCH PROPOSED; supersedes incremental branch |
+| F-05 | ZeroDrag | P2 | patches/zerodrag-f05-powershell-abort-aware | OPEN; PATCH PROPOSED |
+| F-06 | ZeroDrag | P2 | patches/zerodrag-f06-mcp-inflight-abort | OPEN; PATCH PROPOSED |
+| F-07 | ZeroDrag | P2 | patches/zerodrag-f07-mcp-requires-linux-hooks | OPEN; PATCH PROPOSED |
+| F-08 | Valen | P3 | patches/valen-f08-strong-env-bridge-token | OPEN; CONFIGURATION-HARDENING PATCH PROPOSED |
+
+The detailed finding reports are linked from the repository README and audit summary. The safety matrix contains 19 unique subsystem rows including positive-control reviews and remaining validation requirements.
+
+## Validation ledger and limits
+
+Historical captured-snapshot test results, not current-upstream suite results:
+- ThinkFlow confirmation/action-gate tests: 488 passed / 0 failed on the imported snapshot.
+- LocalDive test_safety.py: 550 passed / 0 failed in an isolated run with temporary stubs for unrelated optional imports PySide6, mss and tomli_w.
+- F-01 independent semantic harness: 3/3 passed.
+
+In-session proposal checks:
+- F-02: five Node semantic startup scenarios passed; old-side source contexts and hunk counts checked.
+- F-03: seven Node harness tests passed; eight patch hunk counts and old-side contexts checked.
+- F-04 strict: eight semantic launch-contract scenarios passed; two old-side contexts and hunk counts checked. The committed 11-case Node harness was not run with node --test.
+- F-05: three semantic cancellation scenarios passed; two source-context hunks and counts checked. Seven Node test declarations were not run.
+- F-06: three semantic cancellation scenarios passed; three source-context hunks and counts checked. Eight Node test declarations were not run.
+- F-07: eight mode-policy scenarios passed; three source-context hunks and counts checked. Eight Node test declarations were not run.
+- F-08: eight token-pattern examples checked; two source-context hunks and counts checked. Four Node test declarations were not run.
+
+Not run:
+- Full upstream Node, Python, Rust or Cargo suites for the second-pass projects.
+- cargo fmt, Rust compilation, and native Windows/Linux runtime and failure-injection tests for ZeroDrag and Freefall.
+- Native Electron/macOS/Windows/GNOME/Hyprland/X11 permission, network and adapter tests.
+- The committed F-04/F-05/F-06/F-07/F-08 Node test files via node --test. The direct download route was unavailable in this environment, so these remain NOT RUN.
+- The 296 pre-existing import paths awaiting byte-level reconciliation against the original source ZIPs.
+
+## Upstream mutation boundary
+
+The connected GitHub integration could push to Personal-SkyDive but had read-only access to the reviewed third-party repositories. Patches and handoff notes are staged on Personal-SkyDive branches. Main contains the reports, cross-project audit, source/test evidence and regression matrix. No reviewed upstream repository, release or third-party source file was modified. No patch is marked PATCHED or FIX VERIFIED; those states require application in a writable fork and project-specific runtime tests.
+
+## Recommended next engineering gate
+
+Prioritize: (1) Windows-native F-02 Escape-watcher and F-04 Job List/handle/process-tree tests; (2) ZeroDrag F-05/F-06 cancellation and F-07 Wayland hook-failure tests; (3) Valen F-08 cross-transport token tests; (4) ThinkFlow real-driver reset-failure/late-worker test; (5) LocalDive MCP always-confirm / goal-consent cases; then run platform-specific gateway, permission and MCP suites for positive-control projects.
