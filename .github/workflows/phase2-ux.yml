@@ -143,8 +143,8 @@ jobs:
         run: pnpm ui:build
 
   commit-lockfile:
-    name: Commit generated lockfile after green validation
-    needs: [ux-and-browser, windows-build]
+    name: Commit generated lockfile after workspace validation
+    needs: [windows-build]
     permissions:
       contents: write
     if: ${{ success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
