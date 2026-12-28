@@ -1,3 +1,5 @@
+> **Superseded for strict-launch use (2026-12-28):** this is the historical incremental proposal. It makes job creation, assignment and reader startup fail closed, but still uses `Command::spawn()` before Job Object assignment. Use the newer [atomic Job List launch proposal](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f04-atomic-job-list-launch), which uses `PROC_THREAD_ATTRIBUTE_JOB_LIST` during process creation plus `CREATE_SUSPENDED`, membership verification and a final `ResumeThread` step.
+
 F-04 — ZeroDrag Windows UIA worker supervision patch proposal
 
 Finding
