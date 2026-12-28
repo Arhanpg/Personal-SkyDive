@@ -1,0 +1,72 @@
+diff --git a/desktop/bridge.mjs b/desktop/bridge.mjs
+index 818127373f396dfa70a16a4d2e5ba3b4b8fba51b..0000000000000000000000000000000000000000 100644
+--- a/desktop/bridge.mjs
++++ b/desktop/bridge.mjs
+@@ -960,9 +960,11 @@
+   submit,
+   stop,
+ }) {
+-  if (typeof token !== 'string' || !token.trim()) throw Error('Bridge token is required')
++  if (typeof token !== 'string' || !TOKEN_PATTERN.test(token.trim())) {
++    throw Error('Bridge token must be 32 to 256 printable ASCII characters')
++  }
+   if (sessionId !== null && (typeof sessionId !== 'string' || !SESSION_ID_PATTERN.test(sessionId.trim()))) {
+     throw Error('Bridge sessionId is invalid')
+   }
+   const expiresAtMs =
+     expiresAt === null || expiresAt === undefined
+diff --git a/tests/bridge.test.mjs b/tests/bridge.test.mjs
+index 62bc7e7fc73336c514339d0d1069ed5ee0d69e96..0000000000000000000000000000000000000000 100644
+--- a/tests/bridge.test.mjs
++++ b/tests/bridge.test.mjs
+@@ -17,9 +17,48 @@
+ } from '../desktop/bridge.mjs'
+ import { Session } from '../src/session.mjs'
+ 
+-const TOKEN = 'bridge-hardening-test-token-123456'
+-const AUTH = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' }
++const TOKEN = 'bridge-hardening-test-token-123456'
++const AUTH = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' }
++
++test('bridge rejects weak environment tokens and accepts documented token boundaries', async () => {
++  for (const token of [
++    '',
++    'short',
++    'x'.repeat(31),
++    'x'.repeat(257),
++    `x ${'x'.repeat(30)}`,
++    `x\n${'x'.repeat(31)}`,
++  ]) {
++    assert.throws(
++      () => startBridge({ port: 0, token }),
++      /Bridge token must be 32 to 256 printable ASCII characters/,
++    )
++  }
++
++  const controller = createBridgeController({
++    env: { SKYDIVE_MCP_PORT: '0', SKYDIVE_MCP_TOKEN: 'short' },
++    handlers: { status: () => ({ desktop: false }) },
++  })
++  try {
++    await assert.rejects(
++      controller.startFromEnv(),
++      /Bridge token must be 32 to 256 printable ASCII characters/,
++    )
++    assert.equal(controller.status().enabled, false)
++  } finally {
++    await controller.close()
++  }
++
++  for (const token of ['a'.repeat(32), 'b'.repeat(256)]) {
++    const bridge = await startBridge({ port: 0, token })
++    try {
++      assert.ok(bridge.port > 0)
++    } finally {
++      await bridge.close()
++    }
++  }
++})
+ 
+ test('readJson settles on aborted, premature close, and pre-aborted streams without leaking', async () => {
+   // 1. Mid-body 'aborted' followed by 'error' (ECONNRESET) rejects cleanly without uncaught error.
+   const abortedReq = new EventEmitter()
