@@ -1,0 +1,92 @@
+openapi: 3.1.1
+info:
+  title: Personal-SkyDive Control Plane API
+  version: 1.0.0
+  description: >
+    Versioned request/response boundary for the future remote control plane.
+    This is a contract only; Phase 1 does not start an HTTP server.
+servers:
+  - url: https://api.personal-skydive.invalid
+    description: Reserved example host; not a deployed service.
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Read control-plane health
+      responses:
+        "200":
+          description: Service is healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, version]
+                properties:
+                  status: { type: string, const: healthy }
+                  version: { type: string }
+  /v1/sessions:
+    post:
+      operationId: createSessionRequest
+      summary: Submit a typed session request for local authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ../schemas/v1/session-request.schema.json
+      responses:
+        "202":
+          description: Request accepted for delivery; this does not mean desktop execution has started.
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/v1/session-event.schema.json
+        "400":
+          description: Invalid request.
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/v1/error-envelope.schema.json
+  /v1/devices/{deviceId}/commands:
+    post:
+      operationId: submitDeviceCommand
+      summary: Deliver a scoped command to a paired desktop
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ../schemas/v1/device-command.schema.json
+      responses:
+        "202":
+          description: Command accepted for delivery only; device execution requires local re-authorization.
+        "400":
+          description: Invalid command.
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/v1/error-envelope.schema.json
+  /v1/sessions/{sessionId}/events:
+    get:
+      operationId: listSessionEvents
+      summary: Retrieve a redacted session event stream
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Redacted events ordered by sequence.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: ../schemas/v1/session-event.schema.json
