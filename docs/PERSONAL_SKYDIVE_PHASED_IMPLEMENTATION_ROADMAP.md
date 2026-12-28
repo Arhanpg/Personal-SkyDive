@@ -89,7 +89,7 @@ The roadmap puts **screen observation before input**, and **safety authorization
 
 ## Phase 3 — Desktop shell, onboarding, permission broker and diagnostics
 
-**Implementation status:** Initial Tauri 2 native shell, Rust-owned tray lifecycle and read-only diagnostics bridge are scaffolded in `phase3/native-desktop-shell`, stacked on Phase 2. Build/security CI and manual Windows acceptance are pending; permission prompts/probes, SQLite and onboarding workflow remain later Phase 3 work.
+**Implementation status:** Initial Tauri 2 native shell, Rust-owned tray lifecycle and read-only diagnostics bridge are implemented in `phase3/native-desktop-shell`. The Windows native executable, Rust fmt/tests/Clippy, frontend builds and native security checks passed in [Phase 3 run #24](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731576); Node/Rust lockfiles are committed on the branch. Phase 0/1/2 regression workflows also passed on the same head. Mainline integration is open in [PR #15](https://github.com/Arhanpg/Personal-SkyDive/pull/15). Real-device Windows tray/WebView2 acceptance is still pending; permission probes, SQLite and onboarding remain later Phase 3 work.
 
 **Goal:** run a real desktop app that explains capabilities without yet performing arbitrary input.
 
