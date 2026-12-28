@@ -40,6 +40,10 @@ The current SBOM is a CycloneDX 1.6 inventory of the toolchain and declared fram
 
 The Phase 1 secret-pattern script scans the new product and configuration workspaces. It deliberately does not scan the historic imported source snapshots, whose audit data is retained separately. The script is a lightweight guardrail, not a substitute for GitHub secret scanning, credential rotation or a dedicated secret scanner.
 
+## Repository object format
+
+This repository uses 64-character SHA-256 Git object IDs. CI therefore uses `actions/checkout@v6`, which supports SHA-256 repositories. Keep this pinned at v6 or later; older checkout releases can initialize a SHA-1 working repository and fail with `mismatched algorithms: client sha1; server sha256` before any test executes.
+
 ## CI evidence rule
 
 Every job must report its actual result against the PR head SHA. A checkout/setup failure is infrastructure-blocked evidence; it is not a passing or failing application test. Mocked, contract, static, integration and native OS tests must be labeled separately.
