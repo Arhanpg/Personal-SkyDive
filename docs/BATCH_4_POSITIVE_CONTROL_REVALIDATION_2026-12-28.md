@@ -25,10 +25,11 @@ Verified source/test evidence:
 - Custom keys are bound to the normalized gateway root. Changing host or tenant path clears the saved key and disables auto-listening; environment keys require a matching configured API root.
 - Credential metadata does not expose key values. Redirects are refused by the custom gateway request path.
 - System proxy selection is per destination. Direct/local addresses are excluded, destination switches update proxy state, and tests cover two simultaneous destinations taking different routes. Resolver timeout/error leaves the previous setting unchanged.
+- The actual global-proxy integration test is conditional: it skips unless `http.setGlobalProxyFromEnv` is available (skip note: Node.js must be new enough). A passing unit-only run with that case skipped would not verify the live global fetch/WebSocket proxy path.
 
 Remaining work:
 - Run the current Node/Electron project suite.
-- Exercise actual Electron session proxy resolver and integration on Windows, macOS and Linux.
+- Run the global-proxy integration case on an Electron/Node runtime that provides `http.setGlobalProxyFromEnv`, and exercise the actual Electron session proxy resolver on Windows, macOS and Linux.
 - Run permission transitions on supported desktop environments; source tests do not replace native accessibility/input permission checks.
 
 Disposition: positive control; no new defect promoted.
@@ -65,13 +66,13 @@ Current source pins:
 Verified source/test evidence:
 - Final before_dispatch rechecks current run hold epoch, withdrawal/confirmation state, arbiter availability and dispatch permission immediately before input.
 - limited() races work against pause/stop, cuts pending work and requests a driver worker reset.
-- An unconfirmed reset is retried. Guide/DryRun are withheld if the worker remains unconfirmed. Act proceeds only through a fresh authorization path after the retry; this nuance is documented.
+- An unconfirmed reset is retried. Guide/DryRun are withheld if the worker remains unconfirmed. Act mode is intentionally allowed to proceed after the retry through the ordinary fresh per-action authorization path; `bridge/tests/test_unconfirmed_reset.py::test_a_run_that_may_click_still_runs` explicitly asserts this behavior. The worker reports that the previous reset was not confirmed, so a native test must prove that old driver input cannot overlap a later Act dispatch.
 - test_a_method_an_earlier_run_left_in_the_worker_is_not_run protects against invoking a stale method left in an earlier worker state.
 - test_code_loop_mcp.py uses a stand-in MCP server with a continuing worker loop and exercises reset following cut/pause/stop. It calls pytest.importorskip("computer_use_agent.connection"), so it is skipped if that optional dependency is not installed in the bridge-only CI environment.
 
 Remaining work:
 - Make the optional driver-reset test an explicit CI job with the required package installed, rather than allowing it to be silently skipped in the bridge-only environment.
-- Run the real driver integration and prove a failed/late reset cannot dispatch previous work during a later Act call.
+- Run the real driver integration and prove a failed/late reset cannot leave old worker input executing concurrently with a later Act call; preserve the existing policy that Guide/DryRun are withheld while the reset is unconfirmed.
 - Run native desktop tests for target OS backends.
 
 Disposition: positive control; no new defect promoted.
@@ -114,8 +115,7 @@ Verified source/test evidence:
 - Existing in-memory tests cover stale/one-use observation IDs, malformed/unsupported actions, local/remote Stop and non-replay after declined approval.
 
 Remaining work:
-- Add a fake-clock test for exact 30-second expiry; the current focused test file checks stale and single-use observations but does not provide deterministic clock-driven expiry assertion.
-- Add Stop/disconnect tests while desktop_act is in flight and assert the desktop is stopped and no later action is replayed.
+- R02 is now staged on the Personal-SkyDive review branch `patches/opendive-observation-expiry-inflight-stop-tests`: it adds a deterministic 30-second expiry test plus Stop/disconnect tests during an in-flight `desktop_act`, asserting no late success or replay. The proposal is not applied upstream and has not been executed.
 - Run npm run test:mcp, Node test suite and real stdio smoke in an isolated profile; actual desktop approval and platform access remain untested here.
 
 Disposition: positive control; test gaps recorded, no new defect promoted.
@@ -157,11 +157,11 @@ No new confirmed defect was promoted in this batch. The most important existing 
 
 | Project | Focused source tests inspected | Executed in this batch | Native/runtime items pending |
 |---|---|---:|---|
-| OpenSky | Custom gateway, proxy, connections and permission tests | 0 | Node/Electron suite; actual per-platform proxy/permission integration |
+| OpenSky | Custom gateway, proxy, connections and permission tests | 0 | Node/Electron suite; global-proxy integration is skipped unless `http.setGlobalProxyFromEnv` exists; actual per-platform proxy/permission integration |
 | Windows Skydive | In-memory Axum routing and network resolver tests | 0 | Cargo tests; real Windows DHCP/VPN/DNS and adapter/ACL behavior |
-| ThinkFlow | Worker reset, terminal stale-name guard, MCP stand-in | 0 | Optional dependency CI job; real driver reset failure / late worker integration |
+| ThinkFlow | Worker reset, terminal stale-name guard, MCP stand-in and unconfirmed-reset policy | 0 | Optional dependency CI job; native proof that an old worker cannot overlap a later authorized Act call after reset failure/late response |
 | LocalDive | MCP consent, policy, KillSwitch and redaction tests | 0 | Current pytest suite; explicit allow_risky plus credential/payment negative test |
-| OpenDive | MCP observation, Stop, malformed input and non-replay tests | 0 | Node suite/stdio smoke; fake-clock expiry; in-flight disconnect; desktop approval |
+| OpenDive | MCP observation, Stop, malformed input and non-replay tests | 0 | R02 staged (not applied/run); Node suite/stdio smoke and desktop approval |
 | Jiwa | Gateway, connections, action approval and intent tests | 0 | Node suite; Windows/macOS/Linux native permission and target revalidation |
 
 All source files and test files above were inspected through GitHub; none of these project tests were executed in this environment. This is a source-based control review, not runtime certification.
