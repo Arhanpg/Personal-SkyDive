@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.0.0",
+  "actionId": "55555555-5555-4555-8555-555555555555",
+  "status": "completed",
+  "startedAt": "2026-12-29T10:00:00Z",
+  "finishedAt": "2026-12-29T10:00:01Z",
+  "retryable": false
+}
