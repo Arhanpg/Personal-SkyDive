@@ -34,6 +34,12 @@ assert.match(buildScript, /commands\(&\["get_runtime_diagnostics"\]\)/, "build m
 assert.match(rustMain, /generate_handler!\[get_runtime_diagnostics\]/, "runtime handler must expose only diagnostics");
 assert.doesNotMatch(rustMain, /run_shell|eval\(|open_url\(|read_file\(|write_file\(|spawn_process\(|screenshot\(|capture_screen\(|mouse_event|mouse_move|keyboard_inject|send_keys/i);
 assert.match(rustDiagnostics, /NotQueried/);
+assert.match(rustDiagnostics, /Ready/);
+assert.match(rustDiagnostics, /NeedsPermission/);
+assert.match(rustDiagnostics, /Denied/);
+assert.match(rustDiagnostics, /Restricted/);
+assert.match(rustDiagnostics, /Unsupported/);
+assert.match(rustDiagnostics, /RuntimeFailure/);
 assert.match(rustDiagnostics, /NotImplemented/);
 assert.match(rustDiagnostics, /NotInitialized/);
 assert.doesNotMatch(rustDiagnostics, /std::process|std::fs|Command::new|TcpStream|reqwest|screenshot|clipboard/i);
