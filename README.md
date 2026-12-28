@@ -212,3 +212,8 @@ A patch now wraps MCP tool execution in a 30 ms abort-aware future poll and drop
 - [Eight-case Node harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f06-mcp-inflight-abort/upstream-patches/zerodrag/f06-mcp-abort.test.mjs)
 
 Three patch hunks have valid counts and exact source contexts. Three in-session semantic scenarios passed; the companion Node harness declares eight tests but has not been run with `node --test`. Rust/Cargo and live API tests remain NOT RUN. Cancellation is best-effort: it cannot roll back a Gmail/Sheets write already accepted remotely. No upstream source was modified. F-06 remains **CONFIRMED OPEN; PATCH PROPOSED**.
+
+
+### ZeroDrag MCP metadata and policy alignment review (2026-12-28)
+
+A source-level cross-check found the MCP `readOnlyHint` values match the runtime read-only whitelist across all nine tools. Destructive/idempotent/open-world hints also align with the actual local and Workspace operation classes. Workspace writes are restricted to Drive/Background + Turbo, desktop fast actions pass SafetyGate, and Gmail creation is draft-only. No annotation/enforcement mismatch was found. See [MCP tool metadata and policy review](docs/ZERODRAG_MCP_POLICY_METADATA_REVIEW_2026-12-28.md). This is a static review; upstream Rust tests/build were not run.
