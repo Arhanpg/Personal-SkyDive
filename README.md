@@ -119,3 +119,13 @@ The original archives contain 4,402 files. The remaining **449 binary/non-UTF-8 
 Run [verify-source-import.ps1](scripts/verify-source-import.ps1) from Windows PowerShell to verify all ten source counts and audit sidecars, source-index totals, and binary-manifest totals. This verifier does not build or run the upstream applications.
 
 **Testing boundary:** the import and static audit catalogues are complete. Upstream builds, full test suites, Windows desktop automation and runtime validation have not been run by this import. Findings F-01 through F-04 remain PATCH PROPOSED; no upstream fix is claimed.
+
+
+## Ten-repository implementation audit — batch 1 (2026-12-28)
+
+A subsystem-level review now covers desktop action authorization, local bridge security, emergency stop, process supervision, network endpoint classification, and regression-test readiness across all ten source trees. Four previously tracked upstream defects (F-01 to F-04) were re-confirmed against the current upstream source files. The batch also documents positive control patterns found in Valen, ThinkFlow, LocalDive, and elreco OpenDive, plus explicit regression watchpoints for the other projects.
+
+- [Ten-repository implementation audit — batch 1](docs/TEN_REPOSITORY_IMPLEMENTATION_AUDIT_BATCH_1_2026-12-28.md)
+- [Safety regression matrix](docs/SAFETY_REGRESSION_MATRIX_2026-12-28.csv)
+
+Focused validation in this batch: ThinkFlow confirmation/gate tests 488 passed; LocalDive safety tests 550 passed with temporary stubs for unrelated optional GUI/runtime imports; the isolated F-01 semantic harness 3 passed. Elreco's custom-gateway test could not start because eventsource-parser was unavailable. Native Windows tests, full project suites, and the 296-path byte-hash reconciliation remain pending. No upstream third-party code was modified.
