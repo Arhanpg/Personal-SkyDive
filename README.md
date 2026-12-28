@@ -310,3 +310,13 @@ These results are source-compatibility and model-test evidence only. Rust/Cargo,
 
 - [Batch 3 revalidation report](docs/BATCH_3_URL_AND_BRIDGE_TOKEN_2026-12-28.md)
 - [18-case deterministic contract suite](scripts/tests/batch3_url_and_bridge_token_contracts.test.mjs)
+
+
+## Batch 4 positive-control revalidation — 2026-12-28
+
+The six positive-control repositories were re-fetched and reviewed with their focused test files: OpenSky, Windows Skydive, ThinkFlow, LocalDive, OpenDive/elreco and Jiwa. No new confirmed defect was promoted. The source review verified gateway/credential/proxy boundaries, network binding and bearer authorization, final dispatch checks and worker reset, MCP goal-scoped consent and KillSwitch behavior, single-use MCP observations and Stop handling, plus stale-target approval revalidation.
+
+The review also records three specific regression improvements: make ThinkFlow's optional computer-use reset integration a dedicated CI job; add a LocalDive allow_risky password/payment negative-path test; and add OpenDive fake-clock observation-expiry and in-flight Stop/disconnect tests. Current upstream project suites and native platform checks were inspected but not executed in this environment.
+
+- [Batch 4 positive-control revalidation report](docs/BATCH_4_POSITIVE_CONTROL_REVALIDATION_2026-12-28.md)
+- [Six-repository machine-readable test matrix](docs/BATCH_4_POSITIVE_CONTROL_TEST_MATRIX_2026-12-28.csv)
