@@ -2,15 +2,7 @@ diff --git a/clients/windows-app/src-tauri/src/session_worker.rs b/clients/windo
 index 3012719..0000000 100644
 --- a/clients/windows-app/src-tauri/src/session_worker.rs
 +++ b/clients/windows-app/src-tauri/src/session_worker.rs
-@@ -1,7 +1,7 @@
- //! Dedicated background worker owning the active \`freefall_client_core::session::Client\`
- //! and real Windows backends, bridging WebSocket events to the Tauri popover and overlay.
- 
- use std::sync::atomic::{AtomicBool, Ordering};
- use std::sync::{Arc, Mutex};
- use std::sync::mpsc::{self, Receiver, Sender};
- use std::time::{Duration, Instant};
-@@ -35,57 +36,288 @@
+@@ -35,57 +35,288 @@
  pub struct SessionHandle {
      pub tx: Sender<WorkerCmd>,
      pub confirm_tx: Sender<(String, bool)>,
