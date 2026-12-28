@@ -1,9 +1,9 @@
 mod diagnostics;
 
 use tauri::{
+    Manager, WindowEvent,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager, WindowEvent,
 };
 
 use diagnostics::get_runtime_diagnostics;
