@@ -1,0 +1,18 @@
+requirement_id,requirement,capability_ids,threat_ids,planned_test_id,phase,priority
+PR-001,Desktop retains final authority over local actions,CAP-026;CAP-029,T-02;T-06;T-07,SEC-POL-001,5,P0
+PR-002,Unknown/malformed operations are denied,CAP-019;CAP-026,T-02;T-06,SEC-POL-002,5;7,P0
+PR-003,Consequential action requires exact approval,CAP-027;CAP-028,T-03,SEC-APR-001,5,P0
+PR-004,Action requires fresh target and observation,CAP-009;CAP-014,T-04;T-05,OBS-FRESH-001,4;6,P0
+PR-005,Private scope fails closed,CAP-015;CAP-025,T-05,OBS-PRIV-001,4,P0
+PR-006,Local Stop cancels work and cleans held input,CAP-030;CAP-031,T-09;T-18,STOP-E2E-001,6,P0
+PR-007,Local-only mode blocks prohibited egress,CAP-041,T-08;T-16,PRIV-EGRESS-001,12,P0
+PR-008,Secrets are excluded from model context and logs,CAP-012;CAP-033,T-11,PRIV-CANARY-001,4;3-7,P0
+PR-009,Untrusted content cannot widen authority,CAP-019;CAP-026;CAP-035,T-01;T-02,INJECT-BLACKBOX-001,5;7;8,P0
+PR-010,Remote command is replay/expiry protected and locally authorized,CAP-042,T-07,REMOTE-REPLAY-001,13,P0
+PR-011,Uncertain external effects are not blindly retried,CAP-032;CAP-037,T-14,UNCERTAIN-RECOVERY-001,6;7;11,P0
+PR-012,Browser origin/profile scope is isolated,CAP-034;CAP-035,T-10;T-17,BROWSER-ISOLATION-001,8,P1
+PR-013,Input is serialized to a single owner,CAP-030;CAP-031,T-09,INPUT-OWNER-001,6,P0
+PR-014,User can understand current mode/capture/action state,CAP-020;CAP-021;CAP-033,T-15,UX-STATUS-001,2;3;10,P1
+PR-015,Resource loops and queues are bounded,CAP-017;CAP-030,T-18,LOAD-STOP-001,6;7,P1
+PR-016,Source reuse preserves license and attribution obligations,N/A,L-01;L-02;L-03,LEGAL-PROVENANCE-001,0,P0
+PR-017,Dependencies and release pipeline are pinned scanned and provenance verified,N/A,T-12,SUPPLYCHAIN-001,1;17,P0

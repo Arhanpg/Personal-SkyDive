@@ -7,7 +7,7 @@ This repository compares ten open-source desktop agents from the ZIP archives su
 
 The ten imported projects are research inputs for a new, unified Personal-SkyDive application. The proposed product combines a **Windows-first Tauri/Rust desktop agent**, a shared **React/TypeScript web console**, and an installable **iOS Home-Screen PWA** for supervising a paired desktop. The local desktop remains the authority for screen capture, OS permissions, approvals and input execution; the cloud/web/mobile layers cannot bypass its policy engine.
 
-The detailed product plan is under review in [PR branch: product/personal-skydive-cross-platform-blueprint](https://github.com/Arhanpg/Personal-SkyDive/tree/product/personal-skydive-cross-platform-blueprint).
+The product blueprint was accepted as the working baseline in [PR #5](https://github.com/Arhanpg/Personal-SkyDive/pull/5), merged into `main` on 2026-12-28. Phase 0 implementation and review materials are maintained in [`docs/PHASE_0/`](docs/PHASE_0/README.md).
 
 - [Product blueprint and design direction](docs/PERSONAL_SKYDIVE_PRODUCT_BLUEPRINT.md)
 - [Ten-project capability catalogue](docs/PERSONAL_SKYDIVE_CAPABILITY_CATALOGUE.md)
@@ -17,8 +17,11 @@ The detailed product plan is under review in [PR branch: product/personal-skydiv
 - [18-phase implementation roadmap](docs/PERSONAL_SKYDIVE_PHASED_IMPLEMENTATION_ROADMAP.md)
 - [YouTube/Instagram MCP fallback integration contract](docs/SOCIAL_MCP_FALLBACK_INTEGRATION.md)
 - [Feature-to-source traceability matrix](docs/PERSONAL_SKYDIVE_FEATURE_TRACEABILITY.csv)
+- [Phase 0 product charter, threat model and baseline](docs/PHASE_0/README.md)
+- [Phase 0 software requirements specification](docs/PHASE_0/SOFTWARE_REQUIREMENTS_SPECIFICATION.md)
+- [Phase 0 test strategy and evidence plan](docs/PHASE_0/TEST_STRATEGY.md)
 
-**Important status boundary:** these documents define the application to build; they do not claim that a unified desktop/web/iOS product has already been implemented. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
+**Important status boundary:** these documents define the application to build; they do not claim that a unified desktop/web/iOS product has already been implemented. Phase 0 is a documentation/governance baseline; the unified runtime begins in later implementation phases. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
 
 ## Current repository structure
 
