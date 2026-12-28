@@ -35,3 +35,10 @@ Dropping a client-side HTTP future is best-effort cancellation. It does **not** 
 Old-side patch contexts and hunk counts are checked against the current upstream file. The companion Node harness models cancellation and verifies the changed call path and diff integrity. The Rust tests are included in the diff but have not run. `cargo fmt`, `cargo test -p zerodrag-app`, full-checkout `git apply --check`, and live MCP/Google API integration tests remain NOT RUN because the upstream repository is read-only and this environment has no Rust toolchain. No upstream file was changed.
 
 **Status: CONFIRMED OPEN; PATCH PROPOSED.** Apply in a writable fork and test cancellation with a deterministic local HTTP server; verify the remote-write uncertainty is surfaced correctly.
+
+
+## F-06 validation and remote-write boundary
+
+The proposed handler wrapper checks abort flag and generation every 30 ms and drops the pending tool future when Stop is observed. Three diff hunks match the live upstream source at exact offsets and have valid counts (10→38, 8→16, 5→48). Three in-session semantic scenarios passed. The committed Node harness declares eight tests but has not been run through `node --test`; Rust/Cargo and local HTTP integration remain NOT RUN.
+
+Dropping a reqwest future is best-effort client cancellation only. It cannot roll back a Gmail/Sheets operation that the remote API has already accepted, so the remote outcome may be uncertain when Stop races with commit.
