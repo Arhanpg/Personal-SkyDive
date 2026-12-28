@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: phase3-native-\${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}
+  group: phase3-native-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -50,7 +50,7 @@ jobs:
       - name: Check out exact PR head
         uses: actions/checkout@v6
         with:
-          ref: \${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
 
       - name: Install pnpm 12.31.0
@@ -124,7 +124,7 @@ jobs:
   commit-lockfiles:
     name: Commit generated workspace lockfiles after native validation
     needs: [windows-native]
-    if: \${{ success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -132,7 +132,7 @@ jobs:
       - name: Check out Phase 3 branch
         uses: actions/checkout@v6
         with:
-          ref: \${{ github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           fetch-depth: 1
 
       - name: Install pnpm 12.31.0
@@ -157,7 +157,7 @@ jobs:
 
       - name: Commit lockfiles after successful Windows validation
         env:
-          BRANCH_NAME: \${{ github.event.pull_request.head.ref || github.ref_name }}
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           if git diff --quiet -- Cargo.lock pnpm-lock.yaml; then
             echo "Cargo.lock and pnpm-lock.yaml are already current."
