@@ -5,7 +5,7 @@
 The Phase 1 workflow runs on pull requests and pushes to main/phase1 branches.
 
 ### Node / contracts (Ubuntu and Windows)
-- Install the exact Node version from .nvmrc and pnpm from packageManager.
+- Install the exact Node version from `.nvmrc` and pnpm 12.31.0 using `pnpm/action-setup`; root `engines.pnpm` enforces the same exact version. `pmOnFail: ignore` avoids requiring pnpm's optional boot document in the lockfile.
 - Run pnpm install with frozen lockfile.
 - Validate all JSON schemas, positive/negative fixtures and OpenAPI references.
 - Run Node's built-in test runner for contract compatibility.
