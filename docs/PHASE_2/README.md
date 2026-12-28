@@ -90,6 +90,13 @@ The web PWA should be served over HTTPS for install testing. On iOS, use Safari'
 - [Requirement-to-test traceability](REQUIREMENT_TRACEABILITY.csv)
 - [Phase 2 exit criteria](EXIT_CRITERIA.md)
 
+## Validation evidence
+
+- **Phase 2 workflow run #77:** all three jobs passed — Linux typecheck/build/Playwright, Windows typecheck/build, and lockfile regeneration/frozen validation.
+- **Phase 1 workflow run #58:** Node frozen-install/contract checks on Windows and Linux, Rust formatting/tests/Clippy on Windows and Linux, Java 25/Gradle contract smoke test all passed on the same lockfile-backed baseline before the final UI-only accessibility refinement.
+- **Phase 0 documentation workflow run #39:** documentation/traceability validator and unit tests passed.
+- Playwright screenshot/report evidence is uploaded as the `phase2-playwright-evidence` artifact for Phase 2 run #77; the generated dependency graph is committed as `pnpm-lock.yaml`.
+
 ## Evidence rule
 
 A passing unit test or browser test validates the UI prototype and fixture state machine only. It does not prove native observation, OS permissions, actual input takeover, cloud authorization, screen redaction at the OS boundary or real iOS remote control. Those remain platform-phase acceptance criteria. Automated Phase 2 exit gates are green; product-owner visual/interaction review and manual merge of PR #13 remain outstanding.
