@@ -29,20 +29,20 @@ The included isolated unit suite covers audit-header removal, Python docstrings,
 Place the *original uploaded ZIPs* in one folder. The names below are taken from each project's `UPLOADED_ARCHIVE.txt`; use the exact original files, not newly downloaded versions.
 
 ```powershell
-$zip = "D:\\Personal-SkyDive-Original-Zips"
+$zip = "D:\Personal-SkyDive-Original-Zips"
 
 python scripts/reconcile_source_archives.py `
-  --archive "01-opensky=$zip\\opensky-main.zip" `
-  --archive "02-open-skydive-valen=$zip\\open-skydive-main.zip" `
-  --archive "03-windows-skydive=$zip\\Windows-Skydive-master.zip" `
-  --archive "04-openskydive-thinkflow=$zip\\openSkydive-main.zip" `
-  --archive "05-localdive=$zip\\localdive-main(1).zip" `
-  --archive "06-freefall-windows=$zip\\freefall-windows-main(1).zip" `
-  --archive "07-zerodrag=$zip\\ZeroDrag-main(1).zip" `
-  --archive "08-opendive-elreco=$zip\\opendive-main.zip" `
-  --archive "09-opendive-bothari=$zip\\opendive-main (1)(1).zip" `
-  --archive "10-jiwa=$zip\\jiwa-main(1).zip" `
-  --report-csv "$env:TEMP\\personal-skydive-source-reconciliation.csv"
+  --archive "01-opensky=$zip\opensky-main.zip" `
+  --archive "02-open-skydive-valen=$zip\open-skydive-main.zip" `
+  --archive "03-windows-skydive=$zip\Windows-Skydive-master.zip" `
+  --archive "04-openskydive-thinkflow=$zip\openSkydive-main.zip" `
+  --archive "05-localdive=$zip\localdive-main(1).zip" `
+  --archive "06-freefall-windows=$zip\freefall-windows-main(1).zip" `
+  --archive "07-zerodrag=$zip\ZeroDrag-main(1).zip" `
+  --archive "08-opendive-elreco=$zip\opendive-main.zip" `
+  --archive "09-opendive-bothari=$zip\opendive-main (1)(1).zip" `
+  --archive "10-jiwa=$zip\jiwa-main(1).zip" `
+  --report-csv "$env:TEMP\personal-skydive-source-reconciliation.csv"
 ```
 
 The script also supports a partial run with any one or more `--archive PROJECT_ID=ZIP_PATH` arguments. It returns exit code 0 when no critical mismatches are found and 2 when an input or integrity error is detected.
