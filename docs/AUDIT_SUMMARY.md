@@ -99,3 +99,14 @@ The staged F-01 patch was additionally checked against fresh upstream file conte
 ## Reproducible import inventory and verifier
 
 The canonical ten-row archive/version/license/count table is in [SOURCE_INDEX.csv](SOURCE_INDEX.csv). Run [verify-source-import.ps1](../scripts/verify-source-import.ps1) from Windows PowerShell to check the 10 source-tree counts, the project audit sidecars, the source-index totals and the binary manifest. This verifier performs no application builds or runtime tests.
+
+
+## Ten-repository implementation audit batch 1 (2026-12-28)
+
+A new focused implementation audit reviewed safety, permissions, local bridges, network endpoint classification and worker lifecycle across all ten imported projects. It re-confirmed F-01 (Opendive stop-marker startup race), F-02 (Freefall Escape watcher spawn failure ignored), F-03 (ZeroDrag loopback hostname-prefix false positives), and F-04 (ZeroDrag UIA worker can return without confirmed Job Object and reader-thread setup). The current upstream source blob identifiers, per-project observations, risk/watchpoint distinctions and next regression tests are recorded in [TEN_REPOSITORY_IMPLEMENTATION_AUDIT_BATCH_1_2026-12-28.md](TEN_REPOSITORY_IMPLEMENTATION_AUDIT_BATCH_1_2026-12-28.md), with machine-readable coverage in [SAFETY_REGRESSION_MATRIX_2026-12-28.csv](SAFETY_REGRESSION_MATRIX_2026-12-28.csv).
+
+Positive controls documented include Valen's protected local bridge and safety floor, ThinkFlow's scoped per-run authorization/confirmation system, LocalDive's stop/pause and high-risk policy, and elreco OpenDive's stdio MCP lifecycle with expiring observations and explicit stop invalidation.
+
+Focused test outcomes in this batch: ThinkFlow confirmation/action-gate tests 488 passed; LocalDive safety tests 550 passed in an isolated run with temporary stubs for unrelated optional imports; F-01 semantic harness 3 passed. Elreco's custom-gateway suite was blocked before assertions because eventsource-parser was unavailable. Full project suites and native Windows failure-injection tests remain unrun. No upstream repository was modified.
+
+The prior source import counters are unchanged: 3,953/3,953 source paths remain present. The 296 pre-existing paths have not yet been byte-hash reconciled against their original ZIP members because the original ZIP archive bytes were not available in the current Library search results.
