@@ -67,6 +67,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
   const [session, setSession] = useState<DemoSession>(DEFAULT_SESSION);
   const [goal, setGoal] = useState("");
   const [draftGoal, setDraftGoal] = useState("");
+  const [voiceDemoActive, setVoiceDemoActive] = useState(false);
   const [voicePreview, setVoicePreview] = useState(false);
   const [mode, setMode] = useState<Mode>("Observe");
   const [target, setTarget] = useState(TARGETS[0]);
@@ -621,6 +622,7 @@ function NewTaskScreen({ goal, onGoal, mode, onMode, target, onTarget, onPreview
         <h2>What do you want to accomplish?</h2>
         <div className="voice-preview-row"><div className="voice-preview-copy"><span className={`voice-indicator ${isVoicePreview ? "is-listening" : ""}`} aria-hidden="true" /><div><strong>{isVoicePreview ? "Listening · simulated" : "Voice entry preview"}</strong><small>{isVoicePreview ? "A sample transcript is shown below. No microphone is active." : "Try the voice interaction design without granting microphone access."}</small></div></div><div className="voice-preview-actions"><Button size="sm" variant={isVoicePreview ? "secondary" : "outline"} icon="mic" onClick={onVoicePreview} disabled={isVoicePreview}>{isVoicePreview ? "Listening preview" : "Preview voice"}</Button>{isVoicePreview ? <Button size="sm" variant="quiet" icon="keyboard" onClick={onSwitchToText}>Use text</Button> : null}</div></div>
         <TextAreaField id="task-goal" label="Describe the task" rows={5} value={goal} onChange={event => onGoal(event.target.value)} placeholder="Example: Review the project notes in the selected window and prepare a concise summary for me to review." hint="Keep the request specific. The plan will show the selected app/window and any protected steps." />
+        <div className="voice-demo"><div className="voice-demo__copy"><span className="voice-demo__icon"><Icon name="mic" size={17} /></span><span><strong>Voice interaction</strong><small>{voiceDemoActive ? "Listening state simulated · no audio captured" : "Try a push-to-talk interaction preview"}</small></span></div><Button variant={voiceDemoActive ? "danger" : "outline"} size="sm" icon={voiceDemoActive ? "stop" : "mic"} onClick={onVoiceDemoToggle}>{voiceDemoActive ? "Finish voice demo" : "Try push-to-talk"}</Button></div>
         <div className="example-prompts"><span>Try:</span><button type="button" onClick={() => onGoal("Review this documentation page and list the three most important issues.")}>Review a page</button><button type="button" onClick={() => onGoal("Prepare a draft weekly project update using the visible sample notes. Do not send it.")}>Prepare a draft</button><button type="button" onClick={() => onGoal("Inspect this settings screen and explain the available options without changing anything.")}>Explain a screen</button></div>
         <Divider />
         <div className="task-options">
