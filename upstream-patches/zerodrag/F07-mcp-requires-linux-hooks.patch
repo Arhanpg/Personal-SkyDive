@@ -25,16 +25,15 @@ index 0648cbe274cdd1213f811fccb7dcbbc58b429fba..00000000000000000000000000000000
      let Ok(rt) = tokio::runtime::Runtime::new() else {
          eprintln!("Failed to initialize Tokio runtime");
          return;
-@@ -1091,7 +1105,5 @@
+@@ -1091,6 +1105,5 @@
      };
      let safety_state = SafetyHookState::new();
 -    #[cfg(any(windows, target_os = "linux"))]
 -    let _hooks = require_hooks(&safety_state);
--
 +
+     let user_cfg = config::load_user_config();
      // ZERODRAG_MCP_MODE (env) / mcp_mode (config.json) let an MCP deployment
-     // select the execution mode explicitly. On Linux the input injector only
-@@ -1126,5 +1138,25 @@
+@@ -1126,5 +1139,25 @@
              }
          }
      };
