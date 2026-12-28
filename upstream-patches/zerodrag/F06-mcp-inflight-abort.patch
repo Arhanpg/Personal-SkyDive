@@ -2,13 +2,7 @@ diff --git a/crates/zerodrag-app/src/mcp.rs b/crates/zerodrag-app/src/mcp.rs
 index 723ed0fc15540095485b5822dbf015c7b00c43e3..0000000000000000000000000000000000000000 100644
 --- a/crates/zerodrag-app/src/mcp.rs
 +++ b/crates/zerodrag-app/src/mcp.rs
-@@ -1,4 +1,4 @@
--use std::sync::Arc;
-+use std::sync::Arc;
- 
- use serde_json::{Value, json};
- use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-@@ -13,13 +13,41 @@
+@@ -13,10 +13,38 @@
  use crate::workspace;
  
  /// Shared safety and mode context for MCP tool execution.
@@ -18,7 +12,7 @@ index 723ed0fc15540095485b5822dbf015c7b00c43e3..00000000000000000000000000000000
 -    pub mode: AgentMode,
 -}
 -
--fn jsonrpc_ok
+-fn jsonrpc_ok(id: Value, result: Value) -> String {
 +#[derive(Clone)]
 +pub struct McpContext {
 +    pub safety_state: Arc<SafetyHookState>,
@@ -53,10 +47,7 @@ index 723ed0fc15540095485b5822dbf015c7b00c43e3..00000000000000000000000000000000
 +    }
 +}
 +
-+fn jsonrpc_ok
-     json!({
-         "jsonrpc": "2.0",
-         "id": id,
++fn jsonrpc_ok(id: Value, result: Value) -> String {
 @@ -644,8 +672,16 @@
          };
          let args = params.get("arguments").unwrap_or(&Value::Null);
@@ -76,17 +67,14 @@ index 723ed0fc15540095485b5822dbf015c7b00c43e3..00000000000000000000000000000000
              return Some(jsonrpc_ok(req_id, tool_text_result("Aborted".into(), true)));
          }
          return match result {
-@@ -680,6 +716,48 @@
-                 || stdout.flush().await.is_err())
-         {
-             break;
--        }
--    }
+@@ -1055,5 +1091,46 @@
+                 "tool {name} missing boolean {hint}"
+             );
+         }
+-
 -}
-+        }
-+    }
 +
-+    #[tokio::test]
++#[tokio::test]
 +    async fn abort_drops_in_flight_mcp_future() {
 +        use std::sync::atomic::{AtomicBool, Ordering};
 +
