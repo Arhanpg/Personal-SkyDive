@@ -15,7 +15,7 @@ test('R01 regression exercises both password and payment actions', () => {
 test('R01 regression asserts both actions are refused with no dispatch', () => {
   assert.match(patch, /assert not typed\["ok"\] and typed\["code"\] == "needs_user"/);
   assert.match(patch, /assert not paid\["ok"\] and paid\["code"\] == "needs_user"/);
-  assert.match(patch, /assert password\.value == ""/);
+  assert.match(patch, /assert password\.value is None/);
   assert.match(patch, /assert payments == \[\]/);
   assert.match(patch, /assert desk\.input\(\) == \[\]/);
 });
