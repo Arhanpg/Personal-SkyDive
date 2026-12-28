@@ -268,3 +268,8 @@ A live-upstream review confirms serialized cancellation: the session keeps a can
 Current live OpenSky v0.9.19 source was re-reviewed across URL normalization, key binding, redirects, system proxy routing and OS permissions. Custom HTTP gateways are restricted to loopback/private host classes; saved keys are bound to the normalized base URL and redirects are rejected. Proxy resolution is per destination, with a concurrency regression test. Permission UI differentiates macOS, GNOME, unsupported Wayland, Hyprland, X11 and Windows standard/elevated targets. Existing tests were inspected but not run; no new defect promoted.
 
 - [Detailed OpenSky review](docs/OPENSKY_GATEWAY_PROXY_PERMISSIONS_REVIEW_2026-12-28.md)
+## Jiwa gateway and permissions second review (2026-12-28)
+
+Current live Jiwa v0.9.5 source retains parsed custom URL policy, HTTPS for remote gateways and custom keys bound to the normalized root. Redirects are rejected on connection checks. There is no separate `app/proxy.js` proxy-routing layer in Jiwa; its review remains distinct from OpenSky. Permissions are platform-specific; Windows input is ready for standard apps only, with elevated windows protected, and mic/screen are test states. Tests were inspected but not run; native Windows/macOS/Linux integration remains outstanding. No new defect promoted.
+
+- [Detailed Jiwa review](docs/JIWA_GATEWAY_PERMISSION_REVIEW_2026-12-28.md)
