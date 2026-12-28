@@ -2,7 +2,10 @@ diff --git a/crates/zerodrag-win/src/input.rs b/crates/zerodrag-win/src/input.rs
 index 8e2e2ed3a7a39b0b0560df0cb16fbd733474b538..0000000000000000000000000000000000000000 100644
 --- a/crates/zerodrag-win/src/input.rs
 +++ b/crates/zerodrag-win/src/input.rs
-@@ -899,16 +899,22 @@
+@@ -896,22 +896,28 @@
+                 #[cfg(windows)]
+                 command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+                 command.args(["-NoProfile", "-NonInteractive", "-Command", script]);
 -                match tokio::time::timeout(Duration::from_secs(5), command.output()).await {
 -                    Ok(Ok(output)) => {
 -                        if output.status.success() {
@@ -41,7 +44,13 @@ index 8e2e2ed3a7a39b0b0560df0cb16fbd733474b538..00000000000000000000000000000000
 +                    }
 +                })
 +                .await
-@@ -1428,12 +1428,28 @@
+             }
+             _ => Err(format!(
+                 "command not supported in WinInputInjector: {cmd:?}"
+@@ -1425,18 +1431,34 @@
+         }
+     }
+ 
 -    #[tokio::test]
 -    async fn stop_interrupts_pending_automation() {
 -        let safety = SafetyHookState::new();
@@ -82,3 +91,6 @@ index 8e2e2ed3a7a39b0b0560df0cb16fbd733474b538..00000000000000000000000000000000
 +        let (result, ()) = tokio::join!(tokio::time::timeout(Duration::from_secs(1), work), stop);
 +        assert!(result.unwrap().unwrap_err().contains("stop"));
 +    }
+ 
+     #[tokio::test]
+     async fn dependent_actions_refuse_missing_target() {
