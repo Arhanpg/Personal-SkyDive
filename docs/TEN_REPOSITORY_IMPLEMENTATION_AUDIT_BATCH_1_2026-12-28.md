@@ -151,13 +151,15 @@ The Electron adapter requires local approval to share a full-screen observation.
 
 ### 10 — Jiwa (AryaBandhu/jiwa)
 
-**Inspected:** implementations/10-jiwa/source/app/gateway-url.js and app/permissions.js.
+**Inspected live upstream:** Jiwa v0.9.5 on `main`: `app/gateway-url.js` blob `8a3a65afc2bba24b49eeb53334bdf2e06eb28793`, `app/permissions.js` blob `9eafeff36fb04635831d41cfead026e9037ead1e`, `app/providers.js` blob `6881c4dbbf60978ebacdccd2708ba69fd3df79ca`, `app/connections.js` blob `034980663e8489053b5a6dd2f65a1810cb1cf423`, `app/main.js` blob `f3de820ee6dffb6ff1b5347e4df894293b323062`.
 
-The gateway helper has a parsed URL boundary and does not use the ZeroDrag-style raw-prefix check. It allows plain HTTP only for exact loopback or classified private/local hosts (RFC1918 IPv4, selected private/link-local IPv6 ranges, and .local names); remote custom gateways require HTTPS. The permissions helper reports platform-specific capabilities and includes an explicit macOS old-permission repair path.
+The gateway helper is the same parsed URL boundary as current OpenSky v0.9.19: WHATWG URL parsing; URL credentials/query/fragment/whitespace rejected; plain HTTP only for exact loopback or RFC1918/selected private IPv6/`.local` hosts; all other custom roots require HTTPS. The normalized root is used by settings, custom credential selection and requests. Saved custom credentials are prefixed with the normalized root and returned only when that root still matches; changing roots clears the stored key and auto-listening. Connection verification/server calls reject redirects.
 
-**No confirmed defect promoted.** There is a sibling-product consistency question: Jiwa reports Windows input as ready, while the inspected elreco OpenDive permissions helper reports Windows input as test. That may be intentional version-specific UX, but the readiness vocabulary should be documented and tested so ready never implies a real input probe when only platform support was inferred.
+**Product difference:** Jiwa's current main does not contain an `app/proxy.js` system-proxy routing layer, so the OpenSky per-destination proxy review should not be attributed to Jiwa. Its permission vocabulary is also version-specific: macOS uses actual Accessibility/ScreenCapture/Microphone status and a once-per-app `OldAccess` TCC reset restricted to the bundle ID; GNOME uses a `test` state for portal interaction; unsupported non-GNOME Wayland returns `help`; Hyprland/X11 check helper tools; Windows input is `ready` for standard apps with elevated windows explicitly excluded, while screen and microphone are `test` states rather than claimed grants.
 
-**Next validation:** test the gateway allow/deny matrix, private-host parsing boundaries, IPv6 and .local cases, and Windows input readiness against a real elevated/non-elevated desktop.
+**Existing tests inspected:** `test/custom-gateway.test.js` rejects URL credentials, queries/fragments, remote HTTP and host lookalikes, and tests saved key/root binding; `test/connections.test.js` tests connection checks; `test/onboarding.test.js` tests platform permission states, provider key isolation and `OldAccess`; `test/gnome.test.js` tests portal selection and display-source matching. These current upstream tests were inspected but **NOT RUN** in this review.
+
+**No new confirmed defect promoted.** The Windows `input: ready` label is explicitly qualified by “Standard apps only. Windows protects elevated windows.” It describes the normal Windows input path, not capability in an elevated target. Microphone remains `test`, not ready. Preserve these distinctions in the UI and add a Windows integration test covering standard versus elevated windows, plus real microphone capture failure. See [JIWA_GATEWAY_PERMISSION_REVIEW_2026-12-28.md](JIWA_GATEWAY_PERMISSION_REVIEW_2026-12-28.md).
 
 ## Cross-project patterns to preserve
 
