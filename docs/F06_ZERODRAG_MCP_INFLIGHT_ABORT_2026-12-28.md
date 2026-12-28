@@ -1,13 +1,13 @@
 # F-06 — ZeroDrag MCP tool calls do not cancel in-flight work after Stop
 
 **Date:** 2026-12-28  
-**Finding:** F-06 / P3  
+**Finding:** F-06 / P2  
 **Upstream:** [GeekLuffy/ZeroDrag](https://github.com/GeekLuffy/ZeroDrag), branch `main`  
 **Review branch:** [`patches/zerodrag-f06-mcp-inflight-abort`](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f06-mcp-inflight-abort)
 
 ## Finding
 
-The MCP server shares a `SafetyHookState` with its global Stop/double-Esc/takeover hooks. `handle_mcp_line` captures `abort_gen()` before executing a tool and checks the flag/generation after `execute_tool` finishes. However, it awaits `execute_tool` directly and does not select against the abort state while that future is pending.
+The MCP server shares a `SafetyHookState` with its global Stop/double-Esc hooks. The MCP startup path does not set `agent_driving`, so its separate physical-user-takeover detector is not armed. `handle_mcp_line` captures `abort_gen()` before executing a tool and checks the flag/generation after `execute_tool` finishes. However, it awaits `execute_tool` directly and does not select against the abort state while that future is pending.
 
 That means a pending MCP operation can remain active until it completes or hits its own timeout, after the shared safety state has already changed. The Workspace HTTP client uses a 15-second timeout. This is most relevant to `gmail_create_draft` and `sheets_update_range`, but the same handler is used for all MCP tool calls.
 
@@ -24,7 +24,7 @@ This is not an MCP authorization bypass. It is a post-authorization cancellation
 
 ## Proposed remediation
 
-The patch adds `await_with_abort`, which pins the pending tool future and uses `tokio::select!` to poll it against the shared `is_aborted()` and monotonic `abort_gen()` every 30 ms. When Stop, double-Esc or physical takeover changes either state, the helper returns early and drops the pending work future. `handle_mcp_line` maps this cancellation to the existing MCP "Aborted" result. Its original post-completion generation check remains as a final race check.
+The patch adds `await_with_abort`, which pins the pending tool future and uses `tokio::select!` to poll it against the shared `is_aborted()` and monotonic `abort_gen()` every 30 ms. When Stop or double-Esc changes the abort flag/generation, the helper returns early and drops the pending work future. `handle_mcp_line` maps this cancellation to the existing MCP "Aborted" result. Its original post-completion generation check remains as a final race check.
 
 Two Rust tests are included in the proposal:
 1. A Drop guard proves that a long-running pending future is dropped after Stop changes the safety state.
