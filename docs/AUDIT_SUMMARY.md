@@ -243,3 +243,12 @@ The current upstream desktop dispatcher calls `Guard.before()` before eligible i
 Intent policy requires request-scoped permission for send/pay/delete/upload/grant/run consequences. Locally detected risk is additive and cannot be cleared by the model's supplied effect. In hands-free mode, an explicitly requested non-permanent delete may go to Trash without a separate prompt; permanent deletion and other irreversible consequences still ask. Default review mode is `never` (an explicit hands-free product choice); `all` remains available for users who want every action reviewed.
 
 Passwords, OTPs, PINs, card numbers, Aadhaar and PAN are handed back to the user rather than typed; focused secure fields are also detected via the native accessibility layer. README warns that consequence detection can fail and asks users to type passwords/codes themselves. The control-guard regression tests cover exact target/window binding, approval invalidation, no retry of failed/uncertain clicks, stale/late observation handling and sensitive workflow overrides. These live upstream tests were inspected but NOT RUN. No new defect promoted. Native UI coverage remains required for elevated Windows windows, secure-field detection and unfamiliar/unlabelled irreversible controls. See [JIWA_GATEWAY_PERMISSION_REVIEW_2026-12-28.md](JIWA_GATEWAY_PERMISSION_REVIEW_2026-12-28.md).
+
+
+## Batch 1 verification update — 2026-12-28
+
+The staged F-01, F-02 and strict F-04 proposals were rechecked against live default-branch source. All 11 old-side diff hunk contexts matched the corresponding upstream files and all hunk counts were consistent. An independent local Node.js contract-model suite passed 16/16 cases across the three findings. A new read-only patch-context validator was added, with five Python unit tests passing. Python bytecode compilation also passed.
+
+These results are additional deterministic model/tooling evidence only. They do not constitute application builds, upstream test-suite results or native Windows verification. F-01, F-02 and F-04 remain PATCH PROPOSED. No third-party upstream repository was modified.
+
+See [Batch 1 live-source recheck](BATCH_1_LIVE_SOURCE_RECHECK_2026-12-28.md), [patch-context validator](../scripts/validate_patch_contexts.py), [validator tests](../scripts/tests/test_validate_patch_contexts.py) and [Batch 1 contract models](../scripts/tests/batch1_contract_model.test.mjs).
