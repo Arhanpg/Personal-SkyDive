@@ -13,6 +13,12 @@
     "contracts:test": "node --test packages/contracts/test/contracts.test.mjs",
     "security:secrets": "node scripts/scan-secrets.mjs",
     "toolchain:check": "node scripts/verify-toolchain.mjs",
-    "sbom:generate": "node scripts/generate-sbom.mjs"
+    "sbom:generate": "node scripts/generate-sbom.mjs",
+    "desktop:dev": "pnpm --filter @personal-skydive/desktop dev",
+    "web:dev": "pnpm --filter @personal-skydive/web dev",
+    "ui:typecheck": "pnpm --filter @personal-skydive/ui typecheck && pnpm --filter @personal-skydive/desktop typecheck && pnpm --filter @personal-skydive/web typecheck",
+    "ui:build": "pnpm --filter @personal-skydive/desktop build && pnpm --filter @personal-skydive/web build",
+    "ui:e2e": "pnpm exec playwright test --config=apps/desktop/playwright.config.ts",
+    "ui:verify": "pnpm ui:typecheck && pnpm ui:build && pnpm ui:e2e"
   }
 }
