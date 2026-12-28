@@ -72,6 +72,7 @@ jobs:
           pnpm contracts:check
           pnpm toolchain:check
           pnpm contracts:test
+          pnpm ui:unit
           pnpm security:secrets
 
       - name: Typecheck shared UI and both application shells
