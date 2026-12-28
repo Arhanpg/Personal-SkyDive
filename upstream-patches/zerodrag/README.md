@@ -2,7 +2,7 @@
 
 ## Source-backed finding
 
-ZeroDrag's MCP server creates shared `SafetyHookState` and installs its global safety hooks. Tool execution checks abort state before work, and `handle_mcp_line` records `abort_gen` before calling `execute_tool`, then checks it after the call completes. The gap is that it awaits `execute_tool` directly: a Stop/double-Esc/takeover during a pending async operation does not cancel that future. The MCP request can remain active until the underlying operation completes or its own timeout fires; only then is the response rewritten to "Aborted".
+ZeroDrag's MCP server creates shared `SafetyHookState` and installs its global safety hooks. Tool execution checks abort state before work, and `handle_mcp_line` records `abort_gen` before calling `execute_tool`, then checks it after the call completes. The gap is that it awaits `execute_tool` directly: a Stop/double-Esc during a pending async operation does not cancel that future. The MCP request can remain active until the underlying operation completes or its own timeout fires; only then is the response rewritten to "Aborted".
 
 This matters most for network tools such as Gmail draft creation and Sheets range updates. The HTTP client has a 15-second timeout. Workspace write tools are already restricted to Drive/Background plus `PermissionMode::Turbo`, because an MCP stdio client cannot complete the interactive confirmation flow. Guide/Dry-Run are read-only. This is therefore not an authorization bypass; it is a cancellation responsiveness gap after a write has been allowed by the configured policy.
 
