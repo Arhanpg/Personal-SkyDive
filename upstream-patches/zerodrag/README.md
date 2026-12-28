@@ -36,3 +36,10 @@ Tokio documents `kill_on_drop` as killing the associated child process when its 
 The patch old-side hunk contexts must match the freshly fetched upstream file. The companion Node harness covers the cancellation contract, source structure and unified-diff line counts. Rust formatting, compilation, Cargo tests and native Windows tests remain NOT RUN because no Rust toolchain or Windows runner is available here. The upstream GitHub repository is read-only for this integration; no third-party source is modified.
 
 **Status: CONFIRMED OPEN; PATCH PROPOSED.** The immediate abort-awareness change is proposed; full process-tree termination remains a separate hardening requirement.
+
+
+## F-05 review and validation boundary
+
+The existing `interruptible()` wrapper checks abort and physical takeover every 30 ms. The PowerShell branch now uses that wrapper in the proposed patch while preserving the separate five-second timeout and `kill_on_drop(true)`. Both source-context hunks match upstream `input.rs` with correct counts (23 → 29 and 18 → 34).
+
+Seven tests are declared in the committed Node harness, but the harness has not been run with `node --test`. Three semantic cancellation scenarios passed in the in-session validator. Rust/Cargo and native Windows validation remain NOT RUN. Descendant-process cleanup is not guaranteed by Tokio's direct-child kill-on-drop behaviour; a Job Object remains necessary for tree-wide cleanup.
