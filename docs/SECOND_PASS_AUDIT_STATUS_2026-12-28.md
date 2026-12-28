@@ -41,7 +41,7 @@ No upstream third-party repository was modified. All proposed diffs and handoff 
 | F-07 | ZeroDrag | P2 | patches/zerodrag-f07-mcp-requires-linux-hooks | OPEN; PATCH PROPOSED |
 | F-08 | Valen | P3 | patches/valen-f08-strong-env-bridge-token | OPEN; CONFIGURATION-HARDENING PATCH PROPOSED |
 
-The detailed finding reports are linked from the repository README and audit summary. The safety matrix contains 19 unique subsystem rows including positive-control reviews and remaining validation requirements.
+The detailed finding reports are linked from the repository README and audit summary. The safety matrix contains 18 subsystem rows including positive-control reviews and remaining validation requirements.
 
 ## Validation ledger and limits
 
