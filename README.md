@@ -140,3 +140,14 @@ A read-only verifier and regression suite are now available to compare the origi
 - [Reconciliation unit tests](scripts/tests/test_reconcile_source_archives.py)
 
 The 14 unit tests pass locally. The actual ten ZIP reconciliation has **not** yet been run because the original archive bytes were not available in the current working files; therefore the 296 pre-existing file blobs remain unreconciled until those original archives are supplied.
+
+
+## F-02 Freefall Escape watcher patch proposal (2026-12-28)
+
+The current upstream Freefall source was re-fetched and the ignored Escape-watcher thread-spawn failure remains present. A reviewable patch is staged on [patches/freefall-f02-escape-watcher-failure](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/freefall-f02-escape-watcher-failure). It adds a checked startup result, a bounded watcher-readiness handshake, owned watcher cleanup, Tauri error propagation, and four proposed Rust regression tests.
+
+- [F-02 patch report and validation boundary](docs/F02_FREEFALL_ESCAPE_WATCHER_PATCH_2026-12-28.md)
+- [Review patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/freefall-f02-escape-watcher-failure/upstream-patches/freefall/F02-escape-watcher-failure.patch)
+- [Node startup-contract harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/freefall-f02-escape-watcher-failure/upstream-patches/freefall/f02-startup-contract.test.mjs)
+
+Five Node semantic tests passed. Both unified-diff hunks match the current fetched upstream source contexts, and hunk line counts are consistent. Rust compilation, Cargo tests, full git apply validation in an upstream clone, and native Windows tests remain outstanding. F-02 remains **PATCH PROPOSED**; no third-party source has been changed.
