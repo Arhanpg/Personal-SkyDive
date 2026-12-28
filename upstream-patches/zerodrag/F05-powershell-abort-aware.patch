@@ -2,7 +2,8 @@ diff --git a/crates/zerodrag-win/src/input.rs b/crates/zerodrag-win/src/input.rs
 index 8e2e2ed3a7a39b0b0560df0cb16fbd733474b538..0000000000000000000000000000000000000000 100644
 --- a/crates/zerodrag-win/src/input.rs
 +++ b/crates/zerodrag-win/src/input.rs
-@@ -896,22 +896,28 @@
+@@ -895,23 +895,29 @@
+                 command.kill_on_drop(true);
                  #[cfg(windows)]
                  command.creation_flags(0x08000000); // CREATE_NO_WINDOW
                  command.args(["-NoProfile", "-NonInteractive", "-Command", script]);
