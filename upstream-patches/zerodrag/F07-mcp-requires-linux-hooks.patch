@@ -1,0 +1,64 @@
+diff --git a/crates/zerodrag-app/src/main.rs b/crates/zerodrag-app/src/main.rs
+index 0648cbe274cdd1213f811fccb7dcbbc58b429fba..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-app/src/main.rs
++++ b/crates/zerodrag-app/src/main.rs
+@@ -1084,7 +1084,21 @@
+     }).ok()
+ }
+ 
+-fn run_mcp() {
++#[cfg(target_os = "linux")]
++fn mcp_requires_global_hooks(mode: AgentMode) -> bool {
++    matches!(mode, AgentMode::Drive | AgentMode::Background)
++}
++
++#[cfg(all(test, target_os = "linux"))]
++#[test]
++fn linux_mcp_requires_hooks_for_mutating_modes_only() {
++    assert!(!mcp_requires_global_hooks(AgentMode::Guide));
++    assert!(!mcp_requires_global_hooks(AgentMode::DryRun));
++    assert!(mcp_requires_global_hooks(AgentMode::Drive));
++    assert!(mcp_requires_global_hooks(AgentMode::Background));
++}
++
++fn run_mcp() {
+     let Ok(rt) = tokio::runtime::Runtime::new() else {
+         eprintln!("Failed to initialize Tokio runtime");
+         return;
+@@ -1091,7 +1105,5 @@
+     };
+     let safety_state = SafetyHookState::new();
+-    #[cfg(any(windows, target_os = "linux"))]
+-    let _hooks = require_hooks(&safety_state);
+-
++
+     // ZERODRAG_MCP_MODE (env) / mcp_mode (config.json) let an MCP deployment
+     // select the execution mode explicitly. On Linux the input injector only
+@@ -1126,5 +1138,25 @@
+             }
+         }
+     };
+-    let ctx = mcp::McpContext { safety_state, mode };
+-    rt.block_on(mcp::run_mcp_stdio(ctx));
++    // Windows already fails closed in require_hooks(). On Linux, a headless
++    // stdio MCP process has no on-screen Stop fallback. Require global hooks
++    // whenever this mode can mutate the desktop; Guide/DryRun remain read-only.
++    #[cfg(windows)]
++    let _hooks = require_hooks(&safety_state);
++
++    #[cfg(target_os = "linux")]
++    let _hooks = if mcp_requires_global_hooks(mode) {
++        Some(HookHandle::spawn(Arc::clone(&safety_state)).unwrap_or_else(|err| {
++            let message = format!(
++                "ZeroDrag MCP refused to start in a mutating mode because global safety hooks are unavailable: {err}. Grant physical keyboard access or select Guide mode."
++            );
++            eprintln!("{message}");
++            runtime::append_log("ERROR", &message);
++            std::process::exit(1)
++        }))
++    } else {
++        None
++    };
++
++    let ctx = mcp::McpContext { safety_state, mode };
++    rt.block_on(mcp::run_mcp_stdio(ctx));
