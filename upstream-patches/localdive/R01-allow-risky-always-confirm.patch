@@ -46,6 +46,6 @@ index 3ea197e..0000000 100644
 +    typed, paid = asyncio.run(scenario())
 +    assert not typed["ok"] and typed["code"] == "needs_user"
 +    assert not paid["ok"] and paid["code"] == "needs_user"
-+    assert password.value == ""
++    assert password.value is None
 +    assert payments == []
 +    assert desk.input() == []
