@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Personal-SkyDive",
+  "short_name": "SkyDive",
+  "description": "Supervised remote operator console for a paired Personal-SkyDive desktop.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#10181d",
+  "theme_color": "#10181d",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
