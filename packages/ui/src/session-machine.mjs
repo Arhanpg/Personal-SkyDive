@@ -26,8 +26,8 @@ const TRANSITIONS = Object.freeze({
   "Stopped": ["Idle"],
   "Completed": ["Idle"],
   "Failed": ["Idle"],
-  "Offline": ["Observing", "Paused", "Stopped", "Failed", "Uncertain"],
-  "Uncertain": ["Observing", "Failed", "Stopped"],
+  "Offline": ["Idle", "Observing", "Paused", "Stopped", "Failed", "Uncertain"],
+  "Uncertain": ["Offline", "Observing", "Failed", "Stopped"],
 });
 
 export function canTransition(from, to) {
