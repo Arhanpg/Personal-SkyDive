@@ -9,7 +9,7 @@ const serviceWorker = await readFile(path.resolve(here, "../public/sw.js"), "utf
 
 test("PWA cache is explicitly limited to the app shell and static asset extensions", () => {
   assert.match(serviceWorker, /const APP_SHELL = \[/);
-  assert.match(serviceWorker, /const STATIC_ASSET = \/\\\.\(\?:js\|css\|svg\|png\|webp\|woff2\?\)\$\/i/);
+  assert.ok(serviceWorker.includes("const STATIC_ASSET = /\\\\.(?:js|css|svg|png|webp|woff2?)$/i;"));
 });
 
 test("PWA service worker does not cache JSON or API responses", () => {
