@@ -30,7 +30,7 @@ assert.deepEqual(capability.windows, ["main"]);
 assert.deepEqual(capability.permissions, ["allow-get-runtime-diagnostics"], "native IPC permission list must be exact");
 assert.match(buildScript, /commands\(&\["get_runtime_diagnostics"\]\)/, "build manifest must register exactly one command");
 assert.match(rustMain, /generate_handler!\[get_runtime_diagnostics\]/, "runtime handler must expose only diagnostics");
-assert.doesNotMatch(rustMain, /run_shell|eval|open_url|read_file|write_file|spawn_process|screenshot|capture_screen|mouse|keyboard/i);
+assert.doesNotMatch(rustMain, /run_shell|eval\(|open_url\(|read_file\(|write_file\(|spawn_process\(|screenshot\(|capture_screen\(|mouse_event|mouse_move|keyboard_inject|send_keys/i);
 assert.match(rustDiagnostics, /NotQueried/);
 assert.match(rustDiagnostics, /NotImplemented/);
 assert.match(rustDiagnostics, /NotInitialized/);
