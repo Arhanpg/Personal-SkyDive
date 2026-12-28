@@ -22,6 +22,17 @@ The diagnostics module has tests asserting:
 
 These are Rust unit tests; they do not emulate Windows permission dialogs or verify the actual tray UX.
 
+## Latest verified CI evidence
+
+Verified on commit `7d1b611afe9b8ba2f3446830d3e278fe7923831170fb5b7fd026299bb0f908ff` on December 29, 2026:
+
+- [Phase 3 run #24](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731576): Windows contract/toolchain/security validation, UI typecheck, frontend build, Rust fmt, Rust workspace tests, Clippy with warnings denied, and native Tauri release executable build all passed. The executable and lockfile artifacts were uploaded; Cargo/pnpm lockfiles were committed to the Phase 3 branch.
+- [Phase 1 run #75](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731553): all five Node/Rust/Java matrix jobs passed.
+- [Phase 2 run #95](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731564): Linux/Windows frontend checks and 20/20 Chromium desktop/mobile tests passed, including axe WCAG A/AA.
+- [Phase 0 run #56](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731574): documentation checks passed.
+
+Artifacts: [Windows executable](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731576/artifacts/18087636143) · [Cargo and pnpm lockfiles](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731576/artifacts/18087681202).
+
 ## Manual Windows acceptance
 
 Before Phase 3 sign-off, verify on a Windows 10 1803+ / Windows 11 test system:
