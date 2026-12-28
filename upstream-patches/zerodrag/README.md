@@ -65,3 +65,14 @@ A patch now makes Linux MCP Drive/Background fail closed when `HookHandle::spawn
 - [Eight-case Node policy harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/f07-mcp-linux-hooks.test.mjs)
 
 Three patch hunks match exact live upstream source contexts and counts; eight in-session policy scenarios passed. The companion Node harness declares eight cases but was not run with `node --test`; the Rust unit test, build and Linux/Wayland runtime tests remain NOT RUN. No upstream source was modified. F-07 remains **CONFIRMED OPEN; PATCH PROPOSED**.
+
+
+## Linux hook-source capability note (2026-12-28)
+
+The Linux hook implementation prefers readable physical evdev keyboard devices. When none are available, it may use an X11 keymap fallback if the process is not running under Wayland and has a working `DISPLAY`. The X11 fallback reports Escape and Right Ctrl state but explicitly sets physical F8 to unavailable: X11 keymap state cannot distinguish XTest-generated key state from a physical key, so it must not be treated as a physical approval source.
+
+This means F-07's requirement is for a working global emergency-stop source in mutating headless MCP modes; it does not claim that every accepted source provides physical F8 approval. This is consistent with the current MCP path: actions that return `SafetyDecision::RequireConfirm` are refused as unconfirmed, and the headless MCP server has no GUI approval channel. Workspace writes remain governed by the separate workspace-write gate.
+
+Native validation must cover both an X11-only host (Escape/Right Ctrl available, F8 unavailable) and Wayland without readable `/dev/input/event*` devices (hook startup must fail, so Drive/Background MCP refuses to start). Guide/DryRun must remain read-only and may start without a mutating-mode hook source.
+
+F-07 remains **CONFIRMED OPEN; PATCH PROPOSED**. No upstream source was changed.
