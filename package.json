@@ -23,7 +23,8 @@
     "ui:unit": "node --test packages/ui/test/session-machine.test.mjs && pnpm pwa:unit",
     "pwa:unit": "node --test apps/web/test/pwa-policy.test.mjs",
     "desktop:native:dev": "pnpm --filter @personal-skydive/desktop tauri:dev",
-    "desktop:native:build": "pnpm --filter @personal-skydive/desktop tauri:build"
+    "desktop:native:build": "pnpm --filter @personal-skydive/desktop tauri:build",
+    "native:check": "node scripts/verify-native-boundary.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
