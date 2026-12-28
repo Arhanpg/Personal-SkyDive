@@ -14,7 +14,7 @@ Eight source-backed findings are tracked in this audit, F-01 through F-08. The o
 |---|---|---|---:|---|
 | F-01 | Opendive — BOT-HARI-01 | Stop marker can be deleted between PID publication and watcher initialization | P2 | OPEN; patch + 3-case semantic harness staged on `patches/opendive-f01-stop-watcher-race` |
 | F-02 | Freefall for Windows | Escape-watcher thread creation failure is ignored while the session worker starts | P2 | OPEN; Result/readiness/ownership patch staged on `patches/freefall-f02-escape-watcher-failure`; native Windows tests pending |
-| F-03 | ZeroDrag | Hostname-prefix checks can classify remote hostname lookalikes as loopback | P3 | OPEN; parsed-URL remediation documented; Rust tests pending |
+| F-03 | ZeroDrag | Hostname-prefix checks can classify remote hostname lookalikes as loopback | P3 | OPEN; parsed-URL patch staged on `patches/zerodrag-f03-parsed-loopback-url`; seven Node harness tests passed; Rust tests pending |
 | F-04 | ZeroDrag | UIA worker can be returned without confirmed Job Object assignment or reader-thread startup | P3 | OPEN; strict suspended-child patch staged; native Windows tests pending |
 | F-05 | ZeroDrag PowerShell | PowerShell child future does not observe Stop/double-Esc/physical takeover until completion or timeout | P2 | OPEN; abort-aware patch staged on `patches/zerodrag-f05-powershell-abort-aware`; descendant-process supervision remains separate |
 | F-06 | ZeroDrag MCP | Stop/double-Esc is checked only after an in-flight MCP tool future completes; pending work is not cancelled | P2 | OPEN; abort-aware patch staged on `patches/zerodrag-f06-mcp-inflight-abort` |
