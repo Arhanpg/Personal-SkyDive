@@ -1,0 +1,84 @@
+diff --git a/crates/zerodrag-win/src/input.rs b/crates/zerodrag-win/src/input.rs
+index 8e2e2ed3a7a39b0b0560df0cb16fbd733474b538..0000000000000000000000000000000000000000 100644
+--- a/crates/zerodrag-win/src/input.rs
++++ b/crates/zerodrag-win/src/input.rs
+@@ -899,16 +899,22 @@
+-                match tokio::time::timeout(Duration::from_secs(5), command.output()).await {
+-                    Ok(Ok(output)) => {
+-                        if output.status.success() {
+-                            Ok(())
+-                        } else {
+-                            let stderr = String::from_utf8_lossy(&output.stderr);
+-                            Err(format!(
+-                                "PowerShell exited with {}: {}",
+-                                output.status,
+-                                stderr.trim()
+-                            ))
+-                        }
+-                    }
+-                    Ok(Err(e)) => Err(format!("failed to spawn powershell.exe: {e}")),
+-                    Err(_) => Err("PowerShell command timed out after 5s".into()),
+-                }
++                // Poll the emergency-stop and physical-takeover state while the
++                // script runs. Dropping this output future also drops Tokio's
++                // child handle; kill_on_drop(true) then terminates PowerShell.
++                self.interruptible(async {
++                    match tokio::time::timeout(Duration::from_secs(5), command.output()).await {
++                        Ok(Ok(output)) => {
++                            if output.status.success() {
++                                Ok(())
++                            } else {
++                                let stderr = String::from_utf8_lossy(&output.stderr);
++                                Err(format!(
++                                    "PowerShell exited with {}: {}",
++                                    output.status,
++                                    stderr.trim()
++                                ))
++                            }
++                        }
++                        Ok(Err(e)) => Err(format!("failed to spawn powershell.exe: {e}")),
++                        Err(_) => Err("PowerShell command timed out after 5s".into()),
++                    }
++                })
++                .await
+@@ -1428,12 +1428,28 @@
+-    #[tokio::test]
+-    async fn stop_interrupts_pending_automation() {
+-        let safety = SafetyHookState::new();
+-        let injector = WinInputInjector::new(safety.clone());
+-        let stop = async {
+-            tokio::time::sleep(Duration::from_millis(40)).await;
+-            safety.abort_with(crate::hooks::AbortReason::StopRequested);
+-        };
+-        let probe = injector.wait_for(15, "timeout", async || std::future::pending().await);
+-        let (err, ()) = tokio::join!(tokio::time::timeout(Duration::from_secs(1), probe), stop);
+-        assert!(err.unwrap().unwrap_err().contains("stop"));
+-    }
++    #[tokio::test]
++    async fn stop_interrupts_pending_automation() {
++        let safety = SafetyHookState::new();
++        let injector = WinInputInjector::new(safety.clone());
++        let stop = async {
++            tokio::time::sleep(Duration::from_millis(40)).await;
++            safety.abort_with(crate::hooks::AbortReason::StopRequested);
++        };
++        let probe = injector.wait_for(15, "timeout", async || std::future::pending().await);
++        let (err, ()) = tokio::join!(tokio::time::timeout(Duration::from_secs(1), probe), stop);
++        assert!(err.unwrap().unwrap_err().contains("stop"));
++    }
++
++    #[tokio::test]
++    async fn stop_interrupts_long_running_process_future() {
++        let safety = SafetyHookState::new();
++        let injector = WinInputInjector::new(safety.clone());
++        let stop = async {
++            tokio::time::sleep(Duration::from_millis(40)).await;
++            safety.abort_with(crate::hooks::AbortReason::StopRequested);
++        };
++        let work = injector.interruptible(async {
++            tokio::time::sleep(Duration::from_secs(15)).await;
++            Ok(())
++        });
++        let (result, ()) = tokio::join!(tokio::time::timeout(Duration::from_secs(1), work), stop);
++        assert!(result.unwrap().unwrap_err().contains("stop"));
++    }
