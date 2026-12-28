@@ -1,3 +1,4 @@
+/// <reference path="./assets.d.ts" />
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import {
