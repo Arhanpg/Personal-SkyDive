@@ -43,3 +43,9 @@ The private IPC path calls the same createBridgeHttpServer() core, so the single
 The two old-side patch hunks are checked against freshly fetched upstream blobs, including the live TOKEN_PATTERN declaration and the shared private-bridge call path. A companion Node harness checks the patch contract and diff counts. The actual upstream Node test suite, npm test, lint/format checks, and multi-user OS integration tests remain NOT RUN here. Upstream GitHub access is read-only; no upstream source was modified.
 
 **Status: CONFIRMED CONFIGURATION-HARDENING GAP; PATCH PROPOSED.** Apply to a writable fork and run node --test tests/bridge.test.mjs on supported Linux, macOS and Windows CI.
+
+## F-08 live upstream review — strong bridge token enforcement
+
+Current Valen Team upstream main identifies package version 0.6.7 (the Personal-SkyDive imported archive is 0.6.5). The shared bridge HTTP core rejects only an empty token, while the existing discovery TOKEN_PATTERN requires 32–256 printable ASCII characters. The private bridge also delegates to this same core. The proposal applies TOKEN_PATTERN at that shared point.
+
+Patch evidence: bridge.mjs 9→11 and tests/bridge.test.mjs 9→48; both old-side contexts match the current live upstream. Eight token-pattern examples passed in-session. Four Node tests are declared but not run with node --test; npm and OS tests remain NOT RUN. The finding is P3 configuration hardening for explicitly supplied environment credentials; generated discovery tokens are already random and correctly sized.
