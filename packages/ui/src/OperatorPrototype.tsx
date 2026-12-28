@@ -103,7 +103,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
   }, [toast]);
 
   useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey && event.shiftKey && event.code === "Space") {
         event.preventDefault();
         setCommandOpen(open => !open);
