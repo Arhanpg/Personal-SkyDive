@@ -103,7 +103,7 @@ diff --git a/crates/zerodrag-win/src/uia.rs b/crates/zerodrag-win/src/uia.rs
 index 8a1115e4e9f5a4e9097f9b0b12229fb81945b2b3..0000000000000000000000000000000000000000 100644
 --- a/crates/zerodrag-win/src/uia.rs
 +++ b/crates/zerodrag-win/src/uia.rs
-@@ -717,113 +717,440 @@
+@@ -717,113 +717,456 @@
 -#[cfg(windows)]
 -struct SupervisedWorker {
 -    child: std::process::Child,
