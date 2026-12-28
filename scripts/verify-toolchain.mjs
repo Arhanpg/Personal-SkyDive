@@ -20,6 +20,9 @@ assert.equal(pkg.packageManager, `pnpm@${versions.runtimes.pnpm}`, "pnpm package
 assert.equal(pkg.engines.pnpm, `=${versions.runtimes.pnpm}`, "pnpm engine pin drift");
 assert.equal(rootPackage.devDependencies["@playwright/test"], versions.developmentTools.playwright, "Playwright pin drift");
 assert.equal(rootPackage.devDependencies["@axe-core/playwright"], versions.developmentTools.axePlaywright, "axe Playwright pin drift");
+const uiPackage = JSON.parse(await read("packages/ui/package.json"));
+assert.equal(uiPackage.devDependencies.react, versions.applicationFrameworks.react, "shared UI React runtime pin drift");
+assert.equal(uiPackage.devDependencies["react-dom"], versions.applicationFrameworks.react, "shared UI React DOM runtime pin drift");
 assert.match(workspace, /^pmOnFail: ignore$/m, "pnpm lockfile bootstrap policy missing");
 assert.match(workspace, /^engineStrict: true$/m, "strict engine enforcement missing");
 assert.ok(rust.includes(`channel = "${versions.runtimes.rust}"`), "Rust pin drift");
