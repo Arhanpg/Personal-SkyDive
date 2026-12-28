@@ -120,3 +120,12 @@ The review also records three specific regression improvements: make ThinkFlow's
 
 - [Batch 4 positive-control revalidation report](docs/BATCH_4_POSITIVE_CONTROL_REVALIDATION_2026-12-28.md)
 - [Six-repository machine-readable test matrix](docs/BATCH_4_POSITIVE_CONTROL_TEST_MATRIX_2026-12-28.csv)
+
+
+## Batch 5 regression-hardening proposals (2026-12-28)
+
+Test-only proposals R01 (LocalDive) and R02 (OpenDive/elreco) have been staged on separate Personal-SkyDive review branches. R01 adds an explicit MCP regression for mandatory password/payment confirmation under `allow_risky=True`; R02 adds exact 30-second observation expiry, Stop during an in-flight desktop action, and disconnect during an in-flight action. Their single hunk contexts match the current upstream test files and their line counts are valid. No third-party upstream source was changed.
+
+The proposed upstream tests and full project suites remain NOT RUN. ThinkFlow's unconfirmed-reset Act behavior is intentional and covered by an existing test, but native driver overlap proof remains a high-priority requirement. OpenSky's global proxy runtime test is skipped on Node/Electron versions lacking `http.setGlobalProxyFromEnv`.
+
+See [Batch 5 report](BATCH_5_REGRESSION_HARDENING_PROPOSALS_2026-12-28.md).
