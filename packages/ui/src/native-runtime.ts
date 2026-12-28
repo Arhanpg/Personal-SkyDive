@@ -1,9 +1,18 @@
 export type NativeProbeStatus = "not_queried" | "not_implemented" | "not_initialized";
 
+export type NativePermissionStatus =
+  | "not_queried"
+  | "ready"
+  | "needs_permission"
+  | "denied"
+  | "restricted"
+  | "unsupported"
+  | "runtime_failure";
+
 export interface NativePermissionReadiness {
-  screenCapture: NativeProbeStatus;
-  accessibility: NativeProbeStatus;
-  microphone: NativeProbeStatus;
+  screenCapture: NativePermissionStatus;
+  accessibility: NativePermissionStatus;
+  microphone: NativePermissionStatus;
 }
 
 export interface NativeAdapterReadiness {
