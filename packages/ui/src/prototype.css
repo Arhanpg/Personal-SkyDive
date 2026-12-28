@@ -601,6 +601,10 @@
   .safety-strip { position: sticky; top: 58px; z-index: 15; min-height: 49px; padding: 7px 12px; gap: 7px; }
   .safety-strip__context { min-width: 0; flex-wrap: wrap; gap: 6px; }
   .safety-strip__item { min-width: 0; max-width: 48vw; overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  .safety-strip__item { font-size: 0; }
+  .safety-strip__item strong { font-size: 9px; }
+  .safety-strip__item .context-separator { display: none; }
+  .safety-strip__offline { display: none; }
   .safety-strip__controls { gap: 5px; }
   .safety-strip__controls .button { min-height: 31px; padding: 0 8px; font-size: 9px; }
   .main-content { padding: 21px 13px 17px; }
