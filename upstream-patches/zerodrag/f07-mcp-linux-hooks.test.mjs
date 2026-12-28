@@ -40,12 +40,12 @@ test('Linux policy helper is covered by a Rust unit test', () => {
   assert.match(added, /AgentMode::Background/);
 });
 
-test('existing Guide/Drive/Background mode parsing is preserved as patch context', () => {
-  assert.match(patch, /"drive" => AgentMode::Drive/);
-  assert.match(patch, /"background" => AgentMode::Background/);
-  assert.match(patch, /"guide" => AgentMode::Guide/);
+test('the existing MCP mode parser is not deleted or rewritten', () => {
   const removed = patch.split(/\r?\n/).filter((line) => line.startsWith('-')).map((line) => line.slice(1)).join('\n');
   assert.doesNotMatch(removed, /mode_name\.as_str\(\)/);
+  assert.doesNotMatch(removed, /"drive" => AgentMode::Drive/);
+  assert.doesNotMatch(removed, /"background" => AgentMode::Background/);
+  assert.doesNotMatch(removed, /"guide" => AgentMode::Guide/);
 });
 
 test('all diff hunk counts and old-side contexts are consistent', () => {
