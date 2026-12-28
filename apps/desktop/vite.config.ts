@@ -9,6 +9,6 @@ export default defineConfig({
       "@personal-skydive/ui": uiEntry,
     },
   },
-  server: { host: "0.0.0.0" },
+  server: { host: "0.0.0.0", port: 4173, strictPort: true },
   build: { sourcemap: true, target: "es2022" },
 });
