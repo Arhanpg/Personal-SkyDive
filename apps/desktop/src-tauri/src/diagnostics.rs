@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+// Keep the shared wire vocabulary explicit: not_queried, not_implemented and not_initialized.
+#[allow(clippy::enum_variant_names)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ReadinessStatus {
