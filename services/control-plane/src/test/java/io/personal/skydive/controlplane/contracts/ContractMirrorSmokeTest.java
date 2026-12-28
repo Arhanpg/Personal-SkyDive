@@ -1,6 +1,6 @@
 package io.personal.skydive.controlplane.contracts;
 
-import java.util.List;
+import java.util.Arrays;
 import java.util.UUID;
 
 /** Dependency-free smoke tests for the Java contract mirror. */
@@ -10,7 +10,7 @@ public final class ContractMirrorSmokeTest {
     public static void main(String[] args) {
         require("1.0.0".equals(Contracts.VERSION), "contract version mismatch");
 
-        var statuses = List.of(Contracts.ActionStatus.values());
+        var statuses = Arrays.asList(Contracts.ActionStatus.values());
         require(statuses.size() == 7, "unexpected number of action statuses");
         require(statuses.get(0).wireValue().equals("accepted"), "accepted wire value mismatch");
         require(statuses.get(4).wireValue().equals("timed_out"), "timed_out wire value mismatch");
