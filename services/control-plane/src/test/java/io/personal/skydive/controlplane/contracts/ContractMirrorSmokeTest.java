@@ -23,7 +23,7 @@ public final class ContractMirrorSmokeTest {
         var target = new Contracts.TargetIdentity("window", "process:1234", 1234, "start:abc");
         var request = new Contracts.SessionRequest(
             Contracts.VERSION, UUID.randomUUID(), "Inspect this window",
-            Contracts.SessionMode.OBSERVE, target, List.of("screen.read"), UUID.randomUUID(), "en"
+            Contracts.SessionMode.OBSERVE, target, Arrays.asList("screen.read"), UUID.randomUUID(), "en"
         );
         require(request.mode() == Contracts.SessionMode.OBSERVE, "session request mode mismatch");
         require(request.target().processId() == 1234, "target identity mismatch");
