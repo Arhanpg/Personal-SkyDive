@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, RefObject } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import {
   Badge, Button, Card, Divider, Field, Icon, Kbd, Notice, SectionHeader,
@@ -104,7 +103,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
   }, [toast]);
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.altKey && event.shiftKey && event.code === "Space") {
         event.preventDefault();
         setCommandOpen(open => !open);
@@ -477,7 +476,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
           retention={retention} onRetention={setRetention} showDemoData={showDemoData} onShowDemo={setShowDemoData}
         />;
       case "diagnostics":
-        return <DiagnosticsScreen session={session} connected={connected} surface={surface}
+        return <DiagnosticsScreen connected={connected} surface={surface}
           onCopy={copyDiagnostics} copied={diagnosticsCopied} onSimulateOffline={simulateOffline}
           onUncertain={simulateUncertain} onOpenComponents={() => navigate("components")}
         />;
@@ -879,7 +878,7 @@ function PermissionRow({ title, detail, status }: { title: string; detail: strin
   return <div className="permission-row"><span className="permission-row__icon"><Icon name="lock" size={17} /></span><span className="permission-row__copy"><strong>{title}</strong><small>{detail}</small></span><Badge tone="neutral">{status}</Badge></div>;
 }
 
-function DiagnosticsScreen({ session, connected, surface, onCopy, copied, onSimulateOffline, onUncertain, onOpenComponents }: { session: DemoSession; connected: boolean; surface: Surface; onCopy: () => void; copied: boolean; onSimulateOffline: () => void; onUncertain: () => void; onOpenComponents: () => void }) {
+function DiagnosticsScreen({ connected, surface, onCopy, copied, onSimulateOffline, onUncertain, onOpenComponents }: { connected: boolean; surface: Surface; onCopy: () => void; copied: boolean; onSimulateOffline: () => void; onUncertain: () => void; onOpenComponents: () => void }) {
   const checks = [
     ["UI prototype", "Available", "success"],
     ["Native desktop runtime", "Not installed", "neutral"],
