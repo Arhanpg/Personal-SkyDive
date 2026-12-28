@@ -15,6 +15,10 @@ This directory contains a focused upstream patch for F-01, the Windows stop-mark
 4. Retains the watcher disposer and invokes it during before-quit.
 5. Adds two regression tests: one proves a current-PID stop request created immediately during PID publication is delivered exactly once after stale-marker cleanup; the other proves the watcher is stopped if PID publication throws.
 
+## Standalone harness
+
+`stop-request-order.test.mjs` is a dependency-free Node.js semantic harness for the ordering contract. It models the observed upstream sequence and the proposed watcher-before-PID sequence; it does not import the upstream TypeScript project. Run it with `node --test upstream-patches/opendive/stop-request-order.test.mjs` from the repository root. The local run on 2026-12-28 passed 3/3 cases: race reproduction, immediate-stop delivery exactly once, and disposer cleanup when PID publication throws.
+
 ## Validation completed
 
 A minimal Node.js harness that implements the current stop-watcher semantics and proposed helper passed two checks:
