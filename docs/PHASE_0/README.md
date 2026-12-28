@@ -9,6 +9,8 @@
 | Document | Purpose |
 |---|---|
 | [Product charter and scope](PRODUCT_CHARTER.md) | Product definition, users, goals, non-goals, MVP boundary and glossary |
+| [Software requirements specification](SOFTWARE_REQUIREMENTS_SPECIFICATION.md) | Functional, safety, privacy, platform, reliability and testability requirements |
+| [Test strategy](TEST_STRATEGY.md) | Unit/white-box, black-box, integration, E2E, security, native and regression gates |
 | [Capability register](CAPABILITY_REGISTER.csv) | Capability ID, priority, phase, platform, dependency, state, evidence and owner |
 | [Threat model](THREAT_MODEL.md) | Assets, trust boundaries, adversaries, threats, mitigations and residual risks |
 | [Data classification and flows](DATA_CLASSIFICATION_AND_FLOWS.md) | Data categories, sensitivity, storage, routing, retention and prohibited flows |
@@ -17,6 +19,7 @@
 | [Decision log](DECISION_LOG.md) | Phase 0 decisions, rationale, alternatives and review triggers |
 | [Requirements traceability](REQUIREMENTS_TRACEABILITY.csv) | Requirement-to-capability-to-threat-to-test linkage |
 | [Exit checklist](EXIT_CRITERIA.md) | Acceptance evidence, reviewer sign-off and outstanding decisions |
+| [Documentation validator](../../scripts/validate_phase0.py) and [unit tests](../../scripts/tests/test_phase0_baseline.py) | Automated integrity/traceability checks; not application runtime tests |
 
 ## Baseline rules
 
