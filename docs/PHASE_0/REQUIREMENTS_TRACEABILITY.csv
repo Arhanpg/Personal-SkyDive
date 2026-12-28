@@ -15,3 +15,4 @@ PR-013,Input is serialized to a single owner,CAP-030;CAP-031,T-09,INPUT-OWNER-00
 PR-014,User can understand current mode/capture/action state,CAP-020;CAP-021;CAP-033,T-15,UX-STATUS-001,2;3;10,P1
 PR-015,Resource loops and queues are bounded,CAP-017;CAP-030,T-18,LOAD-STOP-001,6;7,P1
 PR-016,Source reuse preserves license and attribution obligations,N/A,L-01;L-02;L-03,LEGAL-PROVENANCE-001,0,P0
+PR-017,Dependencies and release pipeline are pinned scanned and provenance verified,N/A,T-12,SUPPLYCHAIN-001,1;17,P0
