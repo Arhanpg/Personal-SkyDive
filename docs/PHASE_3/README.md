@@ -1,8 +1,11 @@
 # Phase 3 — native desktop shell and readiness bridge
 
-**Status:** Native shell implementation scaffolded; final Windows build and review are pending.  
+**Status:** Initial native shell built successfully in Windows CI; manual Windows device acceptance remains pending.  
 **Depends on:** Phase 2 shared UI and contracts.  
 **Branch:** `phase3/native-desktop-shell` (stacked on `phase2/ux-system-interaction-prototype`).  
+**Mainline integration:** [PR #15 — Phase 3 native Windows desktop shell integration](https://github.com/Arhanpg/Personal-SkyDive/pull/15) — open, not merged. PR #13 (Phase 2) and PR #14 (initial stacked Phase 3 implementation) have been merged into their recorded bases.
+
+**Verified CI on commit `7d1b611afe9b8ba2f3446830d3e278fe7923831170fb5b7fd026299bb0f908ff`:** [Phase 3 Windows native run #24](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731576) passed the Tauri executable build, Rust formatting/tests/Clippy, security boundary and frontend builds. [Phase 1 contract matrix #75](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731553), [Phase 2 UI/browser #95](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731564) and [Phase 0 docs #56](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52382731574) also passed. Generated lockfiles are committed on the Phase 3 branch.
 **Target:** Windows 10 1803+ / Windows 11, using the system WebView2 runtime.
 
 ## Goal
@@ -69,7 +72,7 @@ The `Phase 3 native Windows shell` workflow:
 - runs Rust formatting, tests and Clippy;
 - builds the Tauri release executable with `--no-bundle`;
 - uploads the executable and lockfile evidence;
-- commits generated `Cargo.lock` / `pnpm-lock.yaml` after successful validation.
+- commits generated `Cargo.lock` / `pnpm-lock.yaml` after successful validation (both are present on the Phase 3 branch).
 
 The previous Phase 2 CI remains applicable for the browser-rendered UI. A successful Tauri build proves compilation/linking; it does not replace manual testing of tray lifecycle, close-to-tray behavior, WebView2 compatibility, permission policy or Windows startup/exit paths.
 
