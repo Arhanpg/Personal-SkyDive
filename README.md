@@ -173,3 +173,14 @@ The live UIA worker source silently tolerates Job Object setup/assignment failur
 - [Node failure-injection / patch-integrity harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-job-object-fail-closed/upstream-patches/zerodrag/f04-job-startup.test.mjs)
 
 Eight Node tests passed. A synthetic-file `git apply --check` against the exact 113-line upstream source block at its original line offset passed, and the applied block matched the proposal. **Important:** the patch retains the std::process::Command spawn-before-Job-Object-assignment race. A strict fix still needs CREATE_SUSPENDED → assign → ResumeThread. Full project apply/build and native Windows tests remain NOT RUN; upstream is read-only and unchanged. F-04 remains **CONFIRMED OPEN; PATCH PROPOSED (RESIDUAL SPAWN RACE)**.
+
+
+## F-04 strict ZeroDrag UIA worker launch — superseding proposal (2026-12-28)
+
+The incremental Job Object patch left a spawn-before-assignment interval. A stricter proposal is now staged on [`patches/zerodrag-f04-atomic-job-list-launch`](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f04-atomic-job-list-launch). It uses `CREATE_SUSPENDED` plus `PROC_THREAD_ATTRIBUTE_JOB_LIST`, verifies membership with `IsProcessInJob`, starts the stdout reader, then resumes the worker. It also uses `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` to limit inherited stdio handles.
+
+- [F-04 strict-launch report](docs/F04_ZERODRAG_ATOMIC_JOB_LIST_LAUNCH_2026-12-28.md)
+- [Atomic launch patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/F04-atomic-job-list-launch.patch)
+- [Eight-case semantic harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f04-atomic-job-list-launch/upstream-patches/zerodrag/f04-atomic-job-list-launch.test.mjs)
+
+Eight semantic launch-contract scenarios passed in the validation pass; both diff hunk counts and exact old-side source contexts were checked. The companion Node harness was committed but not executed with `node --test`. Rust/Cargo and native Windows validation remain NOT RUN. The explicit handle list narrows inheritance for this worker, but all concurrent process launchers should use their own explicit handle lists or shared synchronization to avoid the platform-wide inheritable-handle race. No upstream source was modified.
