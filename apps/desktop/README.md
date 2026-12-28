@@ -1,7 +1,12 @@
-# Desktop application
+# Desktop operator UX prototype — Phase 2
 
-**Planned implementation:** Phase 3 (Tauri 2 + Rust + React).
+Run from the repository root:
 
-The desktop is the local execution authority. It will own screen capture, OS permissions, deterministic authorization, approvals, native input, Stop/Pause/takeover and verification. The UI must not expose arbitrary shell or unrestricted filesystem IPC.
+```bash
+pnpm install --frozen-lockfile
+pnpm desktop:dev
+```
 
-Phase 1 establishes this workspace boundary only. No desktop runtime or native action adapter exists yet.
+The prototype shares the React design system and screens from `packages/ui`. It includes Home, New Task, Plan Preview, Live Task, Approval, History, Workflows, Connections, Permissions/Privacy, Diagnostics and the component catalogue.
+
+**Strict boundary:** this is a browser-rendered interaction prototype. It does not access the OS, capture a screen, request a microphone, invoke native input, connect a model, store credentials or submit a form. Synthetic fixtures are marked and redacted. Tauri and native permissions begin in Phase 3.
