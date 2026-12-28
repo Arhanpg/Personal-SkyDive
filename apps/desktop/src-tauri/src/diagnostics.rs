@@ -139,4 +139,19 @@ mod tests {
         assert!(!snapshot.architecture.is_empty());
         assert_eq!(snapshot.app_version, env!("CARGO_PKG_VERSION"));
     }
+    #[test]
+    fn permission_broker_vocabulary_covers_explicit_terminal_and_pending_states() {
+        let states = [
+            PermissionStatus::NotQueried,
+            PermissionStatus::Ready,
+            PermissionStatus::NeedsPermission,
+            PermissionStatus::Denied,
+            PermissionStatus::Restricted,
+            PermissionStatus::Unsupported,
+            PermissionStatus::RuntimeFailure,
+        ];
+        assert_eq!(states.len(), 7);
+        assert_eq!(RuntimeDiagnostics::snapshot().permission_readiness.screen_capture, PermissionStatus::NotQueried);
+    }
+
 }
