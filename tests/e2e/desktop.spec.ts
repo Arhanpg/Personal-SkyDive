@@ -156,3 +156,27 @@ test("responsive layouts render screenshots without horizontal overflow", async 
     await testInfo.attach(`responsive-${width}.png`, { body: image, contentType: "image/png" });
   }
 });
+
+test("follow-up steering updates the goal and invalidates a pending approval", async ({ page }) => {
+  await page.goto("/");
+  await openTask(page);
+  await page.getByRole("button", { name: "Begin observation" }).click();
+  await page.getByRole("button", { name: "Request protected-action approval" }).click();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Live task" }).click();
+  await page.getByLabel("Steer this task").fill("Do not submit anything; prepare a draft only.");
+  await page.getByRole("button", { name: "Add follow-up" }).click();
+  await expect(page.getByText("Observing", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Follow-up changed the plan")).toBeVisible();
+  await expect(page.getByText("This preview is no longer pending.")).toHaveCount(0);
+  await expect(page.getByText(/Do not submit anything; prepare a draft only/)).toBeVisible();
+});
+
+test("Take over pauses the demonstration and leaves native input inactive", async ({ page }) => {
+  await page.goto("/");
+  await openTask(page);
+  await page.getByRole("button", { name: "Begin observation" }).click();
+  await page.getByRole("button", { name: "Take over" }).click();
+  await expect(page.getByText("Paused", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Operator took over")).toBeVisible();
+  await expect(page.getByText("Operator has taken control")).toBeVisible();
+});
