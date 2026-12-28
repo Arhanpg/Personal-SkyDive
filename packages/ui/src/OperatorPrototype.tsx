@@ -284,6 +284,45 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
     setView("live");
   }, [appendEvent, connected, session.state, surface, transitionTo]);
 
+  const takeoverSession = useCallback(() => {
+    if (surface === "web" && !connected) {
+      appendEvent(makeEvent("Takeover not delivered", "The paired desktop is offline. No takeover request was queued.", "warning"));
+      setToast("Takeover not delivered. The desktop is offline; no delayed command was queued.");
+      return;
+    }
+    if (!isActiveState(session.state)) return;
+    if (approval.status === "pending") setApproval(previous => ({ ...previous, status: "expired" }));
+    transitionTo("Paused", "Operator took over", "A handoff was recorded in the prototype. Native input ownership is not active in Phase 2; the agent will not resume automatically.", "warning", { reason: "operator_takeover" });
+    setToast("Demo takeover recorded. The native runtime and input arbiter arrive in later phases.");
+    setView("live");
+  }, [appendEvent, approval.status, connected, session.state, surface, transitionTo]);
+
+  const addFollowUp = useCallback((instruction: string) => {
+    const clean = instruction.trim();
+    if (!clean) {
+      setToast("Enter a follow-up instruction first.");
+      return;
+    }
+    if (surface === "web" && !connected) {
+      appendEvent(makeEvent("Follow-up not delivered", "The paired desktop is offline. The instruction was not queued for later delivery.", "warning"));
+      setToast("Follow-up not delivered. The desktop is offline; no delayed instruction was queued.");
+      return;
+    }
+    if (!isActiveState(session.state) || ["Stopped", "Completed", "Failed", "Uncertain", "Offline"].includes(session.state)) {
+      setToast("This task cannot accept follow-up input in its current state.");
+      return;
+    }
+    const revisedGoal = session.goal ? `${session.goal}\n\nFollow-up: ${clean}` : clean;
+    if (session.state === "Awaiting Approval") {
+      setApproval(previous => ({ ...previous, status: "expired" }));
+      transitionTo("Observing", "Follow-up changed the plan", "The pending exact-action approval was invalidated. A fresh observation and new approval are required.", "warning", { goal: revisedGoal, observationId: nextObservation(session.observationId) });
+    } else {
+      setSession(previous => ({ ...previous, goal: revisedGoal, updatedAt: "Just now" }));
+      appendEvent(makeEvent("Follow-up added", "A new operator instruction was appended. The plan and target scope must be re-evaluated before another action.", "neutral"));
+    }
+    setToast("Follow-up added to the current demo session. No action was executed.");
+  }, [appendEvent, connected, session.goal, session.observationId, session.state, surface, transitionTo]);
+
   const simulateOffline = useCallback(() => {
     if (connected) {
       setConnected(false);
@@ -406,7 +445,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
         return <LiveScreen
           session={session} events={events} onReviewApproval={() => navigate("approval")}
           onRequestApproval={requestApproval} onNew={() => resetSession()}
-          onPause={pauseOrResume} onStop={stopSession}
+          onFollowUp={addFollowUp}
         />;
       case "approval":
         return <ApprovalScreen
@@ -480,7 +519,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
           </div>
         </header>
 
-        <SafetyStrip session={session} onPause={pauseOrResume} onStop={stopSession} connected={connected} surface={surface} />
+        <SafetyStrip session={session} onPause={pauseOrResume} onStop={stopSession} onTakeover={takeoverSession} connected={connected} surface={surface} />
         <main id="main-content" className="main-content" tabIndex={-1}>
           <div className="screen-heading">
             <div><div className="eyebrow">PERSONAL-SKYDIVE / {surface === "web" ? "REMOTE OPERATOR" : "DESKTOP OPERATOR"}</div><h1>{TITLES[view].title}</h1><p>{TITLES[view].subtitle}</p></div>
@@ -526,7 +565,7 @@ function MobileNavButton({ icon, label, active, onClick }: { icon: "home" | "act
   return <button className={`mobile-dock__item ${active ? "is-active" : ""}`} type="button" aria-current={active ? "page" : undefined} onClick={onClick}><Icon name={icon} size={19} /><span>{label}</span></button>;
 }
 
-function SafetyStrip({ session, onPause, onStop, connected, surface }: { session: DemoSession; onPause: () => void; onStop: () => void; connected: boolean; surface: Surface }) {
+function SafetyStrip({ session, onPause, onStop, onTakeover, connected, surface }: { session: DemoSession; onPause: () => void; onStop: () => void; onTakeover: () => void; connected: boolean; surface: Surface }) {
   const isPaused = session.state === "Paused";
   const stateActive = isActiveState(session.state);
   return <section className="safety-strip" aria-label="Current session safety context">
@@ -538,6 +577,7 @@ function SafetyStrip({ session, onPause, onStop, connected, surface }: { session
     </div>
     <div className="safety-strip__controls">
       <Button size="sm" variant="secondary" icon={isPaused ? "play" : "pause"} onClick={onPause} disabled={!stateActive}>{isPaused ? "Resume" : "Pause"}</Button>
+      <Button size="sm" variant="outline" icon="hand" onClick={onTakeover} disabled={!stateActive}>Take over</Button>
       <Button size="sm" variant="danger" icon="stop" onClick={onStop} disabled={!stateActive}>Stop</Button>
     </div>
   </section>;
@@ -690,7 +730,8 @@ function PlanScreen({ goal, mode, target, state, onEdit, onBegin }: { goal: stri
   </div>;
 }
 
-function LiveScreen({ session, events, onReviewApproval, onRequestApproval, onNew }: { session: DemoSession; events: DemoEvent[]; onReviewApproval: () => void; onRequestApproval: () => void; onNew: () => void }) {
+function LiveScreen({ session, events, onReviewApproval, onRequestApproval, onNew, onFollowUp }: { session: DemoSession; events: DemoEvent[]; onReviewApproval: () => void; onRequestApproval: () => void; onNew: () => void; onFollowUp: (instruction: string) => void }) {
+  const [followUp, setFollowUp] = useState("");
   const statusText = STATE_DESCRIPTIONS[session.state];
   return <div className="live-layout">
     <div className="live-left screen-stack">
@@ -724,6 +765,11 @@ function LiveScreen({ session, events, onReviewApproval, onRequestApproval, onNe
           {session.state === "Awaiting Approval" ? <Button variant="primary" fullWidth icon="arrow-right" onClick={onReviewApproval}>Review approval</Button> : null}
           {["Completed", "Failed", "Stopped"].includes(session.state) ? <Button variant="primary" fullWidth icon="plus" onClick={onNew}>Start a new task</Button> : null}
         </div>
+        {isActiveState(session.state) && !["Offline", "Uncertain", "Stopped", "Completed", "Failed"].includes(session.state) ? <div className="follow-up-box">
+          <TextAreaField id="live-follow-up" label="Steer this task" rows={2} value={followUp} onChange={event => setFollowUp(event.target.value)} placeholder="Add a clarification or change of direction…" hint="Follow-ups cannot widen the target scope. A changed plan invalidates pending approval." />
+          <div className="follow-up-box__actions"><span className="muted-note">Instruction only · no action dispatch</span><Button size="sm" variant="secondary" icon="arrow-up-right" onClick={() => { onFollowUp(followUp); setFollowUp(""); }} disabled={!followUp.trim()}>Add follow-up</Button></div>
+        </div> : null}
+        {session.reason === "operator_takeover" ? <Notice title="Operator has taken control" tone="warning">The agent is paused. A later native input arbiter must release ownership and wait for an explicit resume decision.</Notice> : null}
       </Card>
       <Card padding="md">
         <div className="card-heading"><span className="card-heading__icon"><Icon name="clock" size={18} /></span><div><h3>Activity timeline</h3><p>Append-only demonstration events</p></div></div>
