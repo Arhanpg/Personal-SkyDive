@@ -89,6 +89,8 @@ The roadmap puts **screen observation before input**, and **safety authorization
 
 ## Phase 3 — Desktop shell, onboarding, permission broker and diagnostics
 
+**Implementation status:** Initial Tauri 2 native shell, Rust-owned tray lifecycle and read-only diagnostics bridge are scaffolded in `phase3/native-desktop-shell`, stacked on Phase 2. Build/security CI and manual Windows acceptance are pending; permission prompts/probes, SQLite and onboarding workflow remain later Phase 3 work.
+
 **Goal:** run a real desktop app that explains capabilities without yet performing arbitrary input.
 
 **Deliverables**
