@@ -697,3 +697,21 @@
   .topbar__actions > button[aria-label^="Command"] { display: none; }
   .welcome-panel, .welcome-panel__copy { min-width: 0; }
 }
+
+
+/* Keep shortcut text in the accessibility tree while compact toolbars visually hide it. */
+@media (max-width: 900px) {
+  .topbar__actions .command-button-label,
+  .topbar__actions .kbd {
+    display: inline-block !important;
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+}
