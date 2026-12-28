@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import {
   Badge, Button, Card, Divider, Field, Icon, Kbd, Notice, SectionHeader,
   SelectField, StatusBadge, TextAreaField, ToggleRow
@@ -42,7 +43,6 @@ const TITLES: Record<ViewKey, { title: string; subtitle: string }> = {
 
 const MODES: Mode[] = ["Observe", "Guide", "Assist", "Act", "Private"];
 const TARGETS = ["Demo browser window", "Demo notes window", "Selected region (synthetic)"];
-const ACTIVE_STATES: SessionState[] = ["Listening", "Planning", "Observing", "Awaiting Approval", "Executing", "Verifying", "Paused", "Offline", "Uncertain"];
 
 function makeEvent(title: string, detail: string, type: DemoEvent["type"] = "neutral"): DemoEvent {
   return {
@@ -234,6 +234,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
       transitionTo("Observing", "Session resumed", `Resume started with a fresh observation ${observationId}; old coordinates and approvals were not replayed.`, "success", { observationId });
       return;
     }
+    if (session.state === "Uncertain") { setToast("This outcome needs reconciliation. Stop remains available; do not resume or retry."); return; }
     if (!isActiveState(session.state)) return;
     transitionTo("Paused", "Session paused", "The demo state is paused. Resume will require a fresh observation.", "warning");
   }, [appendEvent, connected, session.observationId, session.state, surface, transitionTo]);
@@ -282,6 +283,7 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
         base = transitionSession({ ...base, goal: "Reconcile an example external submission", mode, target }, "Planning");
       }
       if (base.state === "Planning") base = transitionSession(base, "Observing");
+      if (base.state === "Paused" || base.state === "Offline") base = transitionSession(base, "Observing", { observationId: nextObservation(base.observationId) });
       if (base.state === "Observing") base = transitionSession(base, "Awaiting Approval");
       if (base.state === "Awaiting Approval") base = transitionSession(base, "Executing");
       return transitionSession(base, "Uncertain", { reason: "response_lost_after_possible_dispatch", updatedAt: "Just now" });
@@ -460,9 +462,9 @@ export function OperatorPrototype({ surface = "desktop" }: { surface?: Surface }
         <MobileNavButton icon="clock" label="History" active={view === "history"} onClick={() => navigate("history")} />
         <MobileNavButton icon="more" label="More" active={moreOpen || ["workflows", "connections", "privacy", "diagnostics", "components"].includes(view)} onClick={() => setMoreOpen(value => !value)} />
       </div>
-      {moreOpen ? <div className="mobile-more-menu" role="menu" aria-label="More navigation">
-        {NAV.slice(4).map(item => <button type="button" role="menuitem" key={item.key} onClick={() => navigate(item.key)}><Icon name={item.icon} size={17} />{item.label}</button>)}
-      </div> : null}
+      {moreOpen ? <nav className="mobile-more-menu" aria-label="More navigation">
+        {NAV.slice(4).map(item => <button type="button" key={item.key} onClick={() => navigate(item.key)}><Icon name={item.icon} size={17} />{item.label}</button>)}
+      </nav> : null}
 
       <button className="floating-command" type="button" aria-label="Open command bar" onClick={() => setCommandOpen(true)}><Icon name="sparkles" size={20} /></button>
       {commandOpen ? <CommandDialog
@@ -505,11 +507,11 @@ function SafetyStrip({ session, onPause, onStop, connected, surface }: { session
 }
 
 function CommandDialog({ dialogRef, inputRef, value, onValue, onClose, onSubmit }: {
-  dialogRef: React.RefObject<HTMLDivElement | null>;
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  dialogRef: RefObject<HTMLDivElement | null>;
+  inputRef: RefObject<HTMLInputElement | null>;
   value: string; onValue: (value: string) => void; onClose: () => void; onSubmit: () => void;
 }) {
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) { event.preventDefault(); onSubmit(); return; }
     if (event.key === "Tab" && dialogRef.current) {
@@ -563,7 +565,7 @@ function HomeScreen({ session, events, connected, surface, onNew, onViewLive, on
     </div>
 
     <section className="panel-section"><SectionHeader title="Built around operator control" description="The prototype makes important boundaries visible before the native runtime exists." />
-      <div className="principle-grid"><Principle icon="eye" title="Observe first" description="Selected target, freshness and redaction are visible." /><Principle icon="shield-check" title="Authorize explicitly" description="Protected actions require a decision bound to the exact proposal." /><Principle icon="hand" title="Stop is always visible" description="Pause and Stop live in the session context, not a hidden menu." /></div>
+      <div className="principle-grid"><Principle icon="eye" title="Observe first" description="Selected target, freshness and redaction are visible." /><Principle icon="shield-check" title="Authorize explicitly" description="Protected actions require a decision bound to the exact proposal." /><Principle icon="stop" title="Stop is always visible" description="Pause and Stop live in the session context, not a hidden menu." /></div>
     </section>
   </div>;
 }
@@ -572,7 +574,7 @@ function MetricCard({ label, value, caption, icon }: { label: string; value: str
   return <Card className="metric-card" padding="md"><div className="metric-card__top"><span>{label}</span><span className="metric-card__icon"><Icon name={icon} size={17} /></span></div><strong>{value}</strong><small>{caption}</small></Card>;
 }
 
-function Principle({ icon, title, description }: { icon: "eye" | "shield-check" | "hand"; title: string; description: string }) {
+function Principle({ icon, title, description }: { icon: "eye" | "shield-check" | "stop"; title: string; description: string }) {
   return <div className="principle"><span className="principle__icon"><Icon name={icon} size={19} /></span><div><strong>{title}</strong><p>{description}</p></div></div>;
 }
 
