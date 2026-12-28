@@ -17,7 +17,7 @@
 
 ## Lock and wrapper strategy
 
-- pnpm is pinned via the root `packageManager` field and `pnpm-lock.yaml`.
+- pnpm is pinned by the root `packageManager` and exact `engines.pnpm` fields; CI installs exactly 12.31.0. `pmOnFail: ignore` in `pnpm-workspace.yaml` leaves package-manager bootstrap out of the lockfile because CI/developer toolchain managers select the exact version externally.
 - Node.js is pinned by `.nvmrc`; CI reads this file.
 - Rust is pinned by `rust-toolchain.toml`; Cargo.lock contains the current dependency-free workspace package.
 - Java major version is pinned in `.java-version` and Gradle's Java toolchain declaration.
