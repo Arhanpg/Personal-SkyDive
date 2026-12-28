@@ -1,9 +1,12 @@
 # Phase 2 — UX system and interaction prototype
 
-**Status:** Implementation complete in branch; build/browser CI evidence pending.  
+**Status:** Implementation complete; all automated Phase 2 CI gates passed on the latest verified PR head.  
 **Product baseline:** Phase 0 SRS and product requirements.  
 **Foundation:** Phase 1 monorepo and shared contracts merged to `main`.  
 **Branch:** `phase2/ux-system-interaction-prototype`.
+**Pull request:** [#13 — Phase 2 UX system and interaction prototype](https://github.com/Arhanpg/Personal-SkyDive/pull/13) — open, not merged.
+
+**Latest verified CI:** [Phase 2 run #78](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52375712033) passed Linux and Windows typecheck/build, Chromium desktop/mobile E2E (**20 passed**), and axe WCAG A/AA audits. [Phase 1 run #62](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52375711758) and [Phase 0 run #43](https://github.com/Arhanpg/Personal-SkyDive/actions/runs/52375711917) also passed. The generated lockfile is committed on this branch; Playwright evidence and CycloneDX SBOM artifacts were uploaded by CI.
 
 ## Goal
 
@@ -89,4 +92,4 @@ The web PWA should be served over HTTPS for install testing. On iOS, use Safari'
 
 ## Evidence rule
 
-A passing unit test or browser test validates the UI prototype and fixture state machine only. It does not prove native observation, OS permissions, actual input takeover, cloud authorization, screen redaction at the OS boundary or real iOS remote control. Those remain platform-phase acceptance criteria.
+A passing unit test or browser test validates the UI prototype and fixture state machine only. It does not prove native observation, OS permissions, actual input takeover, cloud authorization, screen redaction at the OS boundary or real iOS remote control. Those remain platform-phase acceptance criteria. Automated Phase 2 exit gates are green; product-owner visual/interaction review and manual merge of PR #13 remain outstanding.
