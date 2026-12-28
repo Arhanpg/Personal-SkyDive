@@ -43,3 +43,10 @@ test("activity and state-changing classifications are explicit", () => {
   assert.equal(isStateChanging("Awaiting Approval"), true);
   assert.equal(isStateChanging("Observing"), false);
 });
+
+test("voice preview can be cancelled back to idle before text entry", () => {
+  const listening = transitionSession({ state: "Idle" }, "Listening");
+  const idle = transitionSession(listening, "Idle");
+  assert.equal(idle.state, "Idle");
+  assert.equal(canTransition("Listening", "Executing"), false);
+});
