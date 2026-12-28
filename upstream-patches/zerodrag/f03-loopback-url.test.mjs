@@ -14,7 +14,6 @@ function isLoopbackHttpUrl(raw) {
     return false;
   }
   if (parsed.protocol !== 'http:') return false;
-
   const host = parsed.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
   if (host === 'localhost' || host.endsWith('.localhost')) return true;
   const family = net.isIP(host);
@@ -84,6 +83,13 @@ test('checks every unified-diff hunk line count', () => {
     assert.equal(newActual, newExpected, `new-side count for hunk ${lines[i]}`);
   }
   assert.equal(headers, 8, 'expected eight patch hunks');
+});
+
+test('shared helper and its table test are in the same lib.rs diff section', () => {
+  const section = patch.split('diff --git a/crates/zerodrag-llm/src/lib.rs')[1].split('diff --git ')[0];
+  assert.match(section, /pub\(crate\) fn is_loopback_http_url/);
+  assert.match(section, /@@ -233,4 \+258,38 @@/);
+  assert.match(section, /mod loopback_url_tests/);
 });
 
 test('patch consolidates both providers and rebuilds clients on every base-URL change', () => {
