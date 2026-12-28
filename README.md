@@ -229,3 +229,16 @@ A patch now makes Linux MCP Drive/Background fail closed when `HookHandle::spawn
 - [Eight-case Node policy harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/f07-mcp-linux-hooks.test.mjs)
 
 Three patch hunks match exact live upstream source contexts and counts; eight in-session policy scenarios passed. The companion Node harness declares eight cases but was not run with `node --test`; the Rust unit test, build and Linux/Wayland runtime tests remain NOT RUN. No upstream source was modified. F-07 remains **CONFIRMED OPEN; PATCH PROPOSED**.
+
+
+## F-08 Valen bridge enforces the existing token-strength contract (2026-12-28)
+
+The current live Open Skydive v0.6.7 source defines a 32–256 printable-ASCII token pattern for discovery records, but the shared `createBridgeHttpServer()` runtime path only checks that a supplied token is non-empty. Both environment-driven HTTP startup and private IPC startup ultimately use this shared path. The docs recommend a 32-byte random secret, but the runtime currently accepts weaker user-supplied values.
+
+A patch is staged on [`patches/valen-f08-strong-env-bridge-token`](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/valen-f08-strong-env-bridge-token). It reuses the existing TOKEN_PATTERN at the shared validation boundary and adds tests for short, overlong, whitespace/control-character tokens, environment startup, and the 32/256-character boundaries.
+
+- [F-08 report](docs/F08_VALEN_STRONG_ENV_BRIDGE_TOKEN_2026-12-28.md)
+- [Unified patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/valen-f08-strong-env-bridge-token/upstream-patches/valen/F08-strong-env-bridge-token.patch)
+- [Four-case patch-contract harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/valen-f08-strong-env-bridge-token/upstream-patches/valen/f08-strong-env-bridge-token.test.mjs)
+
+Both patch hunks match the current upstream source exactly and counts are consistent (9→11 and 9→48); eight in-session token cases passed the semantic pattern check. The Node harness declares four tests but was not run with `node --test`; upstream tests and multi-user OS tests remain NOT RUN. This is a configuration-hardening finding, not a claim that the generated discovery token is weak or that arbitrary remote hosts can connect. Upstream remains unchanged.
