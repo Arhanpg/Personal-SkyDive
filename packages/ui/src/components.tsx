@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import type { SessionState } from "./data";
 
-export type IconName = "home" | "plus" | "activity" | "clock" | "workflow" | "plug" | "shield" | "heart-pulse" | "sun" | "moon" | "command" | "arrow-right" | "chevron-down" | "check" | "x" | "pause" | "play" | "stop" | "mic" | "keyboard" | "sparkles" | "external" | "copy" | "monitor" | "globe" | "lock" | "alert" | "refresh" | "menu" | "close" | "eye" | "shield-check" | "file" | "wifi" | "wifi-off" | "search" | "more" | "settings" | "book" | "terminal" | "arrow-up-right" | "check-circle" | "alert-circle" | "info";
+export type IconName = "home" | "plus" | "activity" | "clock" | "workflow" | "plug" | "shield" | "heart-pulse" | "sun" | "moon" | "command" | "arrow-right" | "chevron-down" | "check" | "x" | "pause" | "play" | "stop" | "mic" | "keyboard" | "sparkles" | "external" | "copy" | "monitor" | "globe" | "lock" | "alert" | "refresh" | "menu" | "close" | "eye" | "shield-check" | "file" | "wifi" | "wifi-off" | "search" | "more" | "settings" | "book" | "terminal" | "arrow-up-right" | "check-circle" | "alert-circle" | "info" | "hand";
 
 const ICON_PATHS: Record<IconName, string> = {
   home: "M3 10.5 12 3l9 7.5M5.5 9v11h13V9M9 20v-6h6v6",
@@ -48,6 +48,7 @@ const ICON_PATHS: Record<IconName, string> = {
   "check-circle": "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-13-1 3 3 5-6",
   "alert-circle": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-14v5m0 4h.01",
   info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-14h.01M11 11h1v5h1",
+  hand: "M8 12V5a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v9-6a2 2 0 0 1 4 0v9c0 4-3 7-7 7h-1c-2 0-3.5-1-4.5-2.5L4 15a2 2 0 0 1 3-2l1 1",
 };
 
 export function Icon({ name, size = 18, className = "" }: { name: IconName; size?: number; className?: string }) {
@@ -97,7 +98,7 @@ export function TextAreaField({ label, hint, id, className = "", ...props }: Tex
   </label>;
 }
 
-export function SelectField({ label, id, children, className = "", ...props }: { label: string; id: string; children: ReactNode; className?: string } & React.SelectHTMLAttributes<HTMLSelectElement>) {
+export function SelectField({ label, id, children, className = "", ...props }: { label: string; id: string; children: ReactNode; className?: string } & SelectHTMLAttributes<HTMLSelectElement>) {
   return <label className={`field ${className}`} htmlFor={id}>
     <span className="field__label">{label}</span><select id={id} className="select-input" {...props}>{children}</select>
   </label>;
