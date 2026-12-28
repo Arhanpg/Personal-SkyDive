@@ -397,15 +397,25 @@ export function OperatorPrototype({ surface = "desktop", nativeRuntime }: { surf
 
   const copyDiagnostics = useCallback(async () => {
     const report = JSON.stringify({
-      product: "Personal-SkyDive UX prototype",
-      prototypeVersion: "0.2.0",
+      product: "Personal-SkyDive desktop operator",
+      prototypeVersion: "0.3.0",
       surface,
       sessionState: session.state,
       mode: session.mode,
       target: session.target,
       observationId: session.observationId,
       connection: surface === "web" ? connected ? "demo-connected" : "demo-offline" : "local-prototype-only",
-      note: "Synthetic redacted diagnostics. No OS details, credentials, raw media or provider data.",
+      nativeRuntime: activeNativeRuntime.status === "available" ? {
+        status: "available",
+        appVersion: activeNativeRuntime.diagnostics.appVersion,
+        operatingSystem: activeNativeRuntime.diagnostics.operatingSystem,
+        architecture: activeNativeRuntime.diagnostics.architecture,
+        permissionReadiness: activeNativeRuntime.diagnostics.permissionReadiness,
+        adapters: activeNativeRuntime.diagnostics.adapters,
+        coreNetwork: activeNativeRuntime.diagnostics.coreNetwork,
+        localDatabase: activeNativeRuntime.diagnostics.localDatabase,
+      } : { status: activeNativeRuntime.status },
+      note: "Read-only native metadata only. No process/window titles, paths, credentials, raw media, clipboard or user content.",
     }, null, 2);
     try {
       await navigator.clipboard.writeText(report);
@@ -414,7 +424,7 @@ export function OperatorPrototype({ surface = "desktop", nativeRuntime }: { surf
     } catch {
       setToast("Clipboard access was unavailable. No diagnostics were exported.");
     }
-  }, [connected, session, surface]);
+  }, [activeNativeRuntime, connected, session, surface]);
 
   const navigate = useCallback((next: ViewKey) => {
     setView(next);
