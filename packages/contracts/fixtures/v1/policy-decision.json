@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1.0.0",
+  "decisionId": "66666666-6666-4666-8666-666666666666",
+  "actionId": "55555555-5555-4555-8555-555555555555",
+  "outcome": "allow",
+  "reasonCode": "READ_ONLY_IN_SCOPE",
+  "policyVersion": "0.1.0",
+  "evaluatedAt": "2026-12-29T10:00:00Z"
+}
