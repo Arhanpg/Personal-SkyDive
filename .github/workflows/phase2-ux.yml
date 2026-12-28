@@ -35,7 +35,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
   group: phase2-ux-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -65,7 +66,9 @@ jobs:
           cache: pnpm
 
       - name: Resolve workspace and generate updated lockfile
-        run: pnpm install --no-frozen-lockfile
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
 
       - name: Validate contract and toolchain baselines
         run: |
@@ -130,10 +133,57 @@ jobs:
           cache: pnpm
 
       - name: Resolve workspace and validate lockfile
-        run: pnpm install --no-frozen-lockfile
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
 
       - name: Typecheck desktop, web and shared UI
         run: pnpm ui:typecheck
 
       - name: Build desktop and web applications
         run: pnpm ui:build
+
+  commit-lockfile:
+    name: Commit generated lockfile after green validation
+    needs: [ux-and-browser, windows-build]
+    if: ${{ success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Phase 2 branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 1
+
+      - name: Install pnpm 12.31.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.31.0
+          run_install: false
+
+      - name: Set up Node.js 26.13.0
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Regenerate deterministic workspace lockfile
+        run: |
+          pnpm install --no-frozen-lockfile
+          pnpm install --frozen-lockfile
+
+      - name: Commit lockfile and dispatch verification for the new head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          if git diff --quiet -- pnpm-lock.yaml; then
+            echo "pnpm-lock.yaml is already current; no commit is required."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add pnpm-lock.yaml
+            git commit -m "build(phase2): commit generated pnpm workspace lockfile"
+            git push origin "HEAD:$BRANCH_NAME"
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/phase2-ux.yml/dispatches" -f ref="$BRANCH_NAME"
+          fi
