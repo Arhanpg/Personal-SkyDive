@@ -57,13 +57,15 @@ The local bridge has several strong defensive controls: 32-byte random bridge to
 
 ### 03 — Windows Skydive (DollarAkshay/Windows-Skydive)
 
-**Inspected:** implementations/03-windows-skydive/source/src/network.rs.
+**Inspected live upstream:** DollarAkshay/Windows-Skydive main. `src/network.rs` blob b7afcfffcbd69f43492fc9ab7d4cd82dc581f8e4; `src/lib.rs` blob 1f8741c30650fc0d2e94440c064faaaa3da661b6; `src/tests.rs` blob c126c035d416821dd84decdb88a8c5ca2adf239b; `desktop/src/main.rs` blob dc6d9a04861cd7406f30ec02f7ee5e47a7c1e76f.
 
-The custom-network resolver accepts a constrained hostname form, resolves names, and only returns an IPv4 address if it is loopback or belongs to an active local adapter. It explicitly filters unspecified and loopback adapter addresses during enumeration and has special handling for the Tailscale CGNAT range plus the tunnel adapter identity. The unit-test cases reject scheme-bearing strings, explicit ports, malformed IPv4 and raw IPv6 in the current custom-address input path.
+The current resolver constrains host syntax, resolves a custom hostname once, and returns only a loopback IPv4 or an IPv4 present on an active local adapter. `serve_desktop()` then binds the returned IP directly with `TcpListener::bind((ip, port))`; the hostname is not re-resolved at accept time, so a later DNS answer change does not redirect the existing listener. Adapter enumeration excludes loopback/unspecified addresses and Tailscale recognition requires both the CGNAT range and the Tailscale tunnel adapter description.
 
-**No confirmed defect promoted.** The current implementation is IPv4-oriented. That is a documented compatibility boundary to test, not a finding that IPv6 is accidentally supported. Native Windows tests should cover DHCP changes, disconnected adapters, duplicate addresses, VPN/Tailscale interface changes, DNS rebinding between validation and connection, and a hostname which resolves first to a local address and later to a remote one.
+The explicit `custom:0.0.0.0` mode is a deliberate wildcard listener. Its authorization middleware derives the actual destination IP/port from each accepted socket and requires the Host header to match that destination. Every request also needs the persisted 32-byte random bearer secret (hex-encoded), compared in constant time. Requests carrying an Origin header are rejected before dispatch. MagicDNS names are separately constrained to the current Tailscale DNS name/port, and wrong host/token requests are tested not to reach the desktop queue.
 
-**Next validation:** run the Rust unit tests and a Windows adapter integration matrix; confirm that the final connection uses the validated address rather than resolving the hostname again without equivalent checks.
+**Current upstream regression coverage inspected:** `src/network.rs` tests custom address syntax, DHCP address changes and Tailscale MagicDNS name matching. `src/tests.rs` tests exact loopback Host matching, wildcard destination Host checks, MagicDNS name/port restrictions, wrong bearer credentials, Origin rejection and no unauthorized dispatch. Tests were inspected but NOT RUN in this review; no native Windows adapter or network test was run.
+
+**No new confirmed defect promoted.** This resolves the earlier DNS-rebinding validation question at source level: the validated address is the address actually bound. Keep the supported configuration IPv4-oriented unless a complete IPv6 listener/auth design is added. Remaining runtime validation should cover DHCP/VPN transitions, a hostname with mixed public/local A records, a DNS answer changing after startup, wildcard binding on multiple interfaces, and token-file ACL behavior on a real Windows account. See [WINDOWS_SKYDIVE_NETWORK_AUTH_REVIEW_2026-12-28.md](WINDOWS_SKYDIVE_NETWORK_AUTH_REVIEW_2026-12-28.md).
 
 ### 04 — openSkydive (ThinkFlowLab)
 
