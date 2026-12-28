@@ -215,3 +215,17 @@ The MCP handler captured an abort generation but directly awaited `execute_tool`
 - [Eight-case Node harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f06-mcp-inflight-abort/upstream-patches/zerodrag/f06-mcp-abort.test.mjs)
 
 The three patch hunks match current upstream source exactly and have consistent line counts (10→38, 8→16, 5→48); three in-session semantic scenarios passed. The committed Node harness declares eight tests but was not run with `node --test`; Rust tests and full application validation remain NOT RUN. Scope is Stop/double-Esc only, not physical user takeover. Dropping a client request cannot roll back a Google write already accepted by the service, so remote outcome may be uncertain. Upstream is unchanged; status remains **CONFIRMED OPEN; PATCH PROPOSED**.
+
+
+## F-07 Linux MCP startup must require safety hooks for mutating modes (2026-12-28)
+
+Linux `require_hooks()` returns `None` after logging a warning when the global keyboard source is unavailable. That fallback is reasonable for the GUI, which has an on-screen Stop button, but `run_mcp()` is a headless stdio server and originally ignored the optional result before starting Drive/Background mode.
+
+A patch now makes Linux MCP Drive/Background fail closed when `HookHandle::spawn()` cannot start; Guide/Dry-Run remain read-only and may start without hooks. Windows keeps its existing fail-closed path; GUI behavior is unchanged.
+
+- [F-07 report](docs/F07_ZERODRAG_MCP_LINUX_HOOKS_REQUIRED_2026-12-28.md)
+- [Review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f07-mcp-requires-linux-hooks)
+- [Unified patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/F07-mcp-requires-linux-hooks.patch)
+- [Eight-case Node policy harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/f07-mcp-linux-hooks.test.mjs)
+
+Three patch hunks match exact live upstream source contexts and counts; eight in-session policy scenarios passed. The companion Node harness declares eight cases but was not run with `node --test`; the Rust unit test, build and Linux/Wayland runtime tests remain NOT RUN. No upstream source was modified. F-07 remains **CONFIRMED OPEN; PATCH PROPOSED**.
