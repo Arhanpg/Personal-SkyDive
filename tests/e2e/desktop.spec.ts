@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 async function openTask(page) {
   await page.getByRole("button", { name: "New task" }).first().click();
@@ -180,3 +181,19 @@ test("Take over pauses the demonstration and leaves native input inactive", asyn
   await expect(page.getByText("Operator took over")).toBeVisible();
   await expect(page.getByText("Operator has taken control")).toBeVisible();
 });
+test("home and approval flows have no automated WCAG A/AA violations", async ({ page }) => {
+  await page.goto("/");
+  const homeAudit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(homeAudit.violations, JSON.stringify(homeAudit.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })), null, 2)).toEqual([]);
+
+  await openTask(page);
+  await page.getByRole("button", { name: "Begin observation" }).click();
+  await page.getByRole("button", { name: "Request protected-action approval" }).click();
+  const approvalAudit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(approvalAudit.violations, JSON.stringify(approvalAudit.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })), null, 2)).toEqual([]);
+});
+
