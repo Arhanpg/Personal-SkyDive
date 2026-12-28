@@ -8,24 +8,29 @@
 
 This batch audits control-plane behavior across all ten preserved implementations, focusing on desktop action authorization, local bridge security, emergency stop, process supervision, network endpoint classification, and testability.
 
-Four previously tracked defects were re-confirmed against the current upstream default-branch files:
+Seven source-backed findings are now tracked in this audit (IDs F-01–F-04 and F-06–F-08; F-05 has not been assigned). The first four were re-confirmed from the original subsystem review; three more were found during current-upstream cross-file reviews:
 
-| ID | Project | Finding | Priority | Current upstream status |
+| ID | Project | Finding | Priority | Current status in Personal-SkyDive |
 |---|---|---|---:|---|
-| F-01 | Opendive — BOT-HARI-01 | Stop marker can be deleted between PID publication and watcher initialization | P2 | OPEN; patch proposal staged in Personal-SkyDive |
-| F-02 | Freefall for Windows | Escape-watcher thread creation failure is ignored while the session worker starts | P2 | OPEN; Windows failure injection pending |
-| F-03 | ZeroDrag | Hostname-prefix checks can classify remote hostname lookalikes as loopback | P3 | OPEN; parsed-URL remediation proposed |
-| F-04 | ZeroDrag | UIA worker can be returned without confirmed Job Object assignment or reader-thread startup | P3 | OPEN; native Windows lifecycle testing pending |
+| F-01 | Opendive — BOT-HARI-01 | Stop marker can be deleted between PID publication and watcher initialization | P2 | OPEN; patch + 3-case semantic harness staged on `patches/opendive-f01-stop-watcher-race` |
+| F-02 | Freefall for Windows | Escape-watcher thread creation failure is ignored while the session worker starts | P2 | OPEN; Result/readiness/ownership patch staged on `patches/freefall-f02-escape-watcher-failure`; native Windows tests pending |
+| F-03 | ZeroDrag | Hostname-prefix checks can classify remote hostname lookalikes as loopback | P3 | OPEN; parsed-URL remediation documented; Rust tests pending |
+| F-04 | ZeroDrag | UIA worker can be returned without confirmed Job Object assignment or reader-thread startup | P3 | OPEN; suspended-child supervision design and native Windows testing pending |
+| F-06 | ZeroDrag MCP | Stop/double-Esc is checked only after an in-flight MCP tool future completes; pending work is not cancelled | P2 | OPEN; abort-aware patch staged on `patches/zerodrag-f06-mcp-inflight-abort` |
+| F-07 | ZeroDrag Linux MCP | Headless Drive/Background mode can start after global keyboard safety-hook initialization fails | P2 | OPEN; fail-closed patch staged on `patches/zerodrag-f07-mcp-requires-linux-hooks` |
+| F-08 | Open Skydive / Valen | Shared bridge runtime accepts weak non-empty environment tokens despite an existing 32–256-character discovery-token contract | P3 | OPEN; shared-token patch staged on `patches/valen-f08-strong-env-bridge-token` |
 
-**No fifth high-confidence defect was promoted in this batch.** That is not a claim that the other six projects are defect-free. Several received positive control-pattern reviews and explicit regression watchpoints rather than a vulnerability finding.
+F-06 is specifically Stop/double-Esc cancellation, not physical-takeover cancellation. Cancelling the local request future cannot roll back a Gmail/Sheets write that the remote service has already accepted; the outcome can be uncertain. F-07 is Linux MCP only: Guide/Dry-Run remain read-only, Windows retains its existing fail-closed hook path, and GUI Stop behavior is unchanged. F-08 is a configuration-hardening gap for explicitly supplied tokens; it is not a claim that the randomly generated discovery token is weak.
 
-Focused tests passed from the captured source snapshots: ThinkFlow confirmation/action-gate tests **488/488**, LocalDive safety tests **550/550** under an isolated test setup with temporary stubs for unrelated GUI/runtime imports, and the independent F-01 semantic harness **3/3**. Elreco's custom-gateway test could not start because the environment lacks eventsource-parser. No complete application build, complete test suite, or native Windows failure-injection run is claimed.
+The second-pass reviews across OpenSky, Valen, Windows Skydive, ThinkFlow, LocalDive, OpenDive (elreco), and Jiwa did not produce additional confirmed defects. They recorded positive controls and focused native/runtime test gaps. That is not a claim that the remaining projects are defect-free.
+
+Tests actually executed remain limited: captured-snapshot ThinkFlow confirmation/action-gate tests **488/488**, captured-snapshot LocalDive safety tests **550/550** with temporary stubs for unrelated optional GUI/runtime imports, the F-01 isolated semantic harness **3/3**, plus in-session F-06/F-07/F-08 semantic checks described below. For F-06/F-07/F-08, committed Node harnesses declare test cases but were not run; Rust/Cargo, npm and native desktop suites remain NOT RUN. Elreco's earlier captured-snapshot custom-gateway test could not start because `eventsource-parser` was absent. No complete application build, complete project test suite, or native Windows failure-injection run is claimed.
 
 ## Scope, evidence, and limitations
 
 The ten implementations directories are audited source copies imported from the uploaded ZIP snapshots. Their UPSTREAM.md files record archive names, SHA-256 checksums, package versions where available, file counts, and licensing notes. Most archives do not contain .git metadata, so their exact originating upstream commit cannot be inferred from the ZIP alone.
 
-For F-01 through F-04, the relevant source files were additionally re-fetched from the live upstream repositories' default branches on 2026-12-28. The upstream blob identifiers are included below. The upstream repositories were readable but the connected GitHub account did not have push permission to those three repositories. No third-party upstream source was changed.
+For findings F-01 through F-04 and F-06 through F-08, relevant files were re-fetched from the current upstream default branches on 2026-12-28. The upstream blob identifiers are included in the finding reports and review notes. The connected GitHub account had read-only access to the third-party upstream repositories reviewed here; patch proposals, harnesses and reports were pushed to Personal-SkyDive only. No third-party upstream source was changed.
 
 An inline audit header is navigation metadata, not a line-by-line code explanation. This report records what was inspected and the tests that were actually run; inferred behavior and proposed test cases are labelled accordingly.
 
@@ -125,6 +130,10 @@ The repository has a separate Windows input-monitor path with stronger readiness
 
 **F-04 remains confirmed and OPEN.** Job Object creation/configuration can return None, the caller converts that to handle 0, process assignment errors are ignored, and the stdout-reader thread spawn result is discarded. The function can return SupervisedWorker without confirmed OS supervision or a reader. Errors after process creation also need explicit child termination/wait cleanup. Even checking AssignProcessToJobObject is insufficient for an absolute guarantee because the current Command::spawn() starts the process before assignment. Strict supervision requires a suspended child, assignment, then resume.
 
+**F-06 remains confirmed and OPEN.** The stdio MCP handler captures the abort generation but directly awaits `execute_tool`; it checks Stop/double-Esc only after the async call completes. A network-backed tool can therefore keep running after the user requests Stop, with up to the shared 15-second HTTP timeout before the response is changed to “Aborted”. A patch is staged on [`patches/zerodrag-f06-mcp-inflight-abort`](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f06-mcp-inflight-abort): an abort-aware Tokio select wrapper checks flag plus generation every 30 ms and drops the pending local future. Three patch hunks match live upstream source; three in-session semantic scenarios passed. Its eight-case Node harness and Rust tests were not run. Dropping the local HTTP future cannot roll back a remote write already accepted by Gmail/Sheets; remote outcome may be uncertain. The MCP path does not arm the physical-takeover signal, so the patch does not claim that behavior.
+
+**F-07 remains confirmed and OPEN.** Linux `require_hooks()` logs and returns `None` if no global keyboard source can be opened. This fallback suits the GUI, which has an on-screen Stop button, but headless stdio `run_mcp()` originally ignored the optional result and continued into Drive/Background. A patch is staged on [`patches/zerodrag-f07-mcp-requires-linux-hooks`](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f07-mcp-requires-linux-hooks): Linux mutating modes now fail closed if hooks cannot start; Guide/Dry-Run remain read-only; Windows and GUI paths are unchanged. Three source hunks match the live upstream file and eight in-session mode-policy scenarios passed. Its eight-case Node harness and Rust/Linux runtime tests were not run.
+
 **Next validation:** table-driven URL classification tests for both providers; injectable failure tests for Job Object creation/configuration/assignment, pipe extraction and reader-thread spawn; then a native Windows parent-termination integration test. No ZeroDrag Rust build or native Windows test was run in this batch.
 
 ### 08 — OpenDive (elreco/opendive)
@@ -180,22 +189,32 @@ Jiwa does not type passwords, OTPs, PINs, card numbers, Aadhaar or PAN values it
 
 ## Test execution ledger
 
-| Test group | Source snapshot | Result | Qualification |
+| Test group | Source | Result | Qualification |
 |---|---|---:|---|
-| F-01 semantic harness | Reconstructed harness in Personal-SkyDive review branch | 3 passed / 0 failed | Isolated Node.js model; not upstream TypeScript |
-| ThinkFlow test_confirmation.py + test_gate.py | Captured ThinkFlow source snapshot | 488 passed / 0 failed | Focused Python tests only |
-| LocalDive test_safety.py | Captured LocalDive source snapshot | 550 passed / 0 failed | Isolated test module; unrelated optional imports stubbed; no desktop |
-| Elreco test/custom-gateway.test.js | Captured elreco source snapshot | BLOCKED before test execution | Missing eventsource-parser dependency |
-| Freefall F-02 Windows injection | Live upstream source | NOT RUN | Requires Windows thread-failure injection |
-| ZeroDrag F-03/F-04 | Live upstream source | NOT RUN | Rust provider tests and native Windows lifecycle tests pending |
-| Other complete project suites | Ten source snapshots | NOT RUN in this batch | Import/static coverage is not runtime certification |
+| F-01 semantic harness | Personal-SkyDive review branch | 3 passed / 0 failed | Isolated source-contract model; not upstream TypeScript tests |
+| ThinkFlow confirmation + action gate | Captured snapshot | 488 passed / 0 failed | Focused Python tests only; current upstream suite not run |
+| LocalDive safety | Captured snapshot | 550 passed / 0 failed | Isolated module; unrelated optional GUI/runtime imports stubbed; no desktop |
+| F-06 MCP abort semantic checks | Live upstream patch contexts + in-session model | 3 scenarios passed | Eight Node tests declared but not run; Rust/Cargo/HTTP integration NOT RUN |
+| F-07 Linux MCP hook policy | Live upstream patch contexts + in-session model | 8 scenarios passed | Eight Node tests declared but not run; Rust/Linux/Wayland/Windows runtime tests NOT RUN |
+| F-08 bridge token policy | Live upstream shared validator + in-session values | 8 token cases checked | Four Node tests declared but not run; npm/multi-user OS tests NOT RUN |
+| OpenDive (elreco) custom-gateway attempt | Captured snapshot | BLOCKED before assertions | Missing `eventsource-parser` dependency |
+| OpenDive (elreco) MCP tests | Current upstream source inspected | NOT RUN | Three unit tests and a stdio smoke script exist; no approval/desktop runtime exercised |
+| Windows Skydive network tests | Current upstream source inspected | NOT RUN | No native Windows adapter/DNS/ACL run |
+| OpenSky / Jiwa Node tests | Current upstream source inspected | NOT RUN | URL/proxy/permissions/Guard tests inspected only |
+| ThinkFlow current-upstream suite / native driver | Current upstream source inspected | NOT RUN | Earlier 488 result applies only to captured snapshot; real reset integration pending |
+| LocalDive current-upstream suite / MCP | Current upstream source inspected | NOT RUN | Earlier 550 result applies only to captured snapshot; no current project suite run |
+| Freefall native Windows injection | Current upstream source | NOT RUN | Thread creation/readiness failure injection required |
+| ZeroDrag F-03/F-04 native Rust/Windows tests | Current upstream source | NOT RUN | URL tests, Job Object failures and suspended-process integration pending |
+| Complete application suites / desktop tests | Ten source snapshots and current-upstream files | NOT RUN | Static/source review and semantic models are not runtime certification |
 
 ## Priorities for the next engineering batch
 
-1. **F-01:** apply the patch to a writable upstream fork, then run the upstream focused test and full test script.
-2. **F-02:** prepare a Rust Result-returning startup change with an injectable spawn seam and readiness ownership.
-3. **F-03:** implement the shared parsed-URL classifier and provider tests; keep the allowed .localhost suffix policy explicit.
-4. **F-04:** design the suspended-process launcher and RAII cleanup before writing the Windows integration test.
-5. **Integrity:** obtain the original ZIP archives again and reconcile the 296 pre-existing blobs by archive member path and pre-annotation SHA-256.
+1. **F-01/F-02:** apply the staged fixes to writable forks and run TypeScript/Rust focused tests plus native Windows startup/readiness failure injection.
+2. **F-03/F-04:** implement and test the shared parsed-URL classifier; implement strict suspended-child/Job Object ownership and native parent-termination tests.
+3. **F-06:** run `cargo fmt` and `cargo test -p zerodrag-app`; add a deterministic local HTTP test for Stop during an MCP request and make remote-write uncertainty explicit.
+4. **F-07:** run Linux Wayland without `/dev/input` access; prove Drive/Background refuses startup while Guide starts read-only; verify evdev success and Windows/GUI regressions.
+5. **F-08:** run `node --test tests/bridge.test.mjs` on Linux/macOS/Windows; verify weak environment token rejection for both HTTP and private IPC, with 32/256-character boundary tests.
+6. **Cross-project native validation:** run current upstream tests and supported OS integration for Windows Skydive, OpenSky, ThinkFlow, LocalDive, OpenDive and Jiwa; prioritize stale target/approval, expiry, and cancellation races documented in each section.
+7. **Integrity:** obtain the original ZIP archives again and reconcile the 296 pre-existing blobs by archive member path and pre-annotation SHA-256.
 
-The companion safety regression matrix records subsystem, evidence, disposition, and next test for all ten projects. The four finding-specific reproduction and remediation documents remain the canonical detailed defect records.
+The companion safety regression matrix records subsystem, evidence, disposition and next test for all ten projects. Finding-specific patch proposals and expanded second-pass reports are linked from the root README and audit summary; they remain review artifacts in Personal-SkyDive and have not changed upstream third-party repositories.
