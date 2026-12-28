@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 async function createObservingSession(page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "Create a task" }).click();
   await page.getByLabel("Describe the task").fill("Inspect the sample page and prepare a draft summary for review.");
   await page.getByRole("button", { name: "Preview plan" }).click();
   await page.getByRole("button", { name: "Begin observation" }).click();
@@ -20,8 +20,9 @@ test("PWA metadata and mobile navigation are available", async ({ page }) => {
   expect(payload.display).toBe("standalone");
   await expect(page.getByRole("navigation", { name: "Mobile navigation" })).toBeVisible();
   await page.getByRole("button", { name: "More" }).click();
-  await expect(page.getByRole("menu", { name: "More navigation" })).toBeVisible();
-  await page.getByRole("menuitem", { name: "Permissions & privacy" }).click();
+  const moreNavigation = page.getByRole("navigation", { name: "More navigation" });
+  await expect(moreNavigation).toBeVisible();
+  await moreNavigation.getByRole("button", { name: "Permissions & privacy" }).click();
   await expect(page.getByRole("heading", { name: "Permissions & privacy" })).toBeVisible();
 });
 
