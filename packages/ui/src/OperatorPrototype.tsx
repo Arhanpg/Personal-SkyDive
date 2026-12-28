@@ -573,7 +573,7 @@ function SafetyStrip({ session, onPause, onStop, onTakeover, connected, surface 
       <span className="safety-strip__label">SESSION CONTEXT</span>
       <span className="safety-strip__item"><span className="safety-icon"><Icon name="shield-check" size={14} /></span><strong>{session.mode}</strong><span className="context-separator">·</span>{session.target}</span>
       <StatusBadge state={session.state} />
-      {surface === "web" && !connected ? <Badge tone="danger" icon="wifi-off">Not connected</Badge> : null}
+      {surface === "web" && !connected ? <span className="safety-strip__offline"><Badge tone="danger" icon="wifi-off">Not connected</Badge></span> : null}
     </div>
     <div className="safety-strip__controls">
       <Button size="sm" variant="secondary" icon={isPaused ? "play" : "pause"} onClick={onPause} disabled={!stateActive}>{isPaused ? "Resume" : "Pause"}</Button>
