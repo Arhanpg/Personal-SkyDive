@@ -1,0 +1,43 @@
+capability_id,name,priority,phase,platform,status,source_inspiration,dependency,acceptance_evidence,owner
+CAP-001,Typed natural-language task input,P1,7,Windows-first desktop,planned,P01-P10,session contracts,valid typed task intent,product
+CAP-002,Push-to-talk input,P1,9,Windows-first desktop,planned,P01-P10,microphone permission,explicit mic state and interrupt,product
+CAP-003,Optional continuous listening,P2,9,Windows-first desktop,planned,P01-P10,voice consent,visible opt-in and mute,product
+CAP-004,Streaming speech recognition,P1,9,Windows-first desktop,planned,P01-P10,audio pipeline,partial transcript cannot trigger consequential actions,engineering
+CAP-005,Spoken response and interruption,P2,9,Windows-first desktop,planned,P01-P10,TTS adapter,barge-in and Stop tests,engineering
+CAP-006,Multilingual commands,P1,9,Windows-first desktop,planned,P09-P10,language packs,language fixture tests,product
+CAP-007,User-selected screenshot attachment,P1,4,Windows-first desktop,planned,P01-P10,explicit file picker,scope and retention tests,engineering
+CAP-008,Mid-task steering,P1,7,Windows-first desktop,planned,P01-P10,session state machine,scope does not widen,engineering
+CAP-009,Display/window/region selection,P0,4,Windows-first desktop,planned,P01-P10,permission broker,selection and private-scope tests,engineering
+CAP-010,Timestamped screenshot capture,P0,4,Windows-first desktop,planned,P01-P10,capture adapter,freshness tests,engineering
+CAP-011,Window/process identity inventory,P0,4,Windows-first desktop,planned,P01-P10,OS adapter,PID reuse and target-switch tests,engineering
+CAP-012,Accessibility tree normalization,P0,4,Windows-first desktop,planned,P01-P10,Windows UIA,secure-field and fixture tests,engineering
+CAP-013,OCR/vision grounding,P1,4,Windows-first desktop,planned,P01-P10,observation contracts,accuracy and privacy tests,engineering
+CAP-014,Freshness-bound control references,P0,4,Windows-first desktop,planned,P01-P10,observation token,stale-target race tests,engineering
+CAP-015,Private process/window capture,P0,4,Windows-first desktop,planned,P01-P10,process identity,loss-of-target fail-closed test,engineering
+CAP-016,Deterministic local command grammar,P1,7,Windows-first desktop,planned,P01-P10,typed intent,schema and grammar tests,engineering
+CAP-017,Plan and bounded agent loop,P1,7,Windows-first desktop,planned,P01-P10,session state machine,loop and deadline tests,engineering
+CAP-018,Provider abstraction and routing,P1,7,Windows-first desktop,planned,P01-P10,provider adapters,route and fallback tests,engineering
+CAP-019,Typed tool schema validation,P0,7,Desktop + local clients,planned,P01-P10,contracts,property/fuzz tests,engineering
+CAP-020,Observe mode,P0,3-7,Windows-first desktop,planned,P01-P10,read-only mode,no mutation proof,security
+CAP-021,Guide mode with pointer hints,P1,10,Windows-first desktop,planned,P01-P10,overlay adapters,Guide has no mutation capability,product
+CAP-022,Assist mode,P1,5-7,Windows-first desktop,planned,P01-P10,local policy engine,harmless bounded action tests,security
+CAP-023,Act mode with explicit scope,P1,5-7,Windows-first desktop,planned,P01-P10,capability grants,exact scope/approval tests,security
+CAP-024,Background mode opt-in,P2,12,Windows-first desktop,planned,P01-P10,policy engine,disabled-by-default tests,security
+CAP-025,Private mode,P0,4-5,Windows-first desktop,planned,P01-P10,process binding,scope loss test,security
+CAP-026,Risk classification independent of model,P0,5,Desktop local core,planned,P01-P10,policy engine,model label spoof tests,security
+CAP-027,Always-confirm consequential actions,P0,5,Desktop local core,planned,P01-P10,approval broker,recipient/value mutation matrix,security
+CAP-028,Approval bound to exact action and target,P0,5,Desktop local core,planned,P01-P10,canonical action hash,replay/mutation tests,security
+CAP-029,Final dispatch authorization gate,P0,5-6,Desktop local core,planned,P01-P10,policy engine,fault/race tests,security
+CAP-030,Stop/Pause/takeover and input cleanup,P0,6,Windows-first desktop,planned,P01-P10,cancellation and input arbiter,queued/in-flight/held-input tests,security
+CAP-031,Single serialized input owner,P0,6,Windows-first desktop,planned,P01-P10,input arbiter,concurrency tests,engineering
+CAP-032,Post-action state verification,P0,6-7,Windows-first desktop,planned,P01-P10,observation loop,verified vs uncertain tests,quality
+CAP-033,Redacted event timeline,P1,3-7,Windows-first desktop,planned,P01-P10,event journal,canary-secret scan,engineering
+CAP-034,Isolated browser profile and semantic controls,P1,8,Windows desktop,planned,P01-P10,Playwright/CDP,profile/origin isolation tests,engineering
+CAP-035,Origin revalidation and untrusted page content,P0,8,Browser worker,planned,P01-P10,browser policy,redirect/prompt-injection tests,security
+CAP-036,Visual overlay and floating command bar,P2,10,Windows-first desktop,planned,P01-P10,UI toolkit,focus/DPI/accessibility tests,product
+CAP-037,Saved workflows and checkpoints,P1,11,Desktop local core,planned,P01-P10,SQLite journal,crash/resume tests,engineering
+CAP-038,Local MCP server,P1,11,Desktop local core,planned,P01-P10,capability contracts,malformed client/cancel tests,engineering
+CAP-039,CLI and typed SDK,P2,11,Desktop local core,planned,P01-P10,shared contracts,consumer compatibility tests,engineering
+CAP-040,Local model runtime adapter,P1,12,Windows-first desktop,planned,P01-P10,Ollama/LM Studio,hardware and privacy tests,engineering
+CAP-041,Enforced local-only routing,P0,12,Desktop local core,planned,P01-P10,central route policy,network egress suite,security
+CAP-042,Cloud pairing, web console and iOS PWA,P2,13-15,Cloud + companion,planned,P09-P10,Spring Boot control plane,auth/replay/offline tests,engineering
