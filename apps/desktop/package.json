@@ -1,0 +1,6 @@
+{
+  "name": "@personal-skydive/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tauri desktop shell; implementation begins in Phase 3."
+}
