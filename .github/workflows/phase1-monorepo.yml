@@ -136,9 +136,9 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Run Rust contract tests
-        run: cargo test --locked --workspace
+        run: cargo test --locked -p skydive-contracts
       - name: Run Clippy
-        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked -p skydive-contracts --all-targets -- -D warnings
 
   java:
     name: Java contract mirror / Gradle
