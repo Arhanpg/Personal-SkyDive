@@ -151,3 +151,14 @@ The current upstream Freefall source was re-fetched and the ignored Escape-watch
 - [Node startup-contract harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/freefall-f02-escape-watcher-failure/upstream-patches/freefall/f02-startup-contract.test.mjs)
 
 Five Node semantic tests passed. Both unified-diff hunks match the current fetched upstream source contexts, and hunk line counts are consistent. Rust compilation, Cargo tests, full git apply validation in an upstream clone, and native Windows tests remain outstanding. F-02 remains **PATCH PROPOSED**; no third-party source has been changed.
+
+
+## F-03 ZeroDrag parsed loopback URL patch proposal (2026-12-28)
+
+The current Gemini and Anthropic providers use string-prefix tests to classify loopback URLs for proxy bypass. Remote hosts such as `localhost.attacker.example` can satisfy those tests even though the parsed destination is not local. A shared parsed-host helper and provider-client rebuild change are now staged on the [F-03 review branch](https://github.com/Arhanpg/Personal-SkyDive/tree/patches/zerodrag-f03-parsed-loopback-url).
+
+- [F-03 report and validation boundary](docs/F03_ZERODRAG_PARSED_LOOPBACK_URL_PATCH_2026-12-28.md)
+- [Unified upstream patch proposal](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f03-parsed-loopback-url/upstream-patches/zerodrag/F03-parsed-loopback-url.patch)
+- [Node URL and patch-integrity harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f03-parsed-loopback-url/upstream-patches/zerodrag/f03-loopback-url.test.mjs)
+
+Seven Node harness tests passed; all eight patch hunk counts and all eight old-side contexts match the current fetched upstream files. Rust formatting, compilation, Cargo tests, a full clone-based `git apply --check`, and proxy-config integration remain NOT RUN. The upstream repository is read-only for this integration, so no ZeroDrag source was changed. F-03 remains **PATCH PROPOSED**, not PATCHED or FIX VERIFIED.
