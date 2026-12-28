@@ -1,0 +1,53 @@
+# F-07 — Linux MCP mutating modes can start without global safety hooks
+
+## Finding
+
+On Linux, `require_hooks()` returns `Option<HookHandle>`: if `HookHandle::spawn()` fails, it logs a warning and returns `None`. The GUI can retain an on-screen Stop fallback, but `run_mcp()` is a headless stdio server. It called `require_hooks()` and ignored the optional result, then continued into the configured MCP mode.
+
+The Linux hook source can fail to initialize when it cannot find usable physical `/dev/input/event*` devices and cannot use the X11 fallback (for example, in Wayland without permissions to read physical keyboard devices). The hook startup waits for initialization and returns an error when unavailable.
+
+In Guide mode the MCP server is read-only. In Drive/Background, however, it permits desktop fast actions and (subject to Turbo permission) Workspace writes. A headless server with no global Esc/Stop hook has no in-process on-screen Stop alternative, yet can still run in those mutating modes.
+
+## Positive controls
+
+- Windows `require_hooks()` already exits if safety hook initialization fails.
+- Linux GUI behavior is intentionally different because the GUI has an on-screen Stop button.
+- MCP Guide/Dry-Run modes are read-only; mutating actions are otherwise permission/mode gated.
+- The issue is specifically the Linux MCP startup policy, not a generic failure of the Linux hook implementation.
+
+## Proposed fix
+
+The patch moves MCP hook setup until after the effective mode is resolved. On Linux:
+- Drive and Background require `HookHandle::spawn()` to succeed; failure logs an error and exits before the MCP server begins reading tool calls.
+- Guide/DryRun remain available without hooks because they cannot perform desktop mutations.
+- A small policy helper and unit test pin which modes require hooks.
+
+Windows continues to use its existing fail-closed `require_hooks()` path. GUI and headless-demo hook behavior is unchanged.
+
+## Test plan
+
+Run `cargo fmt --all -- --check` and `cargo test -p zerodrag-app linux_mcp_requires_hooks_for_mutating_modes_only` on Linux. Then test two runtime configurations:
+1. Wayland / no `/dev/input` permission + MCP Drive/Background: process must exit non-zero before accepting tools.
+2. Same host + MCP Guide: server starts and only read-only tools remain available.
+
+Also test with working evdev hooks: Drive/Background starts and physical double-Esc remains effective. On Windows, verify the existing fail-closed hook requirement is unchanged. No GUI Stop behavior should change.
+
+## Current upstream evidence
+
+- `crates/zerodrag-app/src/main.rs` blob: `0648cbe274cdd1213f811fccb7dcbbc58b429fba`
+- `crates/zerodrag-win/src/linux/hooks.rs` blob: `35f133ad60437e8dbed8af9c12e316a80a102de1`
+- Linux `require_hooks()` logs and returns `None` on failure.
+- Linux `HookHandle::spawn()` fails if `Source::open()` cannot establish a keyboard source or the source becomes unavailable during startup.
+- `run_mcp()` accepts Drive/Background/Guide modes from environment/config; no UI Stop surface exists in this stdio path.
+
+## Staged artifacts
+
+- [Unified patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/F07-mcp-requires-linux-hooks.patch)
+- [Patch notes and Linux test plan](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/README.md)
+- [Eight-case policy / diff harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/zerodrag-f07-mcp-requires-linux-hooks/upstream-patches/zerodrag/f07-mcp-linux-hooks.test.mjs)
+
+## Validation boundary
+
+Both old-side source contexts and hunk counts must match the freshly fetched upstream file. The Node harness checks the mode policy and diff integrity. The Rust unit test is included but NOT RUN; Rust formatting/build, Linux runtime tests, Wayland/evdev permission tests and full-project `git apply --check` remain NOT RUN. GitHub access to upstream ZeroDrag is read-only, so no upstream source was changed.
+
+**Status: CONFIRMED OPEN; PATCH PROPOSED.** Apply to a writable fork and verify with an actual Linux/Wayland environment where physical keyboard access is denied.
