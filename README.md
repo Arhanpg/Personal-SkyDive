@@ -401,3 +401,8 @@ Every action follows observe → propose one typed operation → deterministic s
 The comparison suite covers Playwright-only, AX planning, semantic agents, visual agents and the tiered hybrid, with false-action rate and scope violations as hard quality metrics.
 
 See [Browser automation architecture benchmark](docs/BROWSER_AUTOMATION_ARCHITECTURE_BENCHMARK_2026-12-30.md).
+
+
+## Shared task and action contracts
+
+For future Boss integration, the shared v1 contracts provide TaskEnvelope, CapabilityManifest, ApprovalReceipt, TaskEvent and ArtifactRef. Local desktop/OS permission remains authoritative; a shared approval record does not bypass SkyDive's local policy engine. See [the shared contract adoption matrix](https://github.com/Arhanpg/New-Architecture-/blob/main/docs/SHARED_CONTRACT_ADOPTION_MATRIX_2026-12-30.md).
