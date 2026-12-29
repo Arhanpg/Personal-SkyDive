@@ -385,3 +385,8 @@ A third positive-control regression-hardening item is staged on [patches/thinkfl
 This proposal makes the cut/Pause/Stop integration tests run rather than silently skip when the driver dependency is missing. It does **not** prove the separate failed/late-reset Act overlap case, which still needs a deterministic driver-level test. The upstream module, full ThinkFlow suite and CI were NOT RUN; no third-party source was modified. See [Batch 6 report](docs/BATCH_6_THINKFLOW_DRIVER_CI_PROPOSAL_2026-12-28.md), [R03 patch](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/thinkflow-driver-reset-ci-coverage/upstream-patches/thinkflow/R03-driver-backed-mcp-reset-ci.patch), and [R03 harness](https://github.com/Arhanpg/Personal-SkyDive/blob/patches/thinkflow-driver-reset-ci-coverage/upstream-patches/thinkflow/r03-driver-backed-mcp-reset-ci.test.mjs).
 
 **Current overall completion:** all ten readable source trees are imported (3,953/3,953 source paths), static annotation and the second-pass ten-project review are complete, 150 unique upstream commits have been sampled, and 18 subsystem rows are recorded. Eight findings (F-01–F-08) plus three regression/CI proposals (R01–R03) are staged for upstream review. This does not mean the applications are fully verified: upstream suites/native tests and patch application remain outstanding, 296 pre-existing paths still await ZIP byte reconciliation, and 449 binary/non-UTF-8 assets remain inventoried but not imported.
+
+
+## Ecosystem architecture alignment
+
+See [the research-backed ecosystem alignment](docs/ECOSYSTEM_ALIGNMENT_2026-12.md) for cross-repository interfaces, governance and validation gates.
