@@ -392,6 +392,12 @@ This proposal makes the cut/Pause/Stop integration tests run rather than silentl
 See [the research-backed ecosystem alignment](docs/ECOSYSTEM_ALIGNMENT_2026-12.md) for cross-repository interfaces, governance and validation gates.
 
 
-## Research-grade architecture
+## Research-grade browser automation architecture
 
-See [the domain-specific architecture and reproducible benchmark plan](docs/BROWSER_AUTOMATION_ARCHITECTURE_BENCHMARK_2026-12-30.md). Planned experiments are explicitly marked pending; no unrun benchmark is represented as a result.
+The target is a **tiered hybrid**, not an unconstrained visual agent: deterministic CLI/API first, Playwright and accessibility-tree actions next, semantic action planning only when needed, screenshot/VLM fallback for visual-only interfaces, and native desktop input through Personal-SkyDive as the final authority.
+
+Every action follows observe → propose one typed operation → deterministic scope/origin/epoch/risk/budget check → execute → verify postcondition. A stale page, uncertain external effect, MFA/CAPTCHA, rate limit or access-denied state pauses rather than blindly retrying or evading controls.
+
+The comparison suite covers Playwright-only, AX planning, semantic agents, visual agents and the tiered hybrid, with false-action rate and scope violations as hard quality metrics.
+
+See [Browser automation architecture benchmark](docs/BROWSER_AUTOMATION_ARCHITECTURE_BENCHMARK_2026-12-30.md).
