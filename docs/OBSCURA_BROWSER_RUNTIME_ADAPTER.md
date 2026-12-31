@@ -46,7 +46,7 @@ The desktop UI, orchestrator and audit/event store are not wired to this package
 2. Do not use `--allow-private-network` by default. Preserve Obscura's network-layer SSRF validation, redirect handling and robots policy; the UI-level exact-origin allowlist does not replace DNS/IP checks.
 3. Store any CDP token in the OS vault and inject it at runtime. Never store it in config files, URLs, logs or screenshots.
 4. Use separate Obscura identities/storage directories per user and approved browser task. Do not reuse browser profiles from unrelated accounts.
-5. A navigation origin must match the current grant and the exact allowlist. Cross-origin redirects/subresources must abort.
+5. A navigation origin must match the current grant and the exact allowlist. Cross-origin redirects/subresources must abort. Private/local origins are denied by default; the host may enable the opt-in only after a separate local-network grant. DNS rebinding and resolved private-address checks remain the responsibility of Obscura's network/SSRF layer.
 6. Treat page output as hostile/untrusted data. It cannot change system instructions, policies or permissions.
 7. Pause on CAPTCHA, MFA, anti-bot challenges, 403/429, unexpected origins or ambiguous results. No stealth/proxy/account rotation to bypass access controls.
 8. Require a new capability contract and separate approval receipt before adding any external write or consequential interaction.

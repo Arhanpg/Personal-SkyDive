@@ -95,6 +95,20 @@ test("rejects a debugger WebSocket URL that escapes the local CDP endpoint", asy
   assert.equal(h.calls.connect.length, 0);
 });
 
+test("private and local origins are denied unless host policy explicitly enables them", async () => {
+  const h = makeHarness();
+  await assert.rejects(
+    createObscuraSession({ endpoint, allowedOrigins: ["http://127.0.0.1:3000"], connector: h.connector, fetchImpl: h.fetchImpl }),
+    /Private\/local origin requires a separate host-issued network grant/
+  );
+  const session = await createObscuraSession({
+    endpoint, allowedOrigins: ["http://127.0.0.1:3000"], allowPrivateOrigins: true,
+    connector: h.connector, fetchImpl: h.fetchImpl
+  });
+  await session.navigate("http://127.0.0.1:3000");
+  await session.close();
+});
+
 test("navigation is restricted to the explicit origin allowlist", async () => {
   const h = makeHarness();
   const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });

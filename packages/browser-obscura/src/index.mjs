@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const MAX_TIMEOUT_MS = 60_000;
 const MIN_TIMEOUT_MS = 250;
@@ -29,7 +31,27 @@ function parseEndpoint(value) {
   return url;
 }
 
-function parseAllowedOrigins(values) {
+
+function isPrivateHost(value) {
+  const host = String(value).toLowerCase().replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return true;
+  const ipVersion = isIP(host);
+  if (ipVersion === 4) {
+    const [a, b] = host.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127) || a >= 224 ||
+      (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19 || b === 51)) ||
+      (a === 203 && b === 0);
+  }
+  if (ipVersion === 6) {
+    return host === "::" || host === "::1" || host.startsWith("fc") || host.startsWith("fd") ||
+      /^fe[89ab]/.test(host) || host.startsWith("ff") || host.startsWith("::ffff:");
+  }
+  return false;
+}
+
+function parseAllowedOrigins(values, allowPrivateOrigins) {
   if (!Array.isArray(values) || values.length === 0 || values.length > 50) {
     throw new TypeError("allowedOrigins must contain between 1 and 50 explicit origins");
   }
@@ -41,9 +63,12 @@ function parseAllowedOrigins(values) {
     } catch {
       throw new TypeError(`Invalid allowed origin: ${String(value)}`);
     }
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+    if (typeof value !== "string" || !["http:", "https:"].includes(url.protocol) || url.username || url.password ||
         url.pathname !== "/" || url.search || url.hash || value.includes("*")) {
       throw new TypeError(`Allowed origin must be an exact HTTP(S) origin: ${String(value)}`);
+    }
+    if (!allowPrivateOrigins && isPrivateHost(url.hostname)) {
+      throw new Error("Private/local origin requires a separate host-issued network grant: " + url.origin);
     }
     origins.add(url.origin);
   }
@@ -51,7 +76,7 @@ function parseAllowedOrigins(values) {
   return origins;
 }
 
-function parseHttpTarget(value, allowedOrigins) {
+function parseHttpTarget(value, allowedOrigins, allowPrivateOrigins) {
   let url;
   try {
     url = new URL(value);
@@ -60,6 +85,9 @@ function parseHttpTarget(value, allowedOrigins) {
   }
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
     throw new Error("Only credential-free HTTP(S) navigation targets are allowed");
+  }
+  if (!allowPrivateOrigins && isPrivateHost(url.hostname)) {
+    throw new Error("Private/local navigation requires a separate host-issued network grant");
   }
   if (!allowedOrigins.has(url.origin)) {
     throw new Error(`Navigation origin is not in the configured allowlist: ${url.origin}`);
@@ -110,10 +138,12 @@ export async function createObscuraSession({
   fetchImpl = globalThis.fetch,
   getBearerToken,
   timeoutMs = 5_000,
-  maxSnapshotChars = 20_000
+  maxSnapshotChars = 20_000,
+  allowPrivateOrigins = false
 } = {}) {
   const endpointUrl = parseEndpoint(endpoint);
-  const origins = parseAllowedOrigins(allowedOrigins);
+  if (typeof allowPrivateOrigins !== "boolean") throw new TypeError("allowPrivateOrigins must be a boolean");
+  const origins = parseAllowedOrigins(allowedOrigins, allowPrivateOrigins);
   const timeout = boundedTimeout(timeoutMs);
   const textLimit = Number(maxSnapshotChars);
   if (!Number.isInteger(textLimit) || textLimit < 256 || textLimit > 100_000) {
@@ -167,6 +197,7 @@ export async function createObscuraSession({
         return;
       }
       if (!["http:", "https:"].includes(requestUrl.protocol) ||
+          (!allowPrivateOrigins && isPrivateHost(requestUrl.hostname)) ||
           !origins.has(requestUrl.origin)) {
         await route.abort("blockedbyclient");
         return;
@@ -187,7 +218,7 @@ export async function createObscuraSession({
       allowedOrigins: Object.freeze([...origins]),
       async navigate(target) {
         await ensureOpen();
-        const url = parseHttpTarget(target, origins);
+        const url = parseHttpTarget(target, origins, allowPrivateOrigins);
         const response = await page.goto(url.toString(), {
           waitUntil: "domcontentloaded",
           timeout
