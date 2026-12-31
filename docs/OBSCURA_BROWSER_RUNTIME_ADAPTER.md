@@ -22,7 +22,7 @@ Obscura is used here as a **headless browser backend**, not as a consumer Chrome
 - idempotent context/connection cleanup;
 - deterministic tests with fake CDP/browser objects.
 
-The adapter requires a live domain-scoped `browser.read` grant plus a host-provided permission-broker callback before any CDP network request. It deliberately exposes only `navigate`, `snapshot` and `close`. It does not expose arbitrary JavaScript execution, cookies, localStorage, upload/download, clicking, forms, account changes or publishing.
+The adapter requires a live domain-scoped browser.read grant plus a host-provided permission-broker callback before any CDP network request. Grant expiry, revocation/scope fields and broker authorization are rechecked before each navigation and text snapshot. It deliberately exposes only `navigate`, `snapshot` and `close`. It does not expose arbitrary JavaScript execution, cookies, localStorage, upload/download, clicking, forms, account changes or publishing.
 
 ## Architecture boundary
 

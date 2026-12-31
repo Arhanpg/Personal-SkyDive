@@ -25,6 +25,15 @@ if (Test-Path $StatePath) {
   if ($ExistingProcess) {
     throw "A Personal-SkyDive-managed Obscura process is already recorded for port $Port (PID $($ExistingState.processId))."
   }
+  $OldSessionPath = [System.IO.Path]::GetFullPath([string]$ExistingState.sessionDataPath)
+  $DataRootFull = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd("\\") + "\\"
+  if (-not $OldSessionPath.StartsWith($DataRootFull, [StringComparison]::OrdinalIgnoreCase) -or
+      (Split-Path -Leaf $OldSessionPath) -notlike "session-*") {
+    throw "Stale Obscura state points outside the managed session-data directory. Refusing cleanup."
+  }
+  if (Test-Path -LiteralPath $OldSessionPath) {
+    Remove-Item -LiteralPath $OldSessionPath -Recurse -Force
+  }
   Remove-Item -LiteralPath $StatePath -Force
 }
 $Manifest = Get-Content -Raw -LiteralPath $ManifestPath | ConvertFrom-Json

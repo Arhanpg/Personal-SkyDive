@@ -241,3 +241,19 @@ test("rechecks the domain grant before each navigation and snapshot", async () =
   assert.equal(approvals, 3);
   await session.close();
 });
+
+test("rejects a browser.read grant whose domain does not match the allowlisted origin", async () => {
+  const h = makeHarness();
+  const mismatched = grantOptions({
+    capabilityGrant: {
+      ...grantOptions().capabilityGrant,
+      targetScope: { kind: "domain", identity: "other.example" }
+    }
+  });
+  await assert.rejects(
+    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...mismatched }),
+    /does not match the requested browser origin/
+  );
+  assert.equal(h.calls.fetch.length, 0);
+  assert.equal(h.calls.connect.length, 0);
+});

@@ -31,7 +31,7 @@ try {
 
 - The CDP service endpoint must be loopback-only and is checked before connection.
 - Browser navigation and every routed subresource must match one exact configured origin.
-- Every session requires a live domain-scoped `browser.read` capability grant and a host-provided permission-broker callback before any CDP network request.
+Every session requires a live domain-scoped browser.read capability grant and a host-provided permission-broker callback. The grant is revalidated before every navigation and text snapshot.
 - Private/local origins are always denied by this read-only provider. Local application access requires a separate provider and security review.
 - HTTP redirects to an unapproved origin are blocked by the request router.
 - No browser profile, cookie, localStorage, arbitrary JavaScript evaluation, downloads, uploads, clicks, forms, publishing or messaging API is exposed.
