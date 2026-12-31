@@ -95,6 +95,7 @@
     "upstream_uri": null,
     "upstream_revision": null,
     "license_spdx": null,
-    "content_sha256": null
+    "content_sha256": null,
+    "license_status": "UNKNOWN"
   }
 }
