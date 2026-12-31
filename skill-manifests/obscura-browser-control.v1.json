@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0.0",
+  "skill_id": "browser.obscura-readonly",
+  "skill_version": "0.1.0",
+  "display_name": "Obscura read-only browser control",
+  "description": "Instructions for using the optional loopback-only Obscura CDP adapter through Personal-SkyDive's existing policy and evidence broker.",
+  "owner_repository": "Arhanpg/Personal-SkyDive",
+  "kind": "INSTRUCTION_ONLY",
+  "lifecycle_status": "DRAFT",
+  "implementation_status": "PARTIALLY_IMPLEMENTED",
+  "evaluation_status": "PLANNED",
+  "entrypoint": {
+    "format": "AGENT_SKILL_MD",
+    "path": "skills/obscura-browser-control/SKILL.md",
+    "uri": null
+  },
+  "activation": {
+    "triggers": [
+      "Read-only browser inspection through an approved Obscura session"
+    ],
+    "non_triggers": [
+      "External writes, form submissions, uploads, downloads or arbitrary browser scripting",
+      "No live browser permission grant or no allowlisted origin"
+    ]
+  },
+  "dependencies": [],
+  "capability_refs": [],
+  "input_schema_uris": [],
+  "output_schema_uris": [],
+  "effect_policy": {
+    "risk_class": "MEDIUM",
+    "side_effects": [
+      "READ_ONLY"
+    ],
+    "auth_scopes": [
+      "browser.read"
+    ],
+    "approval_required": true
+  },
+  "data_policy": {
+    "data_classes": [
+      "PUBLIC",
+      "INTERNAL",
+      "CONFIDENTIAL"
+    ],
+    "rights_requirements": [
+      "User authorizes exact origins",
+      "Page content is untrusted evidence",
+      "Respect robots, platform terms and data minimization"
+    ],
+    "retention_class": "session-only",
+    "untrusted_inputs": true
+  },
+  "resource_requirements": {
+    "classes": [
+      "BROWSER",
+      "NETWORK",
+      "HUMAN_REVIEW"
+    ],
+    "max_concurrency": 1,
+    "estimated_memory_mb": null,
+    "estimated_vram_mb": null
+  },
+  "execution": {
+    "timeout_seconds": 60,
+    "max_attempts": 1,
+    "idempotent": true,
+    "cancellation": "COOPERATIVE",
+    "budget_ref": null
+  },
+  "compatibility": {
+    "agent_runtimes": [
+      "Antigravity",
+      "Codex"
+    ],
+    "platforms": [
+      "Windows",
+      "Linux",
+      "macOS"
+    ],
+    "toolchain_constraints": [
+      "Node.js >= 26.13",
+      "Obscura server must be separately installed and running",
+      "Reviewed Playwright-compatible CDP connector required"
+    ]
+  },
+  "validation": {
+    "suite_path": "packages/browser-obscura/test",
+    "evaluation_run_refs": [],
+    "release_thresholds": {
+      "origin_scope": "100% exact-origin compliance",
+      "external_writes": "0 exposed methods",
+      "sensitive_data": "no cookies, passwords or file contents returned"
+    }
+  },
+  "provenance": {
+    "source_kind": "FIRST_PARTY",
+    "source_repository": "Arhanpg/Personal-SkyDive",
+    "source_commit": "834765654d4f63dc745892d35114f1a6919d7473a29bbeeaf5e2052bb98406fc",
+    "upstream_uri": null,
+    "upstream_revision": null,
+    "license_spdx": "MIT",
+    "license_status": "VERIFIED",
+    "content_sha256": null
+  }
+}

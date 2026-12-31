@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "personal-skydive.obscura-readonly",
+  "pack_version": "0.1.0",
+  "display_name": "Personal-SkyDive Obscura read-only browser pack",
+  "owner_repository": "Arhanpg/Personal-SkyDive",
+  "activation": {
+    "triggers": [
+      "Read-only inspection of an explicitly authorized page via the local Obscura CDP service"
+    ],
+    "non_triggers": [
+      "Posting, messaging, form submission, payment, account changes, downloads or uploads",
+      "Remote browser endpoints or unrestricted web browsing"
+    ]
+  },
+  "skills": [
+    {
+      "skill_id": "browser.obscura-readonly",
+      "version_range": "0.1.0",
+      "requirement": "REQUIRED",
+      "precedence": 100,
+      "reason": "Defines the exact read-only adapter and permission boundary."
+    }
+  ],
+  "conflict_policy": "BLOCK_AND_ESCALATE",
+  "context_budget_tokens": 6000,
+  "approval_inheritance": "MOST_RESTRICTIVE_WINS",
+  "capability_refs": [],
+  "phase_ids": [
+    "BROWSER_PROVIDER_ADAPTER",
+    "BROWSER_POLICY_AND_EVIDENCE",
+    "BROWSER_RELEASE_GATE"
+  ],
+  "tool_allowlist": [],
+  "notes": "Instruction pack only. The adapter package exists but is not yet registered as a callable Personal-SkyDive capability or wired into the desktop permission broker."
+}
