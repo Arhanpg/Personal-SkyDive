@@ -411,3 +411,10 @@ For future Boss integration, the shared v1 contracts provide TaskEnvelope, Capab
 ## Repository execution plan
 
 Follow the [Independent execution plan](docs/INDEPENDENT_EXECUTION_PLAN_2026-12-31.md) for phase-by-phase standalone development, prerequisites, exit criteria and Boss integration readiness.
+
+
+## Project-owned skill
+
+- [skills/personal-skydive-control/SKILL.md](skills/personal-skydive-control/SKILL.md) — Native-permission and safe desktop/browser control skill.
+- [SkillManifest](skills/personal-skydive-control/skill-manifest.json) — draft metadata; implementation/evaluation state remains documented/planned until tested.
+- Generic skill dependencies and cross-repository routing are documented in [the ecosystem skill matrix](https://github.com/Arhanpg/Skills.md-/blob/main/docs/ECOSYSTEM_SKILL_ROUTING_MATRIX_2026-12-31.md).
