@@ -1,0 +1,100 @@
+{
+  "schema_version": "1.0.0",
+  "skill_id": "windows-skydive.desktop-operator",
+  "skill_version": "0.1.0",
+  "display_name": "Windows SkyDive Desktop Operator",
+  "description": "Control user-selected Windows applications, browsers and monitors through the Windows Skydive MCP surface, preferring accessibility observation and requiring scoped permissions, fresh visual state and approved input actions.",
+  "owner_repository": "Arhanpg/Personal-SkyDive",
+  "kind": "INSTRUCTION_ONLY",
+  "lifecycle_status": "AVAILABLE",
+  "implementation_status": "DOCUMENTED",
+  "evaluation_status": "PLANNED",
+  "entrypoint": {
+    "format": "AGENT_SKILL_MD",
+    "path": "implementations/03-windows-skydive/source/SKILL.md",
+    "uri": "https://github.com/Arhanpg/Personal-SkyDive/blob/main/implementations/03-windows-skydive/source/SKILL.md"
+  },
+  "activation": {
+    "triggers": [
+      "Control user-selected Windows applications, browsers and monitors through the Windows Skydive MCP surface, preferring accessibility observation and requiring scoped permissions, fresh visual state and approved input actions."
+    ],
+    "non_triggers": [
+      "Inspect credential stores or transmit passwords, one-time codes or reusable credentials",
+      "Repeat an input action when its outcome is uncertain",
+      "Act on a different PC or browser than the user-selected connection."
+    ]
+  },
+  "dependencies": [],
+  "capability_refs": [],
+  "input_schema_uris": [],
+  "output_schema_uris": [],
+  "effect_policy": {
+    "risk_class": "CRITICAL",
+    "side_effects": [
+      "READ_ONLY",
+      "LOCAL_MUTATION",
+      "EXTERNAL_WRITE",
+      "DESTRUCTIVE"
+    ],
+    "auth_scopes": [],
+    "approval_required": true
+  },
+  "data_policy": {
+    "data_classes": [
+      "PUBLIC",
+      "INTERNAL",
+      "CONFIDENTIAL",
+      "PERSONAL"
+    ],
+    "rights_requirements": [
+      "Use only authorized repositories, accounts, systems, sources and media; preserve provenance and respect access, privacy and retention boundaries."
+    ],
+    "retention_class": null,
+    "untrusted_inputs": true
+  },
+  "resource_requirements": {
+    "classes": [
+      "CPU",
+      "BROWSER",
+      "HUMAN_REVIEW"
+    ],
+    "max_concurrency": 1,
+    "estimated_memory_mb": null,
+    "estimated_vram_mb": null
+  },
+  "execution": {
+    "timeout_seconds": 1800,
+    "max_attempts": 1,
+    "idempotent": false,
+    "cancellation": "COOPERATIVE",
+    "budget_ref": null
+  },
+  "compatibility": {
+    "agent_runtimes": [
+      "ChatGPT",
+      "Codex",
+      "Antigravity"
+    ],
+    "platforms": [
+      "Windows",
+      "Linux",
+      "macOS"
+    ],
+    "toolchain_constraints": []
+  },
+  "validation": {
+    "suite_path": null,
+    "evaluation_run_refs": [],
+    "release_thresholds": {},
+    "last_evaluated_at": null
+  },
+  "provenance": {
+    "source_kind": "FIRST_PARTY",
+    "source_repository": "Arhanpg/Personal-SkyDive",
+    "source_commit": null,
+    "upstream_uri": null,
+    "upstream_revision": null,
+    "license_spdx": null,
+    "content_sha256": null
+  }
+}
