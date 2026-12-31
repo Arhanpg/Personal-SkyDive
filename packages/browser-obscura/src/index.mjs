@@ -165,6 +165,8 @@ export async function createObscuraSession({
   const versionResponse = await fetchImpl(versionUrl, {
     method: "GET",
     headers,
+    credentials: "omit",
+    cache: "no-store",
     redirect: "error",
     signal: makeAbortSignal(timeout)
   });
@@ -177,7 +179,8 @@ export async function createObscuraSession({
   let connection;
   let context;
   try {
-    connection = await connector.connectOverCDP(endpointUrl.toString(), {
+    // Obscura exposes CDP through the WebSocket advertised by /json/version.
+    connection = await connector.connectOverCDP(websocketUrl, {
       headers,
       timeout
     });

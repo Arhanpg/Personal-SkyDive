@@ -76,8 +76,10 @@ test("checks the CDP version endpoint and connects with loopback WebSocket", asy
   });
   assert.equal(h.calls.fetch[0].url, "http://127.0.0.1:9222/json/version");
   assert.equal(h.calls.fetch[0].options.headers.Authorization, `Bearer ${"x".repeat(40)}`);
-  assert.equal(h.calls.connect[0].url, endpoint);
+  assert.equal(h.calls.connect[0].url, "ws://127.0.0.1:9222/devtools/browser/fixture");
   assert.equal(h.calls.connect[0].options.headers.Authorization, `Bearer ${"x".repeat(40)}`);
+  assert.equal(h.calls.fetch[0].options.credentials, "omit");
+  assert.equal(h.calls.fetch[0].options.cache, "no-store");
   assert.equal(session.provider, "obscura");
   assert.equal(session.mode, "read_only");
   await session.close();
@@ -173,7 +175,7 @@ test("Playwright connector refuses invalid browser adapters", () => {
   const connector = createPlaywrightCdpConnector({
     async connectOverCDP(url) {
       connected++;
-      assert.equal(url, endpoint);
+      assert.equal(url, "ws://127.0.0.1:9222/devtools/browser/fixture");
       return { async close() { closed++; } };
     }
   });

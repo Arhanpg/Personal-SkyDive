@@ -56,7 +56,7 @@ The desktop UI, orchestrator and audit/event store are not wired to this package
 
 Follow the pinned Obscura `docs/Installation.md`, `docs/Build-from-source.md`, `docs/Connect-Puppeteer-or-Playwright.md`, `docs/Use-the-MCP-server.md` and `docs/Run-in-production-at-scale.md` when installing/building the browser service. The upstream binary/service is intentionally not vendored or automatically launched by this package.
 
-The consuming host should inject a reviewed Playwright `chromium.connectOverCDP` connector. The browser engine must pass the Personal-SkyDive browser contract suite on the actual supported operating systems before being added to the capability catalogue as HEALTHY.
+The consuming host should inject a reviewed Playwright `chromium.connectOverCDP` connector. The adapter obtains `/json/version`, validates the advertised WebSocket host/port against the local endpoint, and passes that exact `ws://.../devtools/browser/...` URL to Playwright; the upstream API expects the WebSocket URL rather than the bare HTTP origin. The browser engine must pass the Personal-SkyDive browser contract suite on the actual supported operating systems before being added to the capability catalogue as HEALTHY.
 
 ## Tests and release gates
 
