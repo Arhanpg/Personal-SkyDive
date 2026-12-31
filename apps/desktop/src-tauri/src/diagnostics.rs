@@ -1,7 +1,8 @@
 use serde::Serialize;
 
 // Keep the shared wire vocabulary explicit: not_queried, not_implemented and not_initialized.
-#[allow(clippy::enum_variant_names)]
+// `NotQueried` is part of the stable readiness contract but is not emitted by this phase's adapter inventory.
+#[allow(dead_code, clippy::enum_variant_names)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ReadinessStatus {
@@ -10,6 +11,9 @@ pub enum ReadinessStatus {
     NotInitialized,
 }
 
+// Future OS-probe outcomes stay in the wire enum before the permission broker can construct them.
+// The current snapshot must remain `NotQueried` until a native probe provides evidence.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PermissionStatus {
