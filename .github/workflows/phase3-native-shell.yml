@@ -104,7 +104,7 @@ jobs:
         run: pnpm --filter @personal-skydive/desktop tauri:build
 
       - name: Upload native Windows executable
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phase3-windows-native-executable
           path: target/release/personal-skydive-desktop.exe
@@ -115,7 +115,7 @@ jobs:
         run: git diff --exit-code -- Cargo.lock pnpm-lock.yaml
 
       - name: Upload validated checked-in lockfiles
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phase3-validated-lockfiles
           path: |

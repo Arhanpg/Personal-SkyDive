@@ -91,7 +91,7 @@ jobs:
 
       - name: Upload generated pnpm lockfile for review
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phase2-generated-pnpm-lockfile
           path: pnpm-lock.yaml
@@ -100,7 +100,7 @@ jobs:
 
       - name: Upload Playwright screenshots, traces and report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phase2-playwright-evidence
           path: |
