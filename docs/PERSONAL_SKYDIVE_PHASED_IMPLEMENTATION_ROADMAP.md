@@ -89,6 +89,7 @@ The roadmap puts **screen observation before input**, and **safety authorization
 
 ## Phase 3 — Desktop shell, onboarding, permission broker and diagnostics
 
+**Implementation status:** The initial Tauri 2 desktop shell and onboarding/readiness surface are implemented on `phase3/native-desktop-shell` and tracked in [PR #15](https://github.com/Arhanpg/Personal-SkyDive/pull/15). The shell provides Rust-owned startup/tray lifecycle and one read-only diagnostics IPC command. The Device setup screen explains readiness and lets the user select a session-only safe-start mode; it does not request permissions or perform OS permission probes. The earlier PR-head CI exposed a Rust formatting issue and a TypeScript navigation-icon type mismatch. Both fixes are committed on the branch; the reconciled branch must pass fresh CI before this phase is treated as merged. Actual permission-broker probes, screen/UIA capture, input injection, microphone access, SQLite persistence, and manual Windows tray/WebView2 acceptance remain outstanding. The Obscura adapter is a separate experimental read-only provider and is not yet wired to the native shell or Boss-Agent.
 **Goal:** run a real desktop app that explains capabilities without yet performing arbitrary input.
 
 **Deliverables**

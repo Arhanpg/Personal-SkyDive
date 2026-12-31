@@ -26,7 +26,10 @@
     "browser:obscura:verify": "pnpm browser:obscura:test && pnpm contracts:check && pnpm contracts:test",
     "browser:obscura:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/setup.ps1",
     "browser:obscura:start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/start.ps1",
-    "browser:obscura:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/stop.ps1"
+    "browser:obscura:stop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/stop.ps1",
+    "desktop:native:dev": "pnpm --filter @personal-skydive/desktop tauri:dev",
+    "desktop:native:build": "pnpm --filter @personal-skydive/desktop tauri:build",
+    "native:check": "node scripts/verify-native-boundary.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

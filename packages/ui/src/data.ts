@@ -6,7 +6,7 @@ export type SessionState =
 
 export type ViewKey =
   | "home" | "new-task" | "plan" | "live" | "approval" | "history"
-  | "workflows" | "connections" | "privacy" | "diagnostics" | "components";
+  | "workflows" | "connections" | "privacy" | "diagnostics" | "components" | "onboarding";
 
 export interface DemoEvent {
   id: string;

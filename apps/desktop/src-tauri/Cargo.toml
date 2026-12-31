@@ -1,0 +1,23 @@
+[package]
+name = "personal-skydive-desktop"
+version = "0.3.0"
+description = "Windows-first native shell for Personal-SkyDive."
+authors = ["Personal-SkyDive contributors"]
+edition = "2024"
+license = "MIT"
+rust-version = "1.101"
+publish = false
+
+[lib]
+name = "personal_skydive_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.8.1" }
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+tauri = { version = "=2.13.1", features = ["tray-icon"] }
+
+[lints]
+workspace = true

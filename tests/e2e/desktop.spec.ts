@@ -207,3 +207,30 @@ test("uncertain outcome cannot be resumed or taken over until reconciled", async
   await expect(page.getByText("Uncertain", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("status")).toContainText("needs reconciliation");
 });
+
+test("browser preview never claims native permissions or adapters are ready", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Diagnostics" }).click();
+  await expect(page.getByText("Browser preview · no native shell")).toBeVisible();
+  await expect(page.getByText("Screen permission")).toBeVisible();
+  await expect(page.getByText("Not queried").first()).toBeVisible();
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Permissions & privacy" }).click();
+  await expect(page.getByText("Browser preview · no native permission API is available.").first()).toBeVisible();
+  await expect(page.getByText("Screen recording / capture")).toBeVisible();
+});
+
+test("Device setup exposes honest permission outcomes without requesting access", async ({ page }) => {
+  await page.goto("/");
+  const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+  await navigation.getByRole("button", { name: "Device setup" }).click();
+  await expect(page.getByRole("heading", { name: "Device setup" })).toBeVisible();
+  await expect(page.getByText("Browser preview · native platform not queried")).toBeVisible();
+  await expect(page.getByText("No permission request has been made")).toBeVisible();
+  await expect(page.getByText("Not queried").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Request permission|Grant access|Enable capture/i })).toHaveCount(0);
+  const observe = page.getByRole("button", { name: /Observe/ });
+  await observe.click();
+  await expect(observe).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Continue to first task" }).click();
+  await expect(page.getByRole("heading", { name: "New task" })).toBeVisible();
+});

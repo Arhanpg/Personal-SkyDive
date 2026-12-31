@@ -13,6 +13,8 @@ const gradleCatalog = await read("gradle/libs.versions.toml");
 const rootPackage = JSON.parse(await read("package.json"));
 const wrapper = await read("gradle/wrapper/gradle-wrapper.properties");
 const rust = await read("rust-toolchain.toml");
+const tauriCargo = await read("apps/desktop/src-tauri/Cargo.toml");
+const desktopPackage = JSON.parse(await read("apps/desktop/package.json"));
 
 assert.equal((await read(".nvmrc")).trim(), versions.runtimes.node, "Node pin drift");
 assert.equal((await read(".java-version")).trim(), versions.runtimes.java, "Java pin drift");
@@ -26,6 +28,10 @@ assert.equal(uiPackage.devDependencies["react-dom"], versions.applicationFramewo
 assert.match(workspace, /^pmOnFail: ignore$/m, "pnpm lockfile bootstrap policy missing");
 assert.match(workspace, /^engineStrict: true$/m, "strict engine enforcement missing");
 assert.ok(rust.includes(`channel = "${versions.runtimes.rust}"`), "Rust pin drift");
+assert.ok(tauriCargo.includes(`tauri = { version = "=${versions.nativeFrameworks.tauriRust}"`), "Tauri Rust version drift");
+assert.ok(tauriCargo.includes(`tauri-build = { version = "=${versions.nativeFrameworks.tauriBuild}"`), "tauri-build version drift");
+assert.equal(desktopPackage.devDependencies["@tauri-apps/cli"], versions.nativeFrameworks.tauriCli, "Tauri CLI version drift");
+assert.equal(desktopPackage.dependencies["@tauri-apps/api"], versions.nativeFrameworks.tauriApi, "Tauri API version drift");
 assert.ok(wrapper.includes(`gradle-${versions.runtimes.gradle}-bin.zip`), "Gradle wrapper version drift");
 assert.ok(wrapper.includes("distributionSha256Sum="), "Gradle wrapper checksum missing");
 for (const [key, value] of Object.entries({
