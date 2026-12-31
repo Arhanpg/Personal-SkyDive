@@ -89,3 +89,12 @@ Do not start Boss integration until the repository provides:
 ## Phase tracking record
 
 Track each phase with one of: **NOT STARTED, IN PROGRESS, BLOCKED, PASS, FAIL**. A phase can be marked PASS only with commit SHA, exact test commands, environment/tool versions and retained test evidence. Keep planned work separate from verified functionality.
+
+
+## SkillPack and future architecture references
+
+- [Repository phase SkillPack](../skill-packs/phase-skill-pack.v1.json)
+- [Append-only post-roadmap architecture extensions](POST_ROADMAP_ARCHITECTURE_EXTENSIONS_2027.md)
+- [Central skill adoption and governance programme](https://github.com/Arhanpg/Skills.md-/blob/main/docs/SKILL_ADOPTION_AND_PHASE_EXTENSION_2026-12-31.md)
+
+The SkillPack is a phase-selection overlay, not proof of runtime skill loading or callable capability readiness. Preserve the canonical phase numbering above.
