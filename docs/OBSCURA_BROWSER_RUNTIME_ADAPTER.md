@@ -1,6 +1,6 @@
 # Obscura browser runtime adapter
 
-**Status:** experimental read-only adapter package; not yet a registered or UI-wired Personal-SkyDive capability.
+**Status:** experimental read-only adapter package; pinned Obscura build/start scripts are provided, but desktop UI/permission-broker wiring and live browser tests remain incomplete.
 
 ## Upstream source
 
@@ -85,3 +85,24 @@ Before production activation, also require:
 | Obscura binary installation/build | Not performed |
 | Live browser integration tests | Not run |
 | Capability catalogue HEALTHY status | Not claimed |
+
+
+## Pinned local runtime scripts
+
+On Windows, from the repository root:
+
+```powershell
+.\scripts\obscura\build-pinned.ps1
+```
+
+This fetches the exact Obscura commit recorded in `upstream/OBSCURA_SOURCE_LOCK.json`, builds the rendering-enabled `obscura-cli` release binary and prints the resulting binary SHA-256.
+
+Start the local CDP service in a separate terminal:
+
+```powershell
+.\scripts\obscura\start-local.ps1
+```
+
+The start script binds to `127.0.0.1:9222`, uses an isolated Personal-SkyDive storage directory and clears the private-network override. Do not enable `--allow-private-network` or bind to a public interface. The build and start commands have not been executed in this hosted PR workflow.
+
+On Linux/macOS, install/build the same pinned revision following the upstream build guide, then use `scripts/obscura/start-local.sh` with a locally installed `obscura` binary.

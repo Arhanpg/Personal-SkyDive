@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0.0",
+  "upstream": "https://github.com/h4ckf0r0day/obscura",
+  "revision": "d7f03a4f6effda4907c6ea2464120dc30bff32c5",
+  "license": "Apache-2.0",
+  "build_target": "obscura-cli --bins --features render",
+  "runtime": "CDP WebSocket, loopback 127.0.0.1:9222",
+  "source_acquisition": "git clone --no-checkout; fetch the pinned commit; detached checkout",
+  "runtime_policy": {
+    "allow_private_network": false,
+    "bind": "127.0.0.1",
+    "external_writes": false,
+    "agent_surface": "read-only adapter only"
+  },
+  "notes": [
+    "Full source is fetched at build time from the exact pinned commit, not vendored as an unverified copy.",
+    "Do not execute unreviewed upstream hooks or MCP tools.",
+    "The upstream service exposes more browser operations; Personal-SkyDive intentionally exposes only the read-only adapter."
+  ]
+}
