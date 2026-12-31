@@ -203,3 +203,14 @@ These are direct code entry points to use during design review. Each project als
 - A public plugin marketplace before capability/version contracts and sandboxing exist.
 - Native iOS computer-use automation. The requested first mobile product is an iOS PWA companion, not a native iOS desktop-control agent.
 - "Works on every desktop OS" claims before each OS adapter has passed its own test matrix.
+
+
+## Experimental browser provider: Obscura
+
+| Provider | Contract | Current implementation status | Release status |
+|---|---|---|---|
+| Obscura | Loopback CDP browser backend; exact domain allowlist; read-only navigate and visible-text snapshot | Source-pinned; read-only adapter package, fake tests and Windows setup/start/stop scripts committed. Not wired into the desktop UI, session orchestrator, evidence ledger or persistent permission broker. | DRAFT / NOT HEALTHY |
+
+The Obscura provider is optional and must be invoked only through a live Personal-SkyDive domain-scoped browser.read grant and broker approval. The host must revalidate the grant before every navigation and observation. Private/local target origins, file URLs, downloads, uploads, arbitrary JavaScript, clicks, form submission, publishing and messaging are not exposed by this provider.
+
+Run the optional local service only after reviewing [the Obscura Windows runtime setup](OBSCURA_WINDOWS_RUNTIME_SETUP.md). A successful source build or a passing fake-adapter test does not mark the provider HEALTHY. Live CDP/SSRF/origin isolation, cancellation, evidence-redaction and desktop end-to-end tests are still release gates.

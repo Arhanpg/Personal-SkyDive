@@ -4,6 +4,24 @@ import { createObscuraSession, createPlaywrightCdpConnector } from "../src/index
 
 const origin = "https://example.test";
 const endpoint = "http://127.0.0.1:9222";
+const websocketEndpoint = "ws://127.0.0.1:9222/devtools/browser/fixture";
+
+function grantOptions(extra = {}) {
+  return {
+    capabilityGrant: {
+      grantId: "test-grant",
+      subjectId: "test-user",
+      targetScope: { kind: "domain", identity: "example.test" },
+      operations: ["browser.read"],
+      modes: ["observe"],
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      revoked: false
+    },
+    authorizeBrowserRead: async ({ origin: target }) =>
+      target === origin ? { outcome: "allow", policyVersion: "test" } : { outcome: "deny" },
+    ...extra
+  };
+}
 
 function makeHarness({ text = "Safe page text", title = "Fixture" } = {}) {
   const calls = { fetch: [], connect: [], navigations: [], aborted: [], continued: [], contextClosed: 0, disconnected: 0 };
@@ -72,11 +90,12 @@ test("checks the CDP version endpoint and connects with loopback WebSocket", asy
     allowedOrigins: [origin],
     connector: h.connector,
     fetchImpl: h.fetchImpl,
-    getBearerToken: async () => "x".repeat(40)
+    getBearerToken: async () => "x".repeat(40),
+    ...grantOptions()
   });
   assert.equal(h.calls.fetch[0].url, "http://127.0.0.1:9222/json/version");
   assert.equal(h.calls.fetch[0].options.headers.Authorization, `Bearer ${"x".repeat(40)}`);
-  assert.equal(h.calls.connect[0].url, endpoint);
+  assert.equal(h.calls.connect[0].url, websocketEndpoint);
   assert.equal(h.calls.connect[0].options.headers.Authorization, `Bearer ${"x".repeat(40)}`);
   assert.equal(session.provider, "obscura");
   assert.equal(session.mode, "read_only");
@@ -89,33 +108,27 @@ test("rejects a debugger WebSocket URL that escapes the local CDP endpoint", asy
     webSocketDebuggerUrl: "ws://attacker.example/devtools/browser/fixture"
   }), { status: 200 });
   await assert.rejects(
-    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl }),
+    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() }),
     /does not match the local service origin/
   );
   assert.equal(h.calls.connect.length, 0);
 });
 
-test("private and local origins are denied unless host policy explicitly enables them", async () => {
+test("private and local origins are denied by the read-only provider", async () => {
   const h = makeHarness();
   await assert.rejects(
-    createObscuraSession({ endpoint, allowedOrigins: ["http://127.0.0.1:3000"], connector: h.connector, fetchImpl: h.fetchImpl }),
+    createObscuraSession({ endpoint, allowedOrigins: ["http://127.0.0.1:3000"], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() }),
     /Private\/local origin requires a separate host-issued network grant/
   );
   await assert.rejects(
-    createObscuraSession({ endpoint, allowedOrigins: ["http://[::1]:3000"], connector: h.connector, fetchImpl: h.fetchImpl }),
+    createObscuraSession({ endpoint, allowedOrigins: ["http://[::1]:3000"], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() }),
     /Private\/local origin requires a separate host-issued network grant/
   );
-  const session = await createObscuraSession({
-    endpoint, allowedOrigins: ["http://127.0.0.1:3000"], allowPrivateOrigins: true,
-    connector: h.connector, fetchImpl: h.fetchImpl
-  });
-  await session.navigate("http://127.0.0.1:3000");
-  await session.close();
 });
 
 test("navigation is restricted to the explicit origin allowlist", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() });
   await assert.rejects(session.navigate("https://other.example/path"), /not in the configured allowlist/);
   assert.equal(h.calls.navigations.length, 0);
   const result = await session.navigate(`${origin}/docs`);
@@ -126,7 +139,7 @@ test("navigation is restricted to the explicit origin allowlist", async () => {
 
 test("request routing blocks unapproved origins and non-HTTP schemes", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() });
   const callRoute = async (url) => {
     let result = "";
     await h.calls.routeHandler({
@@ -145,7 +158,7 @@ test("request routing blocks unapproved origins and non-HTTP schemes", async () 
 test("snapshots return bounded visible text and mark page content untrusted", async () => {
   const h = makeHarness({ text: "A".repeat(500), title: "A test page" });
   const session = await createObscuraSession({
-    endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, maxSnapshotChars: 256
+    endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, maxSnapshotChars: 256, ...grantOptions()
   });
   await session.navigate(origin);
   const snapshot = await session.snapshot();
@@ -158,7 +171,7 @@ test("snapshots return bounded visible text and mark page content untrusted", as
 
 test("close is idempotent and disconnects the CDP client", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() });
   await session.close();
   await session.close();
   assert.equal(h.calls.contextClosed, 1);
@@ -173,13 +186,74 @@ test("Playwright connector refuses invalid browser adapters", () => {
   const connector = createPlaywrightCdpConnector({
     async connectOverCDP(url) {
       connected++;
-      assert.equal(url, endpoint);
+      assert.equal(url, websocketEndpoint);
       return { async close() { closed++; } };
     }
   });
-  return connector.connectOverCDP(endpoint, {}).then(async result => {
+  return connector.connectOverCDP(websocketEndpoint, {}).then(async result => {
     assert.equal(connected, 1);
     await result.disconnect();
     assert.equal(closed, 1);
   });
+});
+
+test("requires a live domain-scoped browser.read grant and broker approval", async () => {
+  const h = makeHarness();
+  await assert.rejects(
+    createObscuraSession({
+      endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl,
+      capabilityGrant: grantOptions().capabilityGrant
+    }),
+    /permission-broker callback is required/
+  );
+  const expired = grantOptions({
+    capabilityGrant: { ...grantOptions().capabilityGrant, expiresAt: new Date(Date.now() - 1_000).toISOString() }
+  });
+  await assert.rejects(
+    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...expired }),
+    /expired or invalid/
+  );
+  const denied = grantOptions({ authorizeBrowserRead: async () => ({ outcome: "deny" }) });
+  await assert.rejects(
+    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...denied }),
+    /permission broker denied/
+  );
+  assert.equal(h.calls.fetch.length, 0);
+  assert.equal(h.calls.connect.length, 0);
+});
+
+test("rechecks the domain grant before each navigation and snapshot", async () => {
+  const h = makeHarness();
+  let approvals = 0;
+  const options = grantOptions({
+    authorizeBrowserRead: async () => {
+      approvals++;
+      return { outcome: "allow", policyVersion: "test" };
+    }
+  });
+  const session = await createObscuraSession({
+    endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...options
+  });
+  assert.equal(approvals, 1);
+  await session.navigate(origin);
+  assert.equal(approvals, 2);
+  await session.snapshot();
+  assert.equal(approvals, 3);
+  await session.close();
+});
+
+test("rejects a browser.read grant whose domain does not match the allowlisted origin", async () => {
+  const h = makeHarness();
+  const mismatched = grantOptions({
+    capabilityGrant: {
+      ...grantOptions().capabilityGrant,
+      targetScope: { kind: "domain", identity: "other.example" }
+    }
+  });
+  await assert.rejects(
+    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...mismatched }),
+    /does not match the requested browser origin/
+  );
+  assert.equal(h.calls.fetch.length, 0);
+  assert.equal(h.calls.connect.length, 0);
 });

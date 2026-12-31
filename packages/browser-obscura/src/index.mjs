@@ -52,7 +52,7 @@ function isPrivateHost(value) {
   return false;
 }
 
-function parseAllowedOrigins(values, allowPrivateOrigins) {
+function parseAllowedOrigins(values) {
   if (!Array.isArray(values) || values.length === 0 || values.length > 50) {
     throw new TypeError("allowedOrigins must contain between 1 and 50 explicit origins");
   }
@@ -68,7 +68,7 @@ function parseAllowedOrigins(values, allowPrivateOrigins) {
         url.pathname !== "/" || url.search || url.hash || value.includes("*")) {
       throw new TypeError(`Allowed origin must be an exact HTTP(S) origin: ${String(value)}`);
     }
-    if (!allowPrivateOrigins && isPrivateHost(url.hostname)) {
+    if (isPrivateHost(url.hostname)) {
       throw new Error("Private/local origin requires a separate host-issued network grant: " + url.origin);
     }
     origins.add(url.origin);
@@ -77,7 +77,7 @@ function parseAllowedOrigins(values, allowPrivateOrigins) {
   return origins;
 }
 
-function parseHttpTarget(value, allowedOrigins, allowPrivateOrigins) {
+function parseHttpTarget(value, allowedOrigins) {
   let url;
   try {
     url = new URL(value);
@@ -87,7 +87,7 @@ function parseHttpTarget(value, allowedOrigins, allowPrivateOrigins) {
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
     throw new Error("Only credential-free HTTP(S) navigation targets are allowed");
   }
-  if (!allowPrivateOrigins && isPrivateHost(url.hostname)) {
+  if (isPrivateHost(url.hostname)) {
     throw new Error("Private/local navigation requires a separate host-issued network grant");
   }
   if (!allowedOrigins.has(url.origin)) {
@@ -117,6 +117,22 @@ function validateDebuggerWebSocket(value, endpoint) {
   return socket.toString();
 }
 
+function assertCapabilityGrant(grant, origin) {
+  if (!grant || grant.revoked !== false || !grant.grantId || !grant.subjectId ||
+      grant.targetScope?.kind !== "domain" ||
+      typeof grant.targetScope.identity !== "string" ||
+      !Array.isArray(grant.operations) || !grant.operations.includes("browser.read") ||
+      !Array.isArray(grant.modes) || !grant.modes.includes("observe")) {
+    throw new Error("A live domain-scoped browser.read capability grant is required");
+  }
+  if (!Number.isFinite(Date.parse(grant.expiresAt)) || Date.parse(grant.expiresAt) <= Date.now()) {
+    throw new Error("The browser.read capability grant is expired or invalid");
+  }
+  if (grant.targetScope.identity.toLowerCase() !== new URL(origin).hostname.toLowerCase()) {
+    throw new Error("Capability grant domain does not match the requested browser origin");
+  }
+}
+
 function makeAbortSignal(timeoutMs) {
   if (typeof AbortSignal?.timeout !== "function") {
     throw new Error("This Node.js runtime must support AbortSignal.timeout()");
@@ -140,11 +156,29 @@ export async function createObscuraSession({
   getBearerToken,
   timeoutMs = 5_000,
   maxSnapshotChars = 20_000,
-  allowPrivateOrigins = false
+  capabilityGrant,
+  authorizeBrowserRead
 } = {}) {
   const endpointUrl = parseEndpoint(endpoint);
-  if (typeof allowPrivateOrigins !== "boolean") throw new TypeError("allowPrivateOrigins must be a boolean");
-  const origins = parseAllowedOrigins(allowedOrigins, allowPrivateOrigins);
+  const origins = parseAllowedOrigins(allowedOrigins);
+  if (origins.size !== 1) throw new TypeError("One exact domain origin is allowed per browser.read grant");
+  const requestedOrigin = [...origins][0];
+  if (typeof authorizeBrowserRead !== "function") {
+    throw new TypeError("A host-provided Personal-SkyDive permission-broker callback is required");
+  }
+  async function authorizeRead(origin) {
+    assertCapabilityGrant(capabilityGrant, origin);
+    const permission = await authorizeBrowserRead({
+      capabilityGrant,
+      origin,
+      operation: "browser.read",
+      mode: "observe"
+    });
+    if (!permission || permission.outcome !== "allow") {
+      throw new Error("Personal-SkyDive permission broker denied browser.read for " + origin);
+    }
+  }
+  await authorizeRead(requestedOrigin);
   const timeout = boundedTimeout(timeoutMs);
   const textLimit = Number(maxSnapshotChars);
   if (!Number.isInteger(textLimit) || textLimit < 256 || textLimit > 100_000) {
@@ -177,7 +211,7 @@ export async function createObscuraSession({
   let connection;
   let context;
   try {
-    connection = await connector.connectOverCDP(endpointUrl.toString(), {
+    connection = await connector.connectOverCDP(websocketUrl, {
       headers,
       timeout
     });
@@ -198,7 +232,7 @@ export async function createObscuraSession({
         return;
       }
       if (!["http:", "https:"].includes(requestUrl.protocol) ||
-          (!allowPrivateOrigins && isPrivateHost(requestUrl.hostname)) ||
+          isPrivateHost(requestUrl.hostname) ||
           !origins.has(requestUrl.origin)) {
         await route.abort("blockedbyclient");
         return;
@@ -219,7 +253,8 @@ export async function createObscuraSession({
       allowedOrigins: Object.freeze([...origins]),
       async navigate(target) {
         await ensureOpen();
-        const url = parseHttpTarget(target, origins, allowPrivateOrigins);
+        const url = parseHttpTarget(target, origins);
+        await authorizeRead(url.origin);
         const response = await page.goto(url.toString(), {
           waitUntil: "domcontentloaded",
           timeout
@@ -240,6 +275,7 @@ export async function createObscuraSession({
         if (!origins.has(url.origin)) {
           throw new Error("Current page is outside the configured origin allowlist");
         }
+        await authorizeRead(url.origin);
         const title = await page.title();
         const bodyText = await page.locator("body").innerText({ timeout });
         const text = String(bodyText ?? "");

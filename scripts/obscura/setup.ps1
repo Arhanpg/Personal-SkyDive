@@ -1,0 +1,92 @@
+[CmdletBinding()]
+param(
+  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA "PersonalSkyDive\Obscura"),
+  [switch]$SkipBuild
+)
+
+$ErrorActionPreference = "Stop"
+$PinnedRepository = "https://github.com/h4ckf0r0day/obscura.git"
+$PinnedCommit = "d7f03a4f6effda4907c6ea2464120dc30bff32c5"
+
+function Invoke-CheckedGit([string[]]$Arguments, [string]$WorkingDirectory) {
+  & git -C $WorkingDirectory @Arguments
+  if ($LASTEXITCODE -ne 0) { throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
+}
+function Require-Command([string]$Name) {
+  if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+    throw "Required command '$Name' was not found. Install Git and the current stable Rust toolchain before continuing."
+  }
+}
+
+Require-Command "git"
+Require-Command "cargo"
+Require-Command "rustc"
+
+$InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
+$SourceRoot = Join-Path $InstallRoot "source"
+$BinaryRoot = Join-Path $InstallRoot "bin"
+$RuntimeRoot = Join-Path $InstallRoot "runtime-state"
+$DataRoot = Join-Path $InstallRoot "session-data"
+New-Item -ItemType Directory -Force -Path $InstallRoot, $BinaryRoot, $RuntimeRoot, $DataRoot | Out-Null
+
+if (Test-Path (Join-Path $SourceRoot ".git")) {
+  Invoke-CheckedGit @("fetch", "--depth=1", "origin", $PinnedCommit) $SourceRoot
+} elseif (Test-Path $SourceRoot) {
+  throw "Source path already exists but is not a Git checkout: $SourceRoot"
+} else {
+  New-Item -ItemType Directory -Force -Path $SourceRoot | Out-Null
+  & git -C $SourceRoot init --quiet
+  if ($LASTEXITCODE -ne 0) { throw "git init failed" }
+  & git -C $SourceRoot remote add origin $PinnedRepository
+  if ($LASTEXITCODE -ne 0) { throw "git remote add failed" }
+  Invoke-CheckedGit @("fetch", "--depth=1", "origin", $PinnedCommit) $SourceRoot
+}
+Invoke-CheckedGit @("checkout", "--quiet", "--detach", "FETCH_HEAD") $SourceRoot
+$ActualCommit = (& git -C $SourceRoot rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $ActualCommit -ne $PinnedCommit) {
+  throw "Obscura source revision mismatch. Expected $PinnedCommit; received $ActualCommit"
+}
+
+if (-not $SkipBuild) {
+  Write-Host "Building pinned Obscura revision $PinnedCommit with the render feature."
+  Write-Host "This requires a working Windows C/C++ build toolchain and several GB of free disk space."
+  & cargo build --release -p obscura-cli --bins --features render
+  if ($LASTEXITCODE -ne 0) { throw "Obscura build failed with exit code $LASTEXITCODE" }
+}
+
+$BuiltBinary = Join-Path $SourceRoot "target\release\obscura.exe"
+if (-not (Test-Path $BuiltBinary -PathType Leaf)) {
+  throw "Obscura executable not found at $BuiltBinary. Run setup without -SkipBuild."
+}
+$InstalledBinary = Join-Path $BinaryRoot "obscura.exe"
+Copy-Item -LiteralPath $BuiltBinary -Destination $InstalledBinary -Force
+$Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $InstalledBinary).Hash.ToLowerInvariant()
+$VersionOutput = (& $InstalledBinary --version 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or -not $VersionOutput) {
+  throw "The installed Obscura executable did not return a version successfully."
+}
+$Manifest = [ordered]@{
+  schemaVersion = "1.0.0"
+  provider = "obscura"
+  repository = "https://github.com/h4ckf0r0day/obscura"
+  revision = $PinnedCommit
+  license = "Apache-2.0"
+  buildFeatures = @("render")
+  executable = $InstalledBinary
+  sha256 = $Hash
+  versionOutput = $VersionOutput
+  installedAtUtc = [DateTime]::UtcNow.ToString("o")
+  runtimeBind = "127.0.0.1"
+  privateNetworkAccess = "disabled"
+  fileAccess = "disabled"
+}
+$ManifestPath = Join-Path $InstallRoot "install-manifest.json"
+$TemporaryManifest = "$ManifestPath.tmp"
+$Manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $TemporaryManifest -Encoding UTF8
+Move-Item -LiteralPath $TemporaryManifest -Destination $ManifestPath -Force
+Write-Host "Obscura installed:"
+Write-Host "  Version: $VersionOutput"
+Write-Host "  Revision: $PinnedCommit"
+Write-Host "  SHA-256: $Hash"
+Write-Host "  Runtime root: $InstallRoot"
+Write-Host "Next: pnpm browser:obscura:start"
