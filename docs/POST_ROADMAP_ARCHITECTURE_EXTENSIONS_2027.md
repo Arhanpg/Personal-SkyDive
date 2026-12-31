@@ -69,3 +69,18 @@ A phase remains `PLANNED` until the owner approves it. It can become `PASS` only
 ## 5. Relationship to ecosystem architecture
 
 Use the shared SkillManifest and SkillPack definitions in [New-Architecture-](https://github.com/Arhanpg/New-Architecture-/tree/main/schemas/skills/v1), the shared domain contracts in [schemas/ecosystem/v1](https://github.com/Arhanpg/New-Architecture-/tree/main/schemas/ecosystem/v1), and the ecosystem adoption guide in [Skills.md-](https://github.com/Arhanpg/Skills.md-/blob/main/docs/SKILL_ADOPTION_AND_PHASE_EXTENSION_2026-12-31.md). Keep this repository's domain algorithms and data authoritative here; Boss only orchestrates the verified interface.
+
+
+## 6. Media and social-data local operator extension (proposed)
+
+MoneyPrinterTurbo shows useful local-operation patterns around CLI/desktop packaging, private configuration, task progress, safe workspace paths and artifact retention. Monid's public setup offers either a remote MCP endpoint or CLI skill; adding it locally must not silently install software or create credentials.
+
+### Personal-SkyDive phases 24–29 (append-only)
+- **Phase 24:** Approved local media workspace/install roots and verified tool-source/release intake.
+- **Phase 25:** User-visible MCP/CLI setup proposal with exact filesystem/network effects and scoped credential storage.
+- **Phase 26:** Job monitor for queued/running/failed/completed/cancelled local or remote runs, with safe resume and stop semantics.
+- **Phase 27:** Media/social artifact staging, hashes, metadata and retention controls; no arbitrary-path writes.
+- **Phase 28:** Cost/rights summary and separate approval for paid runs, account sign-in and external publishing.
+- **Phase 29:** Local-operation audit evidence and adversarial tests for workspace confinement, secret redaction and prompt-injection resistance.
+
+Preserve SkyDive's permission model and browser-first boundaries owned by other specialists. No unattended posting or arbitrary shell execution is introduced.
