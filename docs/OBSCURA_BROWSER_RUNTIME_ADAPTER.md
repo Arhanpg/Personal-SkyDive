@@ -89,24 +89,17 @@ Before production activation, also require:
 
 ## Pinned local runtime scripts
 
-On Windows, from the repository root:
+On Windows, use the canonical package commands from the repository root:
 
 ```powershell
-.\scripts\obscura\build-pinned.ps1
+pnpm browser:obscura:setup
+pnpm browser:obscura:start
+pnpm browser:obscura:stop
 ```
 
-This fetches the exact Obscura commit recorded in `upstream/OBSCURA_SOURCE_LOCK.json`, builds the rendering-enabled `obscura-cli` release binary and prints the resulting binary SHA-256.
+They invoke `scripts/obscura/setup.ps1`, `start.ps1` and `stop.ps1`. Setup validates the upstream remote, fetches and checks out the exact revision in `upstream/OBSCURA_SOURCE_LOCK.json`, builds `obscura-cli` from that source directory with Cargo's `--locked` mode, then records the installed executable SHA-256. Start verifies the installed hash/revision, binds only to `127.0.0.1`, creates an isolated per-session storage directory, clears inherited private-network and permissive-origin overrides for the child process, and waits for the loopback CDP endpoint. Stop verifies the recorded PID and executable identity, then removes only the session-specific storage directory.
 
-Start the local CDP service in a separate terminal:
-
-```powershell
-.\scripts\obscura\start-local.ps1
-```
-
-The start script binds to `127.0.0.1:9222`, uses an isolated Personal-SkyDive storage directory and clears the private-network override. Do not enable `--allow-private-network` or bind to a public interface. The build and start commands have not been executed in this hosted PR workflow.
-
-On Linux/macOS, install/build the same pinned revision following the upstream build guide, then use `scripts/obscura/start-local.sh` with a locally installed `obscura` binary.
-
+The separate `build-pinned.ps1`, `start-local.ps1` and `start-local.sh` files are legacy manual entrypoints; prefer the package-script path because it uses the managed install root, runtime state, logs and stop behavior. These setup/start scripts have static regression coverage, but they have not yet been executed on a live Windows host in this workflow. The capability remains PLANNED/UNKNOWN until the live permission, audit/evidence and cancellation integration passes.
 
 ## Capability registration contract
 
