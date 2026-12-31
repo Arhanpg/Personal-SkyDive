@@ -38,3 +38,6 @@ Thumbs.db
 artifacts/
 test-results/
 playwright-report/
+
+# Tauri generated ACL/config schemas
+**/src-tauri/gen/

@@ -31,8 +31,15 @@ The product blueprint was accepted as the working baseline in [PR #5](https://gi
 - [Phase 2 accessibility and responsive behavior](docs/PHASE_2/ACCESSIBILITY_AND_RESPONSIVE.md)
 - [Phase 2 automated test strategy](docs/PHASE_2/TEST_STRATEGY.md)
 - [Phase 2 requirement traceability](docs/PHASE_2/REQUIREMENT_TRACEABILITY.csv)
+- [Phase 3 native desktop shell](docs/PHASE_3/README.md)
+- [Phase 3 native IPC/capability boundary](docs/PHASE_3/NATIVE_IPC_AND_CAPABILITIES.md)
+- [Phase 3 Windows developer setup](docs/PHASE_3/DEVELOPER_SETUP.md)
+- [Phase 3 native shell test strategy](docs/PHASE_3/TEST_STRATEGY.md)
 
-**Implementation and validation status:** Phase 0 and Phase 1 are merged. Phase 2 is implemented in [PR #13](https://github.com/Arhanpg/Personal-SkyDive/pull/13); its latest verified PR-head CI passed on Linux and Windows, including **20/20 Chromium browser tests and axe WCAG A/AA audits**. PR #13 remains open for product-owner review and manual merge. Phase 2 is still a browser-based UX prototype, not a native Tauri application: it does not access the OS, capture a real screen, use a microphone, inject input, connect providers or control a paired device. Native desktop runtime starts in Phase 3, read-only observation in Phase 4, safety authorization in Phase 5 and real input/Stop/takeover in Phase 6. The phases start with shared contracts, desktop safety and read-only observation, then introduce input, browser, voice, workflows, local AI and finally remote web/iOS supervision.
+**Implementation and validation status:** Phase 0 and Phase 1 are merged. Phase 2 was merged through [PR #13](https://github.com/Arhanpg/Personal-SkyDive/pull/13); its verified CI included **20/20 Chromium browser tests and axe WCAG A/AA audits**. The Phase 3 Tauri native-shell implementation is in [PR #15](https://github.com/Arhanpg/Personal-SkyDive/pull/15), which remains open for mainline integration. The first CI run on the earlier PR head exposed a Rust formatting issue and a TypeScript navigation-icon type mismatch; both fixes are now committed on the branch and await a fresh run after mainline reconciliation. The native shell currently provides a least-privilege desktop lifecycle and read-only diagnostics only. It does not yet perform actual OS permission probes/prompts, screen capture, UI Automation, input injection, microphone capture, or local SQLite persistence. The Device setup screen is present, but its safe-start selection is session-only and its permission states remain `not_queried`. Manual Windows tray/WebView2 acceptance also remains outstanding. The Obscura browser provider is a separate experimental read-only adapter; it has not yet been built/launched or wired to the desktop permission broker, session/event store, or Boss-Agent, and is not marked HEALTHY/BOSS_READY.
+
+- `apps/desktop/src-tauri/` contains the initial Windows-first Tauri shell, Rust-owned tray lifecycle, a single read-only diagnostics command and a narrow generated main-window capability. No capture/UIA/input command exists yet.
+- The native shell remains deliberately unprivileged: permissions are `not_queried`, screen/UIA/input/microphone/browser adapters are `not_implemented`, and local DB/core network remain `not_initialized`.
 
 ## Current development foundation
 

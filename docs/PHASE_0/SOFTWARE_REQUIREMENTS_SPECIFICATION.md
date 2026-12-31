@@ -192,3 +192,22 @@ The prototype models the thirteen required session states and synthetic observat
 ### 9.3 Explicit qualification
 
 The UX browser tests do not satisfy native requirements for OS capture, secure-field exclusion at source, microphone permission, native input release, emergency Stop latency, real pairing, cloud delivery or mobile push notifications. Those remain acceptance criteria in their scheduled implementation phases. A UI demonstration of an approval is not cryptographic authorization; the Phase 5 safety engine remains authoritative.
+
+
+## 10. Phase 3 native shell implementation supplement
+
+Phase 3 establishes the native desktop process boundary before privileged observation or input is implemented.
+
+### 10.1 Native shell and IPC
+
+The initial Tauri 2 shell exposes one read-only command, `get_runtime_diagnostics`, generated into the main window's ACL. The command reports application version, OS family, CPU architecture and readiness markers for permissions, adapters, the native core network client and local database.
+
+No command exists for shell execution, arbitrary filesystem access, process creation, window enumeration, screen capture, UI Automation, microphone, clipboard, input injection, browser control or outbound network requests. The Tauri global object is disabled. Browser preview does not invoke native IPC.
+
+### 10.2 Permission truth
+
+Permission state is represented as `not_queried` until a platform-specific permission probe actually runs. Adapter state is `not_implemented` until the adapter exists. Local database and native core network status remain `not_initialized`. A diagnostics display must not convert any of these states into an assumed permission grant.
+
+### 10.3 Acceptance boundary
+
+Phase 3's current shell scaffold is not yet a completed native permission broker or onboarding implementation. Windows build, ACL generation, Rust tests, tray lifecycle and real WebView2 manual acceptance must pass before Phase 3 sign-off. Screen capture and UI Automation remain Phase 4; authorization Phase 5; input execution/takeover Phase 6.
