@@ -406,3 +406,8 @@ See [Browser automation architecture benchmark](docs/BROWSER_AUTOMATION_ARCHITEC
 ## Shared task and action contracts
 
 For future Boss integration, the shared v1 contracts provide TaskEnvelope, CapabilityManifest, ApprovalReceipt, TaskEvent and ArtifactRef. Local desktop/OS permission remains authoritative; a shared approval record does not bypass SkyDive's local policy engine. See [the shared contract adoption matrix](https://github.com/Arhanpg/New-Architecture-/blob/main/docs/SHARED_CONTRACT_ADOPTION_MATRIX_2026-12-30.md).
+
+
+## Repository execution plan
+
+Follow the [Independent execution plan](docs/INDEPENDENT_EXECUTION_PLAN_2026-12-31.md) for phase-by-phase standalone development, prerequisites, exit criteria and Boss integration readiness.
