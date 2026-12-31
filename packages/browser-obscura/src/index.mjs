@@ -33,7 +33,8 @@ function parseEndpoint(value) {
 
 
 function isPrivateHost(value) {
-  const host = String(value).toLowerCase().replace(/^\[|\]$/g, "");
+  const rawHost = String(value).toLowerCase();
+  const host = rawHost.startsWith("[") && rawHost.endsWith("]") ? rawHost.slice(1, -1) : rawHost;
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return true;
   const ipVersion = isIP(host);
   if (ipVersion === 4) {

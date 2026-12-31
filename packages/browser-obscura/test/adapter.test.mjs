@@ -101,6 +101,10 @@ test("private and local origins are denied unless host policy explicitly enables
     createObscuraSession({ endpoint, allowedOrigins: ["http://127.0.0.1:3000"], connector: h.connector, fetchImpl: h.fetchImpl }),
     /Private\/local origin requires a separate host-issued network grant/
   );
+  await assert.rejects(
+    createObscuraSession({ endpoint, allowedOrigins: ["http://[::1]:3000"], connector: h.connector, fetchImpl: h.fetchImpl }),
+    /Private\/local origin requires a separate host-issued network grant/
+  );
   const session = await createObscuraSession({
     endpoint, allowedOrigins: ["http://127.0.0.1:3000"], allowPrivateOrigins: true,
     connector: h.connector, fetchImpl: h.fetchImpl
