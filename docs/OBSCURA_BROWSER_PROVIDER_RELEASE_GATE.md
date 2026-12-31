@@ -1,0 +1,49 @@
+# Obscura browser-provider release gate
+
+**Current status:** plan only. The deterministic package tests are committed, but no Obscura binary, live CDP server or desktop-host integration was exercised in this source-edit session.
+
+## Unit and policy tests
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| OBR-001 | Remote/non-loopback CDP endpoint | Refuse before any network request |
+| OBR-002 | CDP version endpoint redirects or returns an error | Fail closed |
+| OBR-003 | Debugger WebSocket host/port differs from local service | Refuse connection |
+| OBR-004 | Missing/invalid bearer credential when authentication is configured | Refuse without logging credential |
+| OBR-005 | Empty, wildcard, credentialed or malformed origin allowlist | Reject configuration |
+| OBR-006 | Navigate to non-allowlisted origin | Reject before browser navigation |
+| OBR-007 | Same-origin page with unapproved third-party script/image | Abort that request |
+| OBR-008 | Cross-origin redirect | Abort redirect target and report failure/uncertain state |
+| OBR-009 | `file:`, `data:`, `javascript:`, WebSocket or other non-HTTP subresource | Abort |
+| OBR-010 | Page text exceeds configured maximum | Return truncated text with explicit flag |
+| OBR-011 | Close called twice or navigation attempted after close | Cleanup once; later operation fails |
+| OBR-012 | CDP disconnect / browser worker restart | Report provider unavailable; do not blindly retry a navigation |
+
+## Live integration tests required
+
+1. Build the exact pinned Obscura revision and record binary SHA-256 and build features.
+2. Start Obscura on loopback, verify `/json/version` and authenticated local access.
+3. Connect with the reviewed Playwright CDP connector and create an isolated context.
+4. Verify two sessions do not share cookies, localStorage or page state.
+5. Run allowed-origin fixture navigation, same-origin assets, cross-origin redirect and private-network/DNS-rebinding fixtures.
+6. Confirm Obscura SSRF controls and robots policy are enabled; do not pass `--allow-private-network` for ordinary browsing.
+7. Confirm no cookies, passwords, input values or unrelated tabs enter snapshots/logs.
+8. Trigger Stop, context close, worker crash and service restart; verify bounded teardown and no stuck session.
+9. Verify the Personal-SkyDive permission broker issues an exact-origin grant and revokes it on session end.
+10. Verify the audit/event store records provider version, origin, observation epoch, result and redaction state without token/cookie material.
+11. Run the same tests on each claimed OS and supported Node/Playwright version.
+12. Human-review the data route and origin scope before a capability can be marked HEALTHY.
+
+## Commands
+
+Package unit tests:
+```bash
+pnpm browser:obscura:test
+```
+
+Existing contract suite plus adapter tests:
+```bash
+pnpm browser:obscura:verify
+```
+
+Neither command performs the live Obscura/desktop integration suite described above.
