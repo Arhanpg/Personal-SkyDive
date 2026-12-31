@@ -478,3 +478,22 @@ The existing Phase 11 workflow/MCP/CLI milestone also includes a typed provider-
 - No action executes from a stale observation, changed target identity or missing/expired approval.
 - Cancel/Stop/takeover releases input ownership and browser/process resources.
 - Child manifest declares supported platforms and unsupported capabilities honestly.
+
+
+## Phase 19 — Skill manifests, permission-aware packs and evaluation
+
+**Status:** PLANNED after local safety and Boss child-conformance work.
+
+**Deliverables**
+- Add a first-party SkillManifest for the SkyDive control skill, with explicit platform support, entrypoint, triggers/non-triggers, required adapters, native permission requirements, side effects and cancellation.
+- Create SkillPacks for Observe, Guide, Browser Read, Approved Desktop Action and Recovery; each has separate capability allowlists and context/resource budgets.
+- Keep native permission broker and safety engine authoritative. Skill composition cannot grant OS permission or bypass local approval.
+- Detect missing browser/OS adapters, stale skill versions, prompt conflicts and disallowed action scopes before execution.
+- Evaluate positive/negative routing, stale observation, changed target, denied permission, timeout, cancellation/takeover and prompt injection.
+- Preserve vendored upstream agent source bundles as read-only provenance; do not rewrite their internal skill files.
+
+**Acceptance gate**
+- Each pack resolves only to installed/live-ready capabilities.
+- High-risk actions remain unavailable without explicit local policy and ApprovalReceipt.
+- Skill selection and capability execution are separately logged.
+- An instruction-only skill never enables input injection.
