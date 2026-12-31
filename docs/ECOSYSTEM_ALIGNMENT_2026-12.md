@@ -46,3 +46,8 @@ Pin Playwright/Stagehand or alternative versions only after checking the current
 ## Current status
 
 This document does not mark Stagehand, Playwright CLI, CaMeL or any new browser runtime as implemented. Existing Personal-SkyDive phases remain authoritative.
+
+
+## Independent phase execution
+
+The repository-specific implementation sequence, upstream/downstream dependencies, standalone release gate and Boss handoff criteria are maintained in [Independent Execution Plan](INDEPENDENT_EXECUTION_PLAN_2026-12-31.md). This plan supplements the existing architecture alignment and does not mark any phase complete.
