@@ -7,6 +7,7 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 test("Windows setup builds exact pinned Obscura source with locked dependencies", async () => {
   const source = await read("../../../scripts/obscura/setup.ps1");
   assert.match(source, /PinnedCommit\s*=\s*"d7f03a4f6effda4907c6ea2464120dc30bff32c5"/);
+  assert.doesNotMatch(source, /InstallRoot[^\n]*,\r?\n\)/, "PowerShell param block must not have a trailing comma");
   assert.match(source, /remote get-url origin/);
   assert.match(source, /ExistingOrigin -ne \$PinnedRepository/);
   assert.match(source, /Push-Location \$SourceRoot[\s\S]*cargo build --locked --release -p obscura-cli --bins --features render[\s\S]*Pop-Location/);
