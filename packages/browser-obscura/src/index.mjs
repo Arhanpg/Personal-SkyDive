@@ -117,6 +117,22 @@ function validateDebuggerWebSocket(value, endpoint) {
   return socket.toString();
 }
 
+function assertCapabilityGrant(grant, origin) {
+  if (!grant || grant.revoked !== false || !grant.grantId || !grant.subjectId ||
+      grant.targetScope?.kind !== "domain" ||
+      typeof grant.targetScope.identity !== "string" ||
+      !Array.isArray(grant.operations) || !grant.operations.includes("browser.read") ||
+      !Array.isArray(grant.modes) || !grant.modes.includes("observe")) {
+    throw new Error("A live domain-scoped browser.read capability grant is required");
+  }
+  if (!Number.isFinite(Date.parse(grant.expiresAt)) || Date.parse(grant.expiresAt) <= Date.now()) {
+    throw new Error("The browser.read capability grant is expired or invalid");
+  }
+  if (grant.targetScope.identity.toLowerCase() !== new URL(origin).hostname.toLowerCase()) {
+    throw new Error("Capability grant domain does not match the requested browser origin");
+  }
+}
+
 function makeAbortSignal(timeoutMs) {
   if (typeof AbortSignal?.timeout !== "function") {
     throw new Error("This Node.js runtime must support AbortSignal.timeout()");
@@ -140,11 +156,28 @@ export async function createObscuraSession({
   getBearerToken,
   timeoutMs = 5_000,
   maxSnapshotChars = 20_000,
-  allowPrivateOrigins = false
+  allowPrivateOrigins = false,
+  capabilityGrant,
+  authorizeBrowserRead
 } = {}) {
   const endpointUrl = parseEndpoint(endpoint);
   if (typeof allowPrivateOrigins !== "boolean") throw new TypeError("allowPrivateOrigins must be a boolean");
   const origins = parseAllowedOrigins(allowedOrigins, allowPrivateOrigins);
+  if (origins.size !== 1) throw new TypeError("One exact domain origin is allowed per browser.read grant");
+  const requestedOrigin = [...origins][0];
+  assertCapabilityGrant(capabilityGrant, requestedOrigin);
+  if (typeof authorizeBrowserRead !== "function") {
+    throw new TypeError("A host-provided Personal-SkyDive permission-broker callback is required");
+  }
+  const permission = await authorizeBrowserRead({
+    capabilityGrant,
+    origin: requestedOrigin,
+    operation: "browser.read",
+    mode: "observe"
+  });
+  if (!permission || permission.outcome !== "allow") {
+    throw new Error("Personal-SkyDive permission broker denied browser.read for " + requestedOrigin);
+  }
   const timeout = boundedTimeout(timeoutMs);
   const textLimit = Number(maxSnapshotChars);
   if (!Number.isInteger(textLimit) || textLimit < 256 || textLimit > 100_000) {
@@ -177,7 +210,7 @@ export async function createObscuraSession({
   let connection;
   let context;
   try {
-    connection = await connector.connectOverCDP(endpointUrl.toString(), {
+    connection = await connector.connectOverCDP(websocketUrl, {
       headers,
       timeout
     });
