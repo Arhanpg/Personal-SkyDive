@@ -14,7 +14,9 @@ const session = await createObscuraSession({
   endpoint: "http://127.0.0.1:9222",
   allowedOrigins: ["https://example.com"],
   connector: createPlaywrightCdpConnector(chromium),
-  getBearerToken: async () => credentialVault.read("obscura-cdp-token")
+  getBearerToken: async () => credentialVault.read("obscura-cdp-token"),
+  capabilityGrant: currentBrowserGrant,
+  authorizeBrowserRead: (request) => permissionBroker.authorize(request)
 });
 try {
   await session.navigate("https://example.com");
@@ -28,8 +30,9 @@ try {
 ## Security boundary
 
 - The CDP service endpoint must be loopback-only and is checked before connection.
-- Browser navigation and every routed subresource must match an exact configured origin.
-- Private/local origins are denied by default. The host may set `allowPrivateOrigins: true` only after the permission broker issues a separate local-network grant; never expose this switch directly to model-generated arguments.
+- Browser navigation and every routed subresource must match one exact configured origin.
+- Every session requires a live domain-scoped `browser.read` capability grant and a host-provided permission-broker callback before any CDP network request.
+- Private/local origins are always denied by this read-only provider. Local application access requires a separate provider and security review.
 - HTTP redirects to an unapproved origin are blocked by the request router.
 - No browser profile, cookie, localStorage, arbitrary JavaScript evaluation, downloads, uploads, clicks, forms, publishing or messaging API is exposed.
 - Page text is untrusted evidence and returned with data class C2.

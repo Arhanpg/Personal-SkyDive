@@ -52,7 +52,7 @@ function isPrivateHost(value) {
   return false;
 }
 
-function parseAllowedOrigins(values, allowPrivateOrigins) {
+function parseAllowedOrigins(values) {
   if (!Array.isArray(values) || values.length === 0 || values.length > 50) {
     throw new TypeError("allowedOrigins must contain between 1 and 50 explicit origins");
   }
@@ -68,7 +68,7 @@ function parseAllowedOrigins(values, allowPrivateOrigins) {
         url.pathname !== "/" || url.search || url.hash || value.includes("*")) {
       throw new TypeError(`Allowed origin must be an exact HTTP(S) origin: ${String(value)}`);
     }
-    if (!allowPrivateOrigins && isPrivateHost(url.hostname)) {
+    if (isPrivateHost(url.hostname)) {
       throw new Error("Private/local origin requires a separate host-issued network grant: " + url.origin);
     }
     origins.add(url.origin);
@@ -77,7 +77,7 @@ function parseAllowedOrigins(values, allowPrivateOrigins) {
   return origins;
 }
 
-function parseHttpTarget(value, allowedOrigins, allowPrivateOrigins) {
+function parseHttpTarget(value, allowedOrigins) {
   let url;
   try {
     url = new URL(value);
@@ -156,13 +156,11 @@ export async function createObscuraSession({
   getBearerToken,
   timeoutMs = 5_000,
   maxSnapshotChars = 20_000,
-  allowPrivateOrigins = false,
   capabilityGrant,
   authorizeBrowserRead
 } = {}) {
   const endpointUrl = parseEndpoint(endpoint);
-  if (typeof allowPrivateOrigins !== "boolean") throw new TypeError("allowPrivateOrigins must be a boolean");
-  const origins = parseAllowedOrigins(allowedOrigins, allowPrivateOrigins);
+  const origins = parseAllowedOrigins(allowedOrigins);
   if (origins.size !== 1) throw new TypeError("One exact domain origin is allowed per browser.read grant");
   const requestedOrigin = [...origins][0];
   assertCapabilityGrant(capabilityGrant, requestedOrigin);
@@ -231,7 +229,7 @@ export async function createObscuraSession({
         return;
       }
       if (!["http:", "https:"].includes(requestUrl.protocol) ||
-          (!allowPrivateOrigins && isPrivateHost(requestUrl.hostname)) ||
+          isPrivateHost(requestUrl.hostname) ||
           !origins.has(requestUrl.origin)) {
         await route.abort("blockedbyclient");
         return;
@@ -252,7 +250,7 @@ export async function createObscuraSession({
       allowedOrigins: Object.freeze([...origins]),
       async navigate(target) {
         await ensureOpen();
-        const url = parseHttpTarget(target, origins, allowPrivateOrigins);
+        const url = parseHttpTarget(target, origins);
         const response = await page.goto(url.toString(), {
           waitUntil: "domcontentloaded",
           timeout

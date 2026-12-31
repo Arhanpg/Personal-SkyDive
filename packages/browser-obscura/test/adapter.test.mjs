@@ -128,7 +128,7 @@ test("private and local origins are denied by the read-only provider", async () 
 
 test("navigation is restricted to the explicit origin allowlist", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() });
   await assert.rejects(session.navigate("https://other.example/path"), /not in the configured allowlist/);
   assert.equal(h.calls.navigations.length, 0);
   const result = await session.navigate(`${origin}/docs`);
@@ -139,7 +139,7 @@ test("navigation is restricted to the explicit origin allowlist", async () => {
 
 test("request routing blocks unapproved origins and non-HTTP schemes", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() });
   const callRoute = async (url) => {
     let result = "";
     await h.calls.routeHandler({
@@ -171,7 +171,7 @@ test("snapshots return bounded visible text and mark page content untrusted", as
 
 test("close is idempotent and disconnects the CDP client", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() });
   await session.close();
   await session.close();
   assert.equal(h.calls.contextClosed, 1);
@@ -200,7 +200,7 @@ test("Playwright connector refuses invalid browser adapters", () => {
 test("requires a live domain-scoped browser.read grant and broker approval", async () => {
   const h = makeHarness();
   await assert.rejects(
-    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl }),
+    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() }),
     /permission-broker callback is required/
   );
   const expired = grantOptions({
