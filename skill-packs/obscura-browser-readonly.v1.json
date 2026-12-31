@@ -25,7 +25,9 @@
   "conflict_policy": "BLOCK_AND_ESCALATE",
   "context_budget_tokens": 6000,
   "approval_inheritance": "MOST_RESTRICTIVE_WINS",
-  "capability_refs": [],
+  "capability_refs": [
+    "personal-skydive.desktop/browser.obscura.readonly"
+  ],
   "phase_ids": [
     "BROWSER_PROVIDER_ADAPTER",
     "BROWSER_POLICY_AND_EVIDENCE",

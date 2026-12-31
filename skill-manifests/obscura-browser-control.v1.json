@@ -24,7 +24,9 @@
     ]
   },
   "dependencies": [],
-  "capability_refs": [],
+  "capability_refs": [
+    "personal-skydive.desktop/browser.obscura.readonly"
+  ],
   "input_schema_uris": [],
   "output_schema_uris": [],
   "effect_policy": {

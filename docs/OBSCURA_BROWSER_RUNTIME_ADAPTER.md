@@ -106,3 +106,8 @@ Start the local CDP service in a separate terminal:
 The start script binds to `127.0.0.1:9222`, uses an isolated Personal-SkyDive storage directory and clears the private-network override. Do not enable `--allow-private-network` or bind to a public interface. The build and start commands have not been executed in this hosted PR workflow.
 
 On Linux/macOS, install/build the same pinned revision following the upstream build guide, then use `scripts/obscura/start-local.sh` with a locally installed `obscura` binary.
+
+
+## Capability registration contract
+
+The read-only provider now has a machine-readable CapabilityManifest at `capability-manifests/obscura-browser-readonly.v1.json`, plus strict request/result JSON Schemas under `packages/browser-obscura/schemas/v1/`. Its readiness remains **PLANNED** and health **UNKNOWN** because the native host, permission broker, OS credential vault and audit/evidence event path are not yet wired. A skill or adapter package must not be interpreted as a healthy callable capability.

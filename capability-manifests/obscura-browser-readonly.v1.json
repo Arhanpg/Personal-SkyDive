@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "service_id": "personal-skydive.desktop",
+  "capability_id": "browser.obscura.readonly",
+  "capability_version": "0.1.0",
+  "display_name": "Obscura read-only browser observation",
+  "description": "Experimental local browser observation through the pinned Obscura CDP provider, exposing only exact-origin navigation and bounded visible-text snapshots after a Personal-SkyDive permission grant.",
+  "owner_repository": "Arhanpg/Personal-SkyDive",
+  "readiness": "PLANNED",
+  "transports": [
+    "INTERNAL"
+  ],
+  "input_schema_uri": "https://schemas.personal-skydive.local/v1/browser-read-request.schema.json",
+  "output_schema_uri": "https://schemas.personal-skydive.local/v1/browser-read-result.schema.json",
+  "resource_class": "BROWSER",
+  "risk_class": "READ_ONLY",
+  "auth_scopes": [
+    "browser.read"
+  ],
+  "idempotency": {
+    "supported": false,
+    "key_field": null,
+    "external_effect_reconciliation": false
+  },
+  "cancellation": {
+    "supported": false,
+    "semantics": "NOT_SUPPORTED"
+  },
+  "limits": {
+    "max_concurrency": 1,
+    "default_timeout_seconds": 10,
+    "max_timeout_seconds": 60,
+    "max_attempts": 1,
+    "max_input_bytes": 16384,
+    "max_output_bytes": 100000
+  },
+  "health": {
+    "status": "UNKNOWN",
+    "checked_at": "2026-12-31T00:00:00Z",
+    "endpoint": null,
+    "version": null,
+    "detail": "No live health probe has been run; the adapter is not registered in the desktop/native host, permission broker or audit store."
+  }
+}
