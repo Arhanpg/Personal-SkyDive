@@ -170,24 +170,13 @@ jobs:
             git add Cargo.lock pnpm-lock.yaml
             git commit -m "build(phase3): commit validated Tauri workspace lockfiles"
 
-            # The deterministic workspace validation may leave auxiliary generated
-            # files in the checkout. Preserve them before rebasing the lockfile commit
-            # onto the latest PR head rather than failing with a dirty-worktree error.
+            # This job runs in a disposable CI checkout. Only the validated lockfiles
+            # are intentionally committed; Windows line-ending rewrites in unrelated
+            # tracked scripts are incidental to validation and must not enter the PR.
+            git reset --hard HEAD
             git status --short
-            STASH_NAME="phase3-lockfile-job-$GITHUB_RUN_ID"
-            if [ -n "$(git status --porcelain)" ]; then
-              git stash push --include-untracked -m "$STASH_NAME"
-              STASHED=true
-            else
-              STASHED=false
-            fi
 
             git fetch origin "$BRANCH_NAME"
             git rebase "origin/$BRANCH_NAME"
-
-            if [ "$STASHED" = "true" ]; then
-              git stash pop
-            fi
-
             git push origin "HEAD:$BRANCH_NAME"
           fi
