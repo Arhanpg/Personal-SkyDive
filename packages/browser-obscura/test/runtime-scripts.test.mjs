@@ -44,9 +44,9 @@ test("canonical package and runtime documentation use the same Windows commands"
   const packageJson = JSON.parse(await read("../../../package.json"));
   const guide = await read("../../../docs/OBSCURA_WINDOWS_RUNTIME_SETUP.md");
   const adapterDoc = await read("../../../docs/OBSCURA_BROWSER_RUNTIME_ADAPTER.md");
-  assert.match(packageJson.scripts["browser:obscura:setup"], /scripts\\obscura\\setup\.ps1/);
-  assert.match(packageJson.scripts["browser:obscura:start"], /scripts\\obscura\\start\.ps1/);
-  assert.match(packageJson.scripts["browser:obscura:stop"], /scripts\\obscura\\stop\.ps1/);
+  assert.ok(packageJson.scripts["browser:obscura:setup"].includes("scripts/obscura/setup.ps1"));
+  assert.ok(packageJson.scripts["browser:obscura:start"].includes("scripts/obscura/start.ps1"));
+  assert.ok(packageJson.scripts["browser:obscura:stop"].includes("scripts/obscura/stop.ps1"));
   for (const command of ["pnpm browser:obscura:setup", "pnpm browser:obscura:start", "pnpm browser:obscura:stop"]) {
     assert.ok(guide.includes(command));
     assert.ok(adapterDoc.includes(command));
