@@ -1,0 +1,87 @@
+# Obscura browser runtime adapter
+
+**Status:** experimental read-only adapter package; not yet a registered or UI-wired Personal-SkyDive capability.
+
+## Upstream source
+
+- Repository: https://github.com/h4ckf0r0day/obscura
+- Pinned revision: `d7f03a4f6effda4907c6ea2464120dc30bff32c5`
+- License: Apache-2.0
+- Source architecture: Rust headless browser engine with CLI, CDP server, browser/page lifecycle, V8/DOM, network and SSRF crates, MCP server and optional renderer.
+
+Obscura is used here as a **headless browser backend**, not as a consumer Chrome replacement or a replacement for the local desktop authority.
+
+## Current code in this repository
+
+`packages/browser-obscura/` contains:
+- a loopback-only CDP connection preflight against `/json/version`;
+- a Playwright-compatible connector injection point;
+- fresh browser-context creation with downloads disabled and service workers blocked;
+- exact-origin navigation and per-request origin checks;
+- bounded visible-text snapshots marked as untrusted C2 evidence;
+- idempotent context/connection cleanup;
+- deterministic tests with fake CDP/browser objects.
+
+The adapter deliberately exposes only `navigate`, `snapshot` and `close`. It does not expose arbitrary JavaScript execution, cookies, localStorage, upload/download, clicking, forms, account changes or publishing.
+
+## Architecture boundary
+
+```text
+User request
+  -> Personal-SkyDive session and permission broker
+  -> approved browser.read capability grant
+  -> local Obscura CDP service (loopback only)
+  -> packages/browser-obscura adapter
+  -> exact-origin route guard
+  -> bounded read-only observation
+  -> redaction / data classification / evidence ledger
+  -> agent synthesis
+```
+
+The desktop UI, orchestrator and audit/event store are not wired to this package yet. Until they are, a source-level package test cannot be treated as an end-to-end Personal-SkyDive capability.
+
+## Security requirements before activation
+
+1. Keep Obscura bound to `127.0.0.1` or `::1`; never publish CDP on a public interface.
+2. Do not use `--allow-private-network` by default. Preserve Obscura's network-layer SSRF validation, redirect handling and robots policy; the UI-level exact-origin allowlist does not replace DNS/IP checks.
+3. Store any CDP token in the OS vault and inject it at runtime. Never store it in config files, URLs, logs or screenshots.
+4. Use separate Obscura identities/storage directories per user and approved browser task. Do not reuse browser profiles from unrelated accounts.
+5. A navigation origin must match the current grant and the exact allowlist. Cross-origin redirects/subresources must abort. Private/local origins are denied by default; the host may enable the opt-in only after a separate local-network grant. DNS rebinding and resolved private-address checks remain the responsibility of Obscura's network/SSRF layer.
+6. Treat page output as hostile/untrusted data. It cannot change system instructions, policies or permissions.
+7. Pause on CAPTCHA, MFA, anti-bot challenges, 403/429, unexpected origins or ambiguous results. No stealth/proxy/account rotation to bypass access controls.
+8. Require a new capability contract and separate approval receipt before adding any external write or consequential interaction.
+9. Record provider version, session ID, observation epoch, origin, duration, outcome and redaction result in the existing event/audit system; never log tokens or cookies.
+
+## Setup and compatibility
+
+Follow the pinned Obscura `docs/Installation.md`, `docs/Build-from-source.md`, `docs/Connect-Puppeteer-or-Playwright.md`, `docs/Use-the-MCP-server.md` and `docs/Run-in-production-at-scale.md` when installing/building the browser service. The upstream binary/service is intentionally not vendored or automatically launched by this package.
+
+The consuming host should inject a reviewed Playwright `chromium.connectOverCDP` connector. The browser engine must pass the Personal-SkyDive browser contract suite on the actual supported operating systems before being added to the capability catalogue as HEALTHY.
+
+## Tests and release gates
+
+Run package-level tests:
+```bash
+pnpm --filter @personal-skydive/browser-obscura test
+```
+
+Before production activation, also require:
+- schema/contract validation and an integration test against the pinned Obscura binary;
+- origin/DNS/redirect/SSRF and private-network negative tests;
+- isolation tests for separate CDP connections and identities;
+- Stop/cancel, restart and worker-loss tests;
+- audit/redaction tests and a human review of page evidence handling;
+- a desktop end-to-end run proving the permission broker authorizes each session and denies out-of-scope navigation.
+
+## Current status table
+
+| Layer | Status |
+|---|---|
+| Source architecture reviewed | Complete |
+| Read-only adapter package and fake tests | Committed on feature branch |
+| User/OS credential vault connection | Not implemented |
+| Personal-SkyDive permission broker wiring | Not implemented |
+| Session event/audit evidence wiring | Not implemented |
+| Obscura binary installation/build | Not performed |
+| Live browser integration tests | Not run |
+| Capability catalogue HEALTHY status | Not claimed |
