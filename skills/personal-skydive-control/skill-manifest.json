@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "skill_id": "personal-skydive-control",
+  "skill_version": "0.1.0",
+  "display_name": "Personal SkyDive Control",
+  "description": "First-party instruction skill owned by Personal-SkyDive.",
+  "owner_repository": "Arhanpg/Personal-SkyDive",
+  "kind": "INSTRUCTION_ONLY",
+  "lifecycle_status": "DRAFT",
+  "implementation_status": "DOCUMENTED",
+  "evaluation_status": "PLANNED",
+  "entrypoint": {
+    "format": "AGENT_SKILL_MD",
+    "path": "skills/personal-skydive-control/SKILL.md",
+    "uri": null
+  },
+  "activation": {
+    "triggers": [
+      "Observe or interact with a desktop/browser under user authorization"
+    ],
+    "non_triggers": [
+      "Covert monitoring, access-control bypass or unapproved host automation"
+    ]
+  },
+  "dependencies": [
+    {
+      "skill_id": "security.ai-agent-security",
+      "version_range": "*",
+      "required": true
+    },
+    {
+      "skill_id": "security.threat-modeling",
+      "version_range": "*",
+      "required": true
+    },
+    {
+      "skill_id": "testing.e2e-browser-testing",
+      "version_range": "*",
+      "required": false
+    }
+  ],
+  "capability_refs": [],
+  "input_schema_uris": [],
+  "output_schema_uris": [],
+  "effect_policy": {
+    "risk_class": "CRITICAL",
+    "side_effects": [
+      "READ_ONLY",
+      "LOCAL_MUTATION",
+      "EXTERNAL_WRITE",
+      "DESTRUCTIVE"
+    ],
+    "auth_scopes": [],
+    "approval_required": true
+  },
+  "data_policy": {
+    "data_classes": [
+      "PERSONAL",
+      "SENSITIVE",
+      "CONFIDENTIAL"
+    ],
+    "rights_requirements": [
+      "Native OS permission broker remains authoritative; each protected action requires policy approval"
+    ],
+    "retention_class": null,
+    "untrusted_inputs": true
+  },
+  "resource_requirements": {
+    "classes": [
+      "BROWSER",
+      "CPU",
+      "HUMAN_REVIEW"
+    ],
+    "max_concurrency": 1,
+    "estimated_memory_mb": null,
+    "estimated_vram_mb": null
+  },
+  "execution": {
+    "timeout_seconds": 1800,
+    "max_attempts": 1,
+    "idempotent": false,
+    "cancellation": "COOPERATIVE",
+    "budget_ref": null
+  },
+  "compatibility": {
+    "agent_runtimes": [
+      "Codex",
+      "Antigravity"
+    ],
+    "platforms": [
+      "Windows",
+      "Linux",
+      "macOS"
+    ],
+    "toolchain_constraints": []
+  },
+  "validation": {
+    "suite_path": null,
+    "evaluation_run_refs": [],
+    "release_thresholds": {},
+    "last_evaluated_at": null
+  },
+  "provenance": {
+    "source_kind": "FIRST_PARTY",
+    "source_repository": "Arhanpg/Personal-SkyDive",
+    "source_commit": "5f99e9e6dc198c98733a109babbb509466fc1ea629f0c365d1ed42dba1399d23",
+    "upstream_uri": null,
+    "upstream_revision": null,
+    "license_spdx": null,
+    "license_status": "UNKNOWN",
+    "content_sha256": null
+  }
+}
