@@ -87,7 +87,7 @@ function parseHttpTarget(value, allowedOrigins) {
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
     throw new Error("Only credential-free HTTP(S) navigation targets are allowed");
   }
-  if (!allowPrivateOrigins && isPrivateHost(url.hostname)) {
+  if (isPrivateHost(url.hostname)) {
     throw new Error("Private/local navigation requires a separate host-issued network grant");
   }
   if (!allowedOrigins.has(url.origin)) {
