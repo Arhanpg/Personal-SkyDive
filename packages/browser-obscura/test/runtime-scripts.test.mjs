@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Windows setup builds exact pinned Obscura source with locked dependencies", async () => {
+  const source = await read("../../../scripts/obscura/setup.ps1");
+  assert.match(source, /PinnedCommit\s*=\s*"d7f03a4f6effda4907c6ea2464120dc30bff32c5"/);
+  assert.doesNotMatch(source, /InstallRoot[^\n]*,\r?\n\)/, "PowerShell param block must not have a trailing comma");
+  assert.match(source, /remote get-url origin/);
+  assert.match(source, /ExistingOrigin -ne \$PinnedRepository/);
+  assert.match(source, /Push-Location \$SourceRoot[\s\S]*cargo build --locked --release -p obscura-cli --bins --features render[\s\S]*Pop-Location/);
+  assert.doesNotMatch(source, /SkipBuild/);
+  assert.match(source, /Get-FileHash -Algorithm SHA256/);
+});
+
+test("Windows start clears inherited permissive environment overrides", async () => {
+  const source = await read("../../../scripts/obscura/start.ps1");
+  assert.match(source, /--host", "127\.0\.0\.1"/);
+  assert.match(source, /Remove-Item Env:OBSCURA_ALLOW_PRIVATE_NETWORK/);
+  assert.match(source, /Remove-Item Env:OBSCURA_CDP_ALLOWED_ORIGINS/);
+  assert.match(source, /PreviousPrivateNetwork/);
+  assert.match(source, /PreviousAllowedOrigins/);
+  assert.match(source, /DirectorySeparatorChar/);
+  assert.match(source, /AltDirectorySeparatorChar/);
+  assert.match(source, /session-\*/);
+  assert.match(source, /webSocketDebuggerUrl/);
+  assert.doesNotMatch(source, /--allow-private-network|--allow-file-access|--stealth|--proxy|--identity/);
+});
+
+test("Windows stop validates executable identity and confines cleanup", async () => {
+  const source = await read("../../../scripts/obscura/stop.ps1");
+  assert.match(source, /Get-Process -Id/);
+  assert.match(source, /ActualExecutable/);
+  assert.match(source, /ExpectedExecutable/);
+  assert.match(source, /OrdinalIgnoreCase/);
+  assert.match(source, /DataRootFull/);
+  assert.match(source, /session-\*/);
+  assert.match(source, /Remove-Item -LiteralPath \$SessionPath -Recurse -Force/);
+});
+
+test("canonical package and runtime documentation use the same Windows commands", async () => {
+  const packageJson = JSON.parse(await read("../../../package.json"));
+  const guide = await read("../../../docs/OBSCURA_WINDOWS_RUNTIME_SETUP.md");
+  const adapterDoc = await read("../../../docs/OBSCURA_BROWSER_RUNTIME_ADAPTER.md");
+  assert.ok(packageJson.scripts["browser:obscura:setup"].includes("scripts/obscura/setup.ps1"));
+  assert.ok(packageJson.scripts["browser:obscura:start"].includes("scripts/obscura/start.ps1"));
+  assert.ok(packageJson.scripts["browser:obscura:stop"].includes("scripts/obscura/stop.ps1"));
+  for (const command of ["pnpm browser:obscura:setup", "pnpm browser:obscura:start", "pnpm browser:obscura:stop"]) {
+    assert.ok(guide.includes(command));
+    assert.ok(adapterDoc.includes(command));
+  }
+});

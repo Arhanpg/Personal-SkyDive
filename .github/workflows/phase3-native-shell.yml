@@ -15,6 +15,9 @@ on:
       - "packages/contracts/**"
       - "crates/contracts/**"
       - "scripts/verify-toolchain.mjs"
+      - "scripts/obscura/**"
+      - "packages/browser-obscura/**"
+      - "docs/OBSCURA_*.md"
       - "docs/PHASE_3/**"
       - ".github/workflows/phase3-native-shell.yml"
       - ".github/workflows/phase1-monorepo.yml"
@@ -31,6 +34,9 @@ on:
       - "packages/contracts/**"
       - "crates/contracts/**"
       - "scripts/verify-toolchain.mjs"
+      - "scripts/obscura/**"
+      - "packages/browser-obscura/**"
+      - "docs/OBSCURA_*.md"
       - "docs/PHASE_3/**"
       - ".github/workflows/phase3-native-shell.yml"
       - ".github/workflows/phase1-monorepo.yml"
@@ -76,6 +82,23 @@ jobs:
 
       - name: Validate the committed Rust workspace lockfile
         run: cargo metadata --locked --format-version 1 --no-deps
+
+      - name: Parse Obscura PowerShell setup scripts
+        shell: pwsh
+        run: |
+          $files = @("scripts/obscura/setup.ps1", "scripts/obscura/start.ps1", "scripts/obscura/stop.ps1")
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_ }
+              throw "PowerShell parse failed: $file"
+            }
+          }
+
+      - name: Verify Obscura adapter and managed runtime scripts
+        run: pnpm browser:obscura:verify
 
       - name: Validate shared contracts and exact toolchain pins
         run: |

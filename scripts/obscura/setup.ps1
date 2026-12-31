@@ -1,7 +1,6 @@
 [CmdletBinding()]
 param(
-  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA "PersonalSkyDive\Obscura"),
-  [switch]$SkipBuild
+  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA "PersonalSkyDive\Obscura")
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,6 +29,10 @@ $DataRoot = Join-Path $InstallRoot "session-data"
 New-Item -ItemType Directory -Force -Path $InstallRoot, $BinaryRoot, $RuntimeRoot, $DataRoot | Out-Null
 
 if (Test-Path (Join-Path $SourceRoot ".git")) {
+  $ExistingOrigin = (& git -C $SourceRoot remote get-url origin).Trim()
+  if ($LASTEXITCODE -ne 0 -or $ExistingOrigin -ne $PinnedRepository) {
+    throw "Existing Obscura source checkout has an unexpected origin: $ExistingOrigin"
+  }
   Invoke-CheckedGit @("fetch", "--depth=1", "origin", $PinnedCommit) $SourceRoot
 } elseif (Test-Path $SourceRoot) {
   throw "Source path already exists but is not a Git checkout: $SourceRoot"
@@ -47,16 +50,19 @@ if ($LASTEXITCODE -ne 0 -or $ActualCommit -ne $PinnedCommit) {
   throw "Obscura source revision mismatch. Expected $PinnedCommit; received $ActualCommit"
 }
 
-if (-not $SkipBuild) {
-  Write-Host "Building pinned Obscura revision $PinnedCommit with the render feature."
-  Write-Host "This requires a working Windows C/C++ build toolchain and several GB of free disk space."
-  & cargo build --release -p obscura-cli --bins --features render
+Write-Host "Building pinned Obscura revision $PinnedCommit with the render feature."
+Write-Host "This requires a working Windows C/C++ build toolchain and several GB of free disk space."
+Push-Location $SourceRoot
+try {
+  & cargo build --locked --release -p obscura-cli --bins --features render
   if ($LASTEXITCODE -ne 0) { throw "Obscura build failed with exit code $LASTEXITCODE" }
+} finally {
+  Pop-Location
 }
 
 $BuiltBinary = Join-Path $SourceRoot "target\release\obscura.exe"
 if (-not (Test-Path $BuiltBinary -PathType Leaf)) {
-  throw "Obscura executable not found at $BuiltBinary. Run setup without -SkipBuild."
+  throw "Obscura executable not found at $BuiltBinary. Re-run setup to rebuild the pinned executable."
 }
 $InstalledBinary = Join-Path $BinaryRoot "obscura.exe"
 Copy-Item -LiteralPath $BuiltBinary -Destination $InstalledBinary -Force

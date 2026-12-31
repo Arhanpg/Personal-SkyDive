@@ -26,7 +26,9 @@ if (Test-Path $StatePath) {
     throw "A Personal-SkyDive-managed Obscura process is already recorded for port $Port (PID $($ExistingState.processId))."
   }
   $OldSessionPath = [System.IO.Path]::GetFullPath([string]$ExistingState.sessionDataPath)
-  $DataRootFull = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd("\\") + "\\"
+  $Separator = [System.IO.Path]::DirectorySeparatorChar
+  $AlternateSeparator = [System.IO.Path]::AltDirectorySeparatorChar
+  $DataRootFull = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd([char[]]@($Separator, $AlternateSeparator)) + $Separator
   if (-not $OldSessionPath.StartsWith($DataRootFull, [StringComparison]::OrdinalIgnoreCase) -or
       (Split-Path -Leaf $OldSessionPath) -notlike "session-*") {
     throw "Stale Obscura state points outside the managed session-data directory. Refusing cleanup."
@@ -62,7 +64,16 @@ $StderrLog = Join-Path $RuntimeRoot "obscura-$Port-$SessionId.stderr.log"
 
 # Bind explicitly to loopback. Do not pass private-network, file-access, stealth, proxy or identity flags.
 $Arguments = @("serve", "--host", "127.0.0.1", "--port", "$Port", "--workers", "1", "--storage-dir", ('"' + $SessionData + '"'))
-$Process = Start-Process -FilePath $Executable -ArgumentList $Arguments -PassThru -WindowStyle Hidden -RedirectStandardOutput $StdoutLog -RedirectStandardError $StderrLog
+$PreviousPrivateNetwork = [Environment]::GetEnvironmentVariable("OBSCURA_ALLOW_PRIVATE_NETWORK", "Process")
+$PreviousAllowedOrigins = [Environment]::GetEnvironmentVariable("OBSCURA_CDP_ALLOWED_ORIGINS", "Process")
+Remove-Item Env:OBSCURA_ALLOW_PRIVATE_NETWORK -ErrorAction SilentlyContinue
+Remove-Item Env:OBSCURA_CDP_ALLOWED_ORIGINS -ErrorAction SilentlyContinue
+try {
+  $Process = Start-Process -FilePath $Executable -ArgumentList $Arguments -PassThru -WindowStyle Hidden -RedirectStandardOutput $StdoutLog -RedirectStandardError $StderrLog
+} finally {
+  if ($null -ne $PreviousPrivateNetwork) { $env:OBSCURA_ALLOW_PRIVATE_NETWORK = $PreviousPrivateNetwork }
+  if ($null -ne $PreviousAllowedOrigins) { $env:OBSCURA_CDP_ALLOWED_ORIGINS = $PreviousAllowedOrigins }
+}
 $Deadline = [DateTime]::UtcNow.AddSeconds($ReadyTimeoutSeconds)
 $VersionInfo = $null
 $LastError = $null
