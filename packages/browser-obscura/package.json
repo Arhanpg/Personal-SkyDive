@@ -1,0 +1,13 @@
+{
+  "name": "@personal-skydive/browser-obscura",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Permission-bounded, read-only Obscura CDP adapter for Personal-SkyDive.",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
