@@ -200,7 +200,10 @@ test("Playwright connector refuses invalid browser adapters", () => {
 test("requires a live domain-scoped browser.read grant and broker approval", async () => {
   const h = makeHarness();
   await assert.rejects(
-    createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...grantOptions() }),
+    createObscuraSession({
+      endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl,
+      capabilityGrant: grantOptions().capabilityGrant
+    }),
     /permission-broker callback is required/
   );
   const expired = grantOptions({
@@ -217,4 +220,24 @@ test("requires a live domain-scoped browser.read grant and broker approval", asy
   );
   assert.equal(h.calls.fetch.length, 0);
   assert.equal(h.calls.connect.length, 0);
+});
+
+test("rechecks the domain grant before each navigation and snapshot", async () => {
+  const h = makeHarness();
+  let approvals = 0;
+  const options = grantOptions({
+    authorizeBrowserRead: async () => {
+      approvals++;
+      return { outcome: "allow", policyVersion: "test" };
+    }
+  });
+  const session = await createObscuraSession({
+    endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl, ...options
+  });
+  assert.equal(approvals, 1);
+  await session.navigate(origin);
+  assert.equal(approvals, 2);
+  await session.snapshot();
+  assert.equal(approvals, 3);
+  await session.close();
 });

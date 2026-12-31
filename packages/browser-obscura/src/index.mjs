@@ -163,19 +163,22 @@ export async function createObscuraSession({
   const origins = parseAllowedOrigins(allowedOrigins);
   if (origins.size !== 1) throw new TypeError("One exact domain origin is allowed per browser.read grant");
   const requestedOrigin = [...origins][0];
-  assertCapabilityGrant(capabilityGrant, requestedOrigin);
   if (typeof authorizeBrowserRead !== "function") {
     throw new TypeError("A host-provided Personal-SkyDive permission-broker callback is required");
   }
-  const permission = await authorizeBrowserRead({
-    capabilityGrant,
-    origin: requestedOrigin,
-    operation: "browser.read",
-    mode: "observe"
-  });
-  if (!permission || permission.outcome !== "allow") {
-    throw new Error("Personal-SkyDive permission broker denied browser.read for " + requestedOrigin);
+  async function authorizeRead(origin) {
+    assertCapabilityGrant(capabilityGrant, origin);
+    const permission = await authorizeBrowserRead({
+      capabilityGrant,
+      origin,
+      operation: "browser.read",
+      mode: "observe"
+    });
+    if (!permission || permission.outcome !== "allow") {
+      throw new Error("Personal-SkyDive permission broker denied browser.read for " + origin);
+    }
   }
+  await authorizeRead(requestedOrigin);
   const timeout = boundedTimeout(timeoutMs);
   const textLimit = Number(maxSnapshotChars);
   if (!Number.isInteger(textLimit) || textLimit < 256 || textLimit > 100_000) {
@@ -251,6 +254,7 @@ export async function createObscuraSession({
       async navigate(target) {
         await ensureOpen();
         const url = parseHttpTarget(target, origins);
+        await authorizeRead(url.origin);
         const response = await page.goto(url.toString(), {
           waitUntil: "domcontentloaded",
           timeout
@@ -271,6 +275,7 @@ export async function createObscuraSession({
         if (!origins.has(url.origin)) {
           throw new Error("Current page is outside the configured origin allowlist");
         }
+        await authorizeRead(url.origin);
         const title = await page.title();
         const bodyText = await page.locator("body").innerText({ timeout });
         const text = String(bodyText ?? "");
