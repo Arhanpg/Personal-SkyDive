@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.personal-skydive.local/v1/browser-read-request.schema.json",
+  "title": "Obscura Read-only Browser Request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "requestId",
+    "sessionId",
+    "grantId",
+    "origin",
+    "operation",
+    "deadlineAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "requestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "grantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "origin": {
+      "type": "string",
+      "format": "uri"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "navigate_and_snapshot",
+        "snapshot_current_page"
+      ]
+    },
+    "targetUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "maxSnapshotChars": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 100000
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "minimum": 250,
+      "maximum": 60000
+    },
+    "deadlineAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "clientCorrelationId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "navigate_and_snapshot"
+          }
+        },
+        "required": [
+          "operation"
+        ]
+      },
+      "then": {
+        "required": [
+          "targetUrl"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "snapshot_current_page"
+          }
+        },
+        "required": [
+          "operation"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "targetUrl"
+          ]
+        }
+      }
+    }
+  ]
+}

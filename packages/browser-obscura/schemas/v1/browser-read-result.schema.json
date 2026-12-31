@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.personal-skydive.local/v1/browser-read-result.schema.json",
+  "title": "Obscura Read-only Browser Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "requestId",
+    "sessionId",
+    "provider",
+    "mode",
+    "status",
+    "capturedAt",
+    "dataClass",
+    "contentIsUntrusted"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "requestId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sessionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "provider": {
+      "const": "obscura",
+      "type": "string"
+    },
+    "mode": {
+      "const": "read_only",
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "blocked",
+        "failed",
+        "timed_out",
+        "cancelled",
+        "uncertain"
+      ]
+    },
+    "requestedUrl": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "finalUrl": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri"
+    },
+    "httpStatus": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 100,
+      "maximum": 599
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 512
+    },
+    "text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 100000
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataClass": {
+      "const": "C2",
+      "type": "string"
+    },
+    "contentIsUntrusted": {
+      "const": true,
+      "type": "boolean"
+    },
+    "redacted": {
+      "type": "boolean"
+    },
+    "warningCodes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "errorCode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidenceRef": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

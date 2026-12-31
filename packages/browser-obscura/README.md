@@ -40,3 +40,8 @@ Every session requires a live domain-scoped browser.read capability grant and a 
 - This is a browser adapter package, not a production-ready or UI-wired Personal-SkyDive capability until the parent permission broker, audit store and OS vault integration are wired and tested.
 
 Run its deterministic adapter tests with `pnpm --filter @personal-skydive/browser-obscura test`.
+
+
+## Formal capability status
+
+The provider's request/result schemas are under `schemas/v1/`. The CapabilityManifest is `capability-manifests/obscura-browser-readonly.v1.json` and is deliberately PLANNED/UNKNOWN. The native host, permission broker, vault and event store must be implemented before this package becomes a routable capability.
