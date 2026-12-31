@@ -458,3 +458,23 @@ The existing Phase 11 workflow/MCP/CLI milestone also includes a typed provider-
 **Important boundary:** Personal-SkyDive is not a generic replacement for an unavailable social-platform API. Only explicitly registered browser/UI operations may be handed off. Unsupported API functions, access denials, private targets and rate limits remain unavailable/paused rather than being retried through another acquisition method.
 
 **Acceptance tests:** transient failure with eligible fallback; 429 and permission-denied no-fallback; unsupported Home/For You feed; stale observation; wrong account/window; manual login checkpoint; cancellation and duplicate idempotency; interrupted fallback recovery; no cookie/token exposure.
+
+## Phase 18 — Boss child-agent conformance
+
+**Status:** planned additive phase; begin only after the required local desktop/browser safety phases pass.
+
+**Goal:** let Boss request bounded SkyDive capabilities without becoming the owner of native permissions or desktop execution.
+
+**Deliverables**
+- Versioned CapabilityManifest and health/readiness endpoints or equivalent local adapter.
+- Typed Observe, browser navigate/read, action proposal, approval, execute, status/events and cancel operations.
+- Run/task/trace IDs, idempotency, deadline, retry bounds, resource class and cooperative cancellation.
+- Artifact/Evidence references for screenshots, accessibility snapshots and verified postconditions.
+- Exact action target, permission scope and ApprovalReceipt binding; native OS permission broker remains authoritative.
+- Shared contract, session isolation, stale observation, cancellation/takeover and failure-injection tests.
+
+**Acceptance gate**
+- Boss can inspect readiness and execute an approved bounded task through a thin adapter.
+- No action executes from a stale observation, changed target identity or missing/expired approval.
+- Cancel/Stop/takeover releases input ownership and browser/process resources.
+- Child manifest declares supported platforms and unsupported capabilities honestly.
