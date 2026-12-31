@@ -151,7 +151,11 @@ mod tests {
             PermissionStatus::RuntimeFailure,
         ];
         assert_eq!(states.len(), 7);
-        assert_eq!(RuntimeDiagnostics::snapshot().permission_readiness.screen_capture, PermissionStatus::NotQueried);
+        assert_eq!(
+            RuntimeDiagnostics::snapshot()
+                .permission_readiness
+                .screen_capture,
+            PermissionStatus::NotQueried
+        );
     }
-
 }

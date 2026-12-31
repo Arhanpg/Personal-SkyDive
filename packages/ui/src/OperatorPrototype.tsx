@@ -579,7 +579,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
   return <div className={`brand ${compact ? "brand--compact" : ""}`}><span className="brand-mark"><Icon name="sparkles" size={19} /></span><span className="brand-wordmark">Personal<span>SkyDive</span><small>SUPERVISED COMPUTER USE</small></span></div>;
 }
 
-function NavButton({ item, active, onClick }: { item: { key: ViewKey; label: string; icon: "home" | "plus" | "activity" | "clock" | "workflow" | "plug" | "shield" | "heart-pulse" }; active: boolean; onClick: () => void }) {
+function NavButton({ item, active, onClick }: { item: { key: ViewKey; label: string; icon: "home" | "plus" | "activity" | "clock" | "workflow" | "plug" | "shield" | "heart-pulse" | "settings" }; active: boolean; onClick: () => void }) {
   return <button className={`nav-item ${active ? "is-active" : ""}`} type="button" aria-current={active ? "page" : undefined} onClick={onClick}><Icon name={item.icon} size={17} /><span>{item.label}</span>{active ? <span className="nav-item__active" /> : null}</button>;
 }
 
