@@ -1,0 +1,56 @@
+# Windows Obscura runtime setup
+
+The optional Obscura provider is built from a pinned upstream commit and started as a local loopback service. These scripts are opt-in; importing the repository does not install or launch a browser process.
+
+## Requirements
+
+- Windows 10/11 x64.
+- Git.
+- Current stable Rust (rustup and Cargo).
+- Microsoft C++ Build Tools or a compatible C compiler toolchain.
+- Approximately 5 GB free disk space for the V8/Rust build and dependencies.
+- Internet access to fetch the pinned source and Rust crates.
+
+The source build is pinned to commit d7f03a4f6effda4907c6ea2464120dc30bff32c5 and uses Cargo's render feature. No stealth, private-network or file-access flags are enabled.
+
+## Setup
+
+From the Personal-SkyDive repository root, run:
+
+    pnpm browser:obscura:setup
+
+This fetches the pinned source into the Local AppData PersonalSkyDive/Obscura/source directory, verifies the exact Git commit, builds obscura-cli and copies obscura.exe into the managed runtime directory. The executable SHA-256, source revision, build features and version output are recorded in install-manifest.json.
+
+The first build compiles Rust dependencies and V8. If the compiler toolchain is missing, the script stops with an error instead of downloading or installing build tools automatically.
+
+## Start and stop
+
+    pnpm browser:obscura:start
+    pnpm browser:obscura:stop
+
+Start runs one worker, binds only to 127.0.0.1:9222, uses a fresh per-session storage directory and waits for /json/version to return a loopback CDP WebSocket URL. It does not pass private-network, file-access, stealth, proxy or identity options. The port must be free before startup.
+
+Stop terminates only the process recorded by the managed runtime state and verifies its executable path before terminating it. It removes only that process's temporary session-data/session-* directory; it does not remove the pinned source checkout, built executable, logs or install manifest.
+
+Override the port or install root by calling the PowerShell scripts directly:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/start.ps1 -Port 9230
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/stop.ps1 -Port 9230
+
+## Runtime boundary
+
+- CDP is host-loopback only. Do not forward it to a network interface, tunnel, public URL or remote machine.
+- Obscura private-network SSRF and robots controls remain enabled.
+- Browser contexts use ephemeral storage and are removed on stop.
+- Any credential is supplied from the host OS vault; this setup flow does not create, print or persist a CDP token because the service binds to loopback.
+- The read-only adapter still requires an active Personal-SkyDive browser.read domain grant and a host permission-broker callback.
+- The desktop UI, central session orchestrator and evidence/audit store are not yet wired to this provider.
+
+## Verification
+
+The setup script checks the pinned Git revision and installed executable hash. The start script verifies loopback WebSocket discovery. Run the package tests and the live release gate separately:
+
+    pnpm browser:obscura:test
+    pnpm browser:obscura:verify
+
+Fake-adapter tests are not a substitute for running the live Obscura/CDP integration matrix on each supported operating system.
