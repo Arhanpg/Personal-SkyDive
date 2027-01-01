@@ -69,6 +69,9 @@ test("canonical package and runtime documentation use the same Windows commands"
   assert.ok(packageJson.scripts["browser:obscura:setup"].includes("scripts/obscura/setup.ps1"));
   assert.ok(packageJson.scripts["browser:obscura:start"].includes("scripts/obscura/start.ps1"));
   assert.ok(packageJson.scripts["browser:obscura:stop"].includes("scripts/obscura/stop.ps1"));
+  for (const name of ["browser:obscura:setup", "browser:obscura:start", "browser:obscura:stop"]) {
+    assert.ok(packageJson.scripts[name].startsWith("pwsh "), name + " must invoke PowerShell 7.");
+  }
   for (const command of ["pnpm browser:obscura:setup", "pnpm browser:obscura:start", "pnpm browser:obscura:stop"]) {
     assert.ok(guide.includes(command));
     assert.ok(adapterDoc.includes(command));
