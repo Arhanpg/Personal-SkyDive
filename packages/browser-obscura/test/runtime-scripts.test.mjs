@@ -16,7 +16,13 @@ test("Windows setup builds exact pinned Obscura source with locked dependencies"
   assert.match(source, /Assert-CleanGitCheckout/);
   assert.match(source, /status --porcelain --untracked-files=all/);
   assert.match(source, /Obscura source checkout is dirty/);
-  assert.match(source, /cargo build --locked --release -p obscura-cli --bins --features render/);
+  assert.match(source, /ValidateSet\("release", "debug"\)/);
+  assert.match(source, /\[string\]\$BuildProfile = "release"/);
+  assert.match(source, /\$CargoArguments = @\("build", "--locked"\)/);
+  assert.match(source, /if \(\$BuildProfile -eq "release"\)[\s\S]*\$CargoArguments \+= "--release"/);
+  assert.match(source, /\$CargoArguments \+= @\("-p", "obscura-cli", "--bins", "--features", "render"\)/);
+  assert.match(source, /target\\\$BuildProfile\\obscura\.exe/);
+  assert.match(source, /buildProfile = \$BuildProfile/);
   assert.match(source, /obscura\.staged\.exe/);
   assert.match(source, /StagedHash/);
   assert.match(source, /Move-Item -LiteralPath \$StagedBinary -Destination \$InstalledBinary -Force/);
@@ -144,6 +150,7 @@ test("Windows Credential Manager smoke test proves per-session isolation and rev
 test("live smoke test exercises the pinned Obscura runtime through the read-only adapter", async () => {
   const smoke = await read("../../../scripts/obscura/live-adapter-smoke.mjs");
   const runner = await read("../../../scripts/obscura/live-smoke.ps1");
+  const workflow = await read("../../../.github/workflows/phase3-native-shell.yml");
   const packageJson = JSON.parse(await read("../../../package.json"));
   const lock = await read("../../../pnpm-lock.yaml");
   assert.match(smoke, /createObscuraSession/);
@@ -157,6 +164,10 @@ test("live smoke test exercises the pinned Obscura runtime through the read-only
   assert.match(runner, /stop\.ps1/);
   assert.match(runner, /Unauthorized/);
   assert.match(runner, /CI_OBSCURA_CDP_TOKEN/);
+  assert.match(runner, /ValidateSet\("release", "debug"\)/);
+  assert.match(runner, /\[string\]\$BuildProfile = "release"/);
+  assert.match(runner, /-BuildProfile \$BuildProfile/);
+  assert.match(workflow, /live-smoke\.ps1 -BuildProfile debug/);
   assert.match(runner, /credentialTarget/);
   assert.match(runner, /Get-ObscuraCdpCredentialToken/);
   assert.match(runner, /Stop did not revoke the per-session Obscura credential/);
