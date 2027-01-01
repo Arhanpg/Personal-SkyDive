@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "pack_id": "personal-skydive.phase-skills",
-  "pack_version": "1.0.0",
+  "pack_version": "1.1.0",
   "display_name": "Personal-SkyDive Phase Skill Pack",
   "owner_repository": "Arhanpg/Personal-SkyDive",
   "activation": {
@@ -118,6 +118,13 @@
       "requirement": "OPTIONAL",
       "precedence": 60,
       "reason": "Optional pinned ECC guidance. Consult the centrally owned source and adapt to this repository's stack and harness before use; this reference grants no tools or permissions."
+    },
+    {
+      "skill_id": "market-research.permissioned-web-intelligence",
+      "version_range": "^0.1.0",
+      "requirement": "OPTIONAL",
+      "precedence": 50,
+      "reason": "Use only for permission-aware web-research planning; Personal-SkyDive remains the owner of browser identity, sessions, approval and action execution. The central SKILL.md is instruction-only and grants no tools, credentials or runtime permission."
     }
   ],
   "conflict_policy": "BLOCK_AND_ESCALATE",
