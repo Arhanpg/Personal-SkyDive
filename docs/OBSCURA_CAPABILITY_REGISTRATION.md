@@ -4,7 +4,7 @@
 **Readiness:** `PLANNED`  
 **Health:** `UNKNOWN`
 
-This manifest is deliberately non-routable. The read-only adapter package exists, but the provider is not registered in a native host and does not yet receive grants from a deterministic permission broker. Tokenless adapter and launcher use now fail closed, but the host-provided token source and OS-enforced same-user process boundary remain unimplemented.
+This manifest is deliberately non-routable. The read-only adapter package exists, and Windows CI has passed a one-shot live pinned-Obscura read-only smoke test (run #53187265051 on PR #28 head). The provider is not yet registered as an active native-host capability and does not yet receive grants from a deterministic permission broker. The managed Windows PowerShell launcher has a per-session Credential Manager token source; a native Rust keyring primitive also exists, but it is not wired to the Obscura process manager. Tokenless adapter use fails closed. OS-enforced same-user process isolation and protected broker IPC remain unimplemented. A fresh current-main live test is pending PR #32 after script cleanup.
 
 ## Schemas
 
