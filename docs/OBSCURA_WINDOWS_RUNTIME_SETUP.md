@@ -19,7 +19,7 @@ From the Personal-SkyDive repository root, run:
 
     pnpm browser:obscura:setup
 
-This fetches the pinned source into the Local AppData PersonalSkyDive/Obscura/source directory, verifies the exact Git commit, builds obscura-cli and copies obscura.exe into the managed runtime directory. The executable SHA-256, source revision, build features and version output are recorded in install-manifest.json.
+This fetches the pinned source into the Local AppData PersonalSkyDive/Obscura/source directory, verifies the exact Git commit, refuses an existing checkout with tracked or untracked changes, and builds obscura-cli with Cargo's --locked mode. It copies the build to a staged executable, checks its SHA-256 and version output, and only then replaces the managed runtime binary. The executable SHA-256, source revision, build features, locked-dependency flag, clean-source flag and version output are recorded in install-manifest.json. A failed staged check leaves the prior installed executable unchanged.
 
 The first build compiles Rust dependencies and V8. If the compiler toolchain is missing, the script stops with an error instead of downloading or installing build tools automatically.
 
@@ -48,7 +48,7 @@ Override the port or install root by calling the PowerShell scripts directly:
 
 ## Verification
 
-The setup script checks the pinned Git revision and installed executable hash. The start script verifies loopback WebSocket discovery. Run the package tests and the live release gate separately:
+The setup and legacy build scripts check the exact pinned Git revision, reject dirty source checkouts (including untracked files), use Cargo --locked and stage/verify the executable before replacement. The start script verifies the installed binary hash and loopback WebSocket discovery. The legacy build-pinned.ps1 path applies the same dirty-source and locked-dependency checks. Run the package tests and the live release gate separately:
 
     pnpm browser:obscura:test
     pnpm browser:obscura:verify
