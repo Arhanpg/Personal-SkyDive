@@ -56,10 +56,16 @@ $target = Join-Path $InstallDir "obscura.exe"
 $staged = Join-Path $InstallDir "obscura.staged.exe"
 Copy-Item -LiteralPath $binary -Destination $staged -Force
 $stagedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $staged).Hash.ToLowerInvariant()
+$versionOutput = (& $staged --version 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or -not $versionOutput) {
+  Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue
+  throw "Staged Obscura executable did not return a version. Existing installed binary was left unchanged."
+}
 Move-Item -LiteralPath $staged -Destination $target -Force
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $target).Hash.ToLowerInvariant()
 if ($hash -ne $stagedHash) { throw "Installed binary hash differs from staged build." }
 Write-Host "Pinned Obscura runtime built:"
 Write-Host "  revision: $PinnedCommit"
+Write-Host "  version:  $versionOutput"
 Write-Host "  binary:   $target"
 Write-Host "  sha256:   $hash"
