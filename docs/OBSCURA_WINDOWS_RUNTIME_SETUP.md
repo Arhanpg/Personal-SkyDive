@@ -19,7 +19,7 @@ From the Personal-SkyDive repository root, run:
 
     pnpm browser:obscura:setup
 
-This fetches the pinned source into the Local AppData PersonalSkyDive/Obscura/source directory, verifies the exact Git commit, builds obscura-cli and copies obscura.exe into the managed runtime directory. The executable SHA-256, source revision, build features and version output are recorded in install-manifest.json.
+This fetches the pinned source into the Local AppData PersonalSkyDive/Obscura/source directory, verifies the exact Git commit, refuses an existing checkout with tracked or untracked changes, and builds obscura-cli with Cargo's --locked mode. It copies the build to a staged executable, checks its SHA-256 and version output, and only then replaces the managed runtime binary. The executable SHA-256, source revision, build features, locked-dependency flag, clean-source flag and version output are recorded in install-manifest.json. A failed staged check leaves the prior installed executable unchanged.
 
 The first build compiles Rust dependencies and V8. If the compiler toolchain is missing, the script stops with an error instead of downloading or installing build tools automatically.
 
@@ -42,13 +42,13 @@ Override the port or install root by calling the PowerShell scripts directly:
 - CDP is host-loopback only. Do not forward it to a network interface, tunnel, public URL or remote machine.
 - Obscura private-network SSRF and robots controls remain enabled.
 - Browser contexts use ephemeral storage and are removed on stop.
-- Any credential is supplied from the host OS vault; this setup flow does not create, print or persist a CDP token because the service binds to loopback.
+- This setup flow does not create or persist a CDP token. The launcher is currently tokenless unless `OBSCURA_CDP_TOKEN` is explicitly provisioned in its process environment. Loopback is not a same-user isolation boundary: another local process under the same Windows user can connect directly to CDP and bypass adapter-only broker checks. This remains a release blocker; do not mark the provider `AVAILABLE` until token provisioning/retrieval is wired to the host credential vault and unauthorized local clients are rejected.
 - The read-only adapter still requires an active Personal-SkyDive browser.read domain grant and a host permission-broker callback.
 - The desktop UI, central session orchestrator and evidence/audit store are not yet wired to this provider.
 
 ## Verification
 
-The setup script checks the pinned Git revision and installed executable hash. The start script verifies loopback WebSocket discovery. Run the package tests and the live release gate separately:
+The setup and legacy build scripts check the exact pinned Git revision, reject dirty source checkouts (including untracked files), use Cargo --locked and stage/verify the executable before replacement. The start script verifies the installed binary hash and loopback WebSocket discovery. The legacy build-pinned.ps1 path applies the same dirty-source and locked-dependency checks. Run the package tests and the live release gate separately:
 
     pnpm browser:obscura:test
     pnpm browser:obscura:verify

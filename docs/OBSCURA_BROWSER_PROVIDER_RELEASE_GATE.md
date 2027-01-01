@@ -21,15 +21,19 @@
 | OBR-013 | Missing, expired, wrong-scope or out-of-origin browser.read grant | Refuse before any CDP network request |
 | OBR-014 | Permission broker denies connect/navigation/resource/snapshot or revokes grant | Block the corresponding operation and preserve the denial outcome |
 | OBR-015 | Grant is revoked/expired between `/json/version` and CDP WebSocket handshake | Revalidate before WebSocket connection and refuse the handshake |
+| OBR-016 | A same-user local process connects directly to the tokenless loopback CDP endpoint and bypasses the adapter's permission broker | Keep the endpoint on loopback; before `AVAILABLE`, provision `OBSCURA_CDP_TOKEN` from the Windows credential vault/DPAPI bridge, make the adapter retrieve it from the same host vault, reject unauthenticated `/json/version` and WebSocket connections, and prove the denial in live tests |
 
 ## Capability grant and broker contract
+
+**Current security limitation:** the managed launcher binds to `127.0.0.1` and does not provision `OBSCURA_CDP_TOKEN`. Therefore any process running as the same Windows user that can reach the loopback port may connect directly to CDP and bypass checks enforced only inside the Personal-SkyDive adapter. Loopback binding prevents LAN exposure; it does not isolate processes belonging to the same user. Do not mark this provider capability `AVAILABLE` until the token is stored/retrieved through the host credential vault and live unauthorized-client tests pass.
+
 
 Every adapter call must provide a host-issued `capabilityGrant` containing `grantId`, `sessionId`, `scope=browser.read`, exact public `allowedOrigins` and `expiresAt`, plus a host-provided `authorizeBrowserRead(request)` callback. The adapter validates the grant before contacting CDP and calls the broker before `/json/version`, again before the CDP WebSocket handshake, each `navigate`, each routed `resource`, and each `snapshot`. CDP service endpoints must be literal loopback IPs (`127.0.0.1` or `::1`), not `localhost` host-name resolution. Missing, expired, out-of-scope, revoked or denied authorization fails closed. There is no boolean override for private/local origins in this provider.
 
 ## Live integration tests required
 
 1. Build the exact pinned Obscura revision and record binary SHA-256 and build features.
-2. Start Obscura on loopback, verify `/json/version` and authenticated local access.
+2. Start Obscura on loopback and verify `/json/version`; the current default setup is tokenless, so this is only a same-user local trust boundary. Before `AVAILABLE`, provision `OBSCURA_CDP_TOKEN` securely and prove authenticated access plus rejection of direct unauthenticated local clients.
 3. Connect with the reviewed Playwright CDP connector and create an isolated context.
 4. Verify two sessions do not share cookies, localStorage or page state.
 5. Run allowed-origin fixture navigation, same-origin assets, cross-origin redirect and private-network/DNS-rebinding fixtures.

@@ -13,6 +13,28 @@ test("Windows setup builds exact pinned Obscura source with locked dependencies"
   assert.match(source, /Push-Location \$SourceRoot[\s\S]*cargo build --locked --release -p obscura-cli --bins --features render[\s\S]*Pop-Location/);
   assert.doesNotMatch(source, /SkipBuild/);
   assert.match(source, /Get-FileHash -Algorithm SHA256/);
+  assert.match(source, /Assert-CleanGitCheckout/);
+  assert.match(source, /status --porcelain --untracked-files=all/);
+  assert.match(source, /Obscura source checkout is dirty/);
+  assert.match(source, /cargo build --locked --release -p obscura-cli --bins --features render/);
+  assert.match(source, /obscura\.staged\.exe/);
+  assert.match(source, /StagedHash/);
+  assert.match(source, /Move-Item -LiteralPath \$StagedBinary -Destination \$InstalledBinary -Force/);
+  assert.match(source, /binaryInstallStaged = \$true/);
+});
+
+
+test("legacy pinned build refuses dirty source and uses locked dependencies", async () => {
+  const source = await read("../../../scripts/obscura/build-pinned.ps1");
+  assert.match(source, /Assert-CleanGitCheckout/);
+  assert.match(source, /status --porcelain --untracked-files=all/);
+  assert.match(source, /Obscura source checkout is dirty/);
+  assert.match(source, /cargo build --locked --release -p obscura-cli --bins --features render/);
+  assert.match(source, /obscura\.staged\.exe/);
+  assert.match(source, /stagedHash/);
+  assert.match(source, /versionOutput = \(& \$staged --version/);
+  assert.ok(source.indexOf("$versionOutput") < source.indexOf("Move-Item -LiteralPath $staged"));
+  assert.match(source, /Move-Item -LiteralPath \$staged -Destination \$target -Force/);
 });
 
 test("Windows start clears inherited permissive environment overrides", async () => {
