@@ -78,5 +78,11 @@ finally {
   }
   finally {
     Remove-ObscuraCdpCredentialToken
+    if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) {
+      $runnerTempRoot = [System.IO.Path]::GetFullPath($env:RUNNER_TEMP).TrimEnd("\") + "\"
+      if ($InstallRoot.StartsWith($runnerTempRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        Remove-Item -LiteralPath $InstallRoot -Recurse -Force -ErrorAction SilentlyContinue
+      }
+    }
   }
 }
