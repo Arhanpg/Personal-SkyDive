@@ -32,6 +32,8 @@ test("legacy pinned build refuses dirty source and uses locked dependencies", as
   assert.match(source, /cargo build --locked --release -p obscura-cli --bins --features render/);
   assert.match(source, /obscura\.staged\.exe/);
   assert.match(source, /stagedHash/);
+  assert.match(source, /versionOutput = \(& \$staged --version/);
+  assert.ok(source.indexOf("$versionOutput") < source.indexOf("Move-Item -LiteralPath $staged"));
   assert.match(source, /Move-Item -LiteralPath \$staged -Destination \$target -Force/);
 });
 
