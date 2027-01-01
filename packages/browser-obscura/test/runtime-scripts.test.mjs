@@ -54,7 +54,7 @@ test("Windows start confines token and restrictive flags to the child environmen
   assert.match(source, /OBSCURA_ALLOW_PRIVATE_NETWORK = \$null/);
   assert.match(source, /OBSCURA_CDP_ALLOWED_ORIGINS = \$null/);
   assert.match(source, /Start-Process[\s\S]*-ArgumentList \$Arguments[\s\S]*-Environment \$ChildEnvironment/);
-  assert.match(source, /\$Arguments = 'serve --host 127\.0\.0\.1 --port \{0\} --workers 1 --storage-dir "\{1\}"' -f \$Port, \$SessionData/);
+  assert.match(source, /\$StorageArgument = \(\[string\]\[char\]34\) \+ \$SessionData \+ \(\[string\]\[char\]34\)/);
   assert.match(source, /DirectorySeparatorChar/);
   assert.match(source, /AltDirectorySeparatorChar/);
   assert.match(source, /OldSessionMatch = \[regex\]::Match/);
@@ -75,7 +75,9 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /processStartTimeUtc/);
   assert.match(source, /RecordedProcessStartUtc/);
   assert.match(source, /ActualProcessStartUtc/);
-  assert.match(source, /ActualProcessStartUtc\.Ticks -ne \$RecordedProcessStartUtc\.Ticks/);
+  assert.match(source, /Get-CimInstance -ClassName Win32_Process/);
+  assert.match(source, /ProcessIdentity\.CommandLine\.IndexOf\(\$SessionPath/);
+  assert.match(source, /StartTimeDifferenceTicks -gt \[TimeSpan\]::FromSeconds\(2\)\.Ticks/);
   assert.match(source, /potentially reused PID/);
   assert.match(source, /\$Process\.Kill\(\)/);
   assert.match(source, /\$Process\.WaitForExit\(15000\)/);
