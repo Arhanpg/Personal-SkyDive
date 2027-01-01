@@ -62,6 +62,7 @@ test("Windows start confines token and restrictive flags to the child environmen
   assert.match(source, /ExpectedOldCredentialTarget/);
   assert.match(source, /Stale Obscura state credential target does not match its session directory/);
   assert.match(source, /webSocketDebuggerUrl/);
+  assert.equal((source.match(/Write-Host "Obscura is ready/g) || []).length, 1, "startup script must not contain duplicated trailing content");
   assert.doesNotMatch(source, /\$env:OBSCURA_CDP_TOKEN\s*=|SetEnvironmentVariable\("OBSCURA_CDP_TOKEN"/);
   assert.doesNotMatch(source, /--allow-private-network|--allow-file-access|--stealth|--proxy|--identity/);
 });
