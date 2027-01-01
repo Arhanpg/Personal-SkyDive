@@ -119,11 +119,11 @@ function validateDebuggerWebSocket(value, endpoint) {
 }
 
 function parseCapabilityGrant(grant, requestedOrigins) {
-  if (grant.schemaVersion !== "1.0.0") {
-    throw new Error("capabilityGrant.schemaVersion must be 1.0.0");
-  }
   if (!grant || typeof grant !== "object" || Array.isArray(grant)) {
     throw new TypeError("A host-issued capabilityGrant is required");
+  }
+  if (grant.schemaVersion !== "1.0.0") {
+    throw new Error("capabilityGrant.schemaVersion must be 1.0.0");
   }
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (typeof grant.grantId !== "string" || !uuidPattern.test(grant.grantId)) {
