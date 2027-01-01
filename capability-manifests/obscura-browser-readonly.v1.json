@@ -4,7 +4,7 @@
   "capability_id": "browser.obscura.readonly",
   "capability_version": "0.1.0",
   "display_name": "Obscura read-only browser observation",
-  "description": "Planned local browser observation through the pinned Obscura CDP provider. Only exact-origin navigation and bounded visible-text snapshots are exposed after a Personal-SkyDive permission grant. Activation additionally requires a host-provided bearer-token source and an OS-enforced same-user process boundary with protected broker IPC.",
+  "description": "Planned local browser observation through the pinned Obscura CDP provider. Only exact-origin navigation and bounded visible-text snapshots are exposed after a Personal-SkyDive permission grant. The managed Windows launcher uses Credential Manager for at-rest token storage, but production activation still requires a native Tauri credential broker and OS-enforced same-user process isolation with protected broker IPC.",
   "owner_repository": "Arhanpg/Personal-SkyDive",
   "readiness": "PLANNED",
   "transports": [
@@ -36,9 +36,9 @@
   },
   "health": {
     "status": "UNKNOWN",
-    "checked_at": "2026-12-31T00:00:00Z",
+    "checked_at": "2027-01-01T00:00:00Z",
     "endpoint": null,
     "version": null,
-    "detail": "No live health probe has been run. The adapter and launcher fail closed without a host-provided bearer token, but the native credential provider, OS-enforced same-user process boundary, permission-broker wiring, desktop host integration, audit store and Stop/cancel path are not complete. Readiness remains PLANNED and health UNKNOWN."
+    "detail": "No live Obscura health probe has been run. The managed Windows launcher now creates or retrieves a 256-bit token from the current user's Windows Credential Manager and passes it only to the Obscura child process environment. This is at-rest protection only; same-user processes may still access the generic credential or loopback CDP service. Native Tauri credential broker, restricted service/AppContainer process boundary, ACL-protected broker IPC, permission-broker wiring, desktop host integration, audit/evidence store and Stop/cancel path remain incomplete. Readiness stays PLANNED and health UNKNOWN."
   }
 }
