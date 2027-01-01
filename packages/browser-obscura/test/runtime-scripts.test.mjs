@@ -123,7 +123,7 @@ test("Windows start retrieves the CDP token from Credential Manager and scopes i
   assert.match(source, /CdpCredentialTarget/);
   assert.match(source, /try \{\s*New-Item[\s\S]*New-ObscuraCdpCredentialToken/);
   assert.match(source, /credentialTarget = \$CdpCredentialTarget/);
-  assert.match(source, /processStartTimeUtc = \\$Process\\.StartTime\\.ToUniversalTime\\(\\)\\.ToString\\("o"\\)/);
+  assert.match(source, /processStartTimeUtc = \$Process\.StartTime\.ToUniversalTime\(\)\.ToString\("o"\)/);
   assert.match(source, /Remove-ObscuraCdpCredentialToken[\s\S]*CdpCredentialTarget/);
   assert.doesNotMatch(source, /Get-OrCreateObscuraCdpToken/);
   assert.match(source, /Authorization = "Bearer \$CdpToken"/);
