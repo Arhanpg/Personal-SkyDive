@@ -112,7 +112,6 @@ $Manifest = [ordered]@{
   repository = "https://github.com/h4ckf0r0day/obscura"
   revision = $PinnedCommit
   license = "Apache-2.0"
-  buildFeatures = @("render")
   buildProfile = $BuildProfile
   buildFeatures = if ($EnableRender) { @("render") } else { @() }
   cargoLocked = $true
