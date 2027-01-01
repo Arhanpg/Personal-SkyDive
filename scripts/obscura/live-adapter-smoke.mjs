@@ -49,7 +49,25 @@ const connector = {
     const probe = await result.browser.newBrowserCDPSession();
     let probeContextId;
     let probeTargetId;
+    let probeAttachedSessionId;
+    const probeAttached = new Promise(resolve => {
+      const onAttached = event => {
+        if (event.targetInfo?.type !== "page") return;
+        probeAttachedSessionId = event.sessionId;
+        console.log("LIVE_PROBE_TARGET_ATTACHED", event.targetInfo.targetId, event.sessionId);
+        probe.off("Target.attachedToTarget", onAttached);
+        resolve(event);
+      };
+      probe.on("Target.attachedToTarget", onAttached);
+    });
     try {
+      console.log("LIVE_PROBE_AUTOATTACH_START");
+      await probe.send("Target.setAutoAttach", {
+        autoAttach: true,
+        waitForDebuggerOnStart: true,
+        flatten: true
+      });
+      console.log("LIVE_PROBE_AUTOATTACH_COMPLETE");
       console.log("LIVE_TARGET_GET_CONTEXTS_START");
       const existingContexts = await probe.send("Target.getBrowserContexts");
       console.log("LIVE_TARGET_GET_CONTEXTS_COMPLETE", existingContexts.browserContextIds?.length ?? 0);
@@ -66,6 +84,11 @@ const connector = {
       });
       probeTargetId = createdTarget.targetId;
       console.log("LIVE_TARGET_CREATE_TARGET_COMPLETE", probeTargetId);
+      const attachDeadline = setTimeout(() => {
+        console.log("LIVE_PROBE_TARGET_ATTACHED_TIMEOUT");
+      }, 2_000);
+      await Promise.race([probeAttached, new Promise(resolve => setTimeout(resolve, 2_500))]);
+      clearTimeout(attachDeadline);
     } finally {
       if (probeTargetId) {
         await probe.send("Target.closeTarget", { targetId: probeTargetId });
