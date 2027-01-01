@@ -433,3 +433,6 @@ Follow the [Independent execution plan](docs/INDEPENDENT_EXECUTION_PLAN_2026-12-
 - [Proposed append-only post-roadmap phases](docs/POST_ROADMAP_ARCHITECTURE_EXTENSIONS_2027.md)
 
 The SkillPack is a selection proposal, not proof of runtime installation or capability readiness. Preserve this repository's current architecture and phase numbering.
+
+
+See [Phase 20: remote workspace and SSH architecture research](docs/PERSONAL_SKYDIVE_PHASED_IMPLEMENTATION_ROADMAP.md#phase-20--remote-workspace-and-ssh-session-architecture-reference) for the Motty source pin and SkyDive security boundaries.
