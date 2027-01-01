@@ -85,6 +85,7 @@ test("checks the CDP version endpoint and connects with loopback WebSocket", asy
   assert.equal(h.calls.fetch[0].url, "http://127.0.0.1:9222/json/version");
   assert.equal(h.calls.fetch[0].options.headers.Authorization, `Bearer ${"x".repeat(40)}`);
   assert.equal(h.calls.connect[0].url, "ws://127.0.0.1:9222/devtools/browser/fixture");
+  assert.equal(h.calls.authorization.filter(x => x.operation === "connect").length, 2);
   assert.equal(h.calls.connect[0].options.headers.Authorization, `Bearer ${"x".repeat(40)}`);
   assert.equal(h.calls.fetch[0].options.credentials, "omit");
   assert.equal(h.calls.fetch[0].options.cache, "no-store");
@@ -234,4 +235,23 @@ test("expired grant blocks the next operation in an open session", async () => {
     Date.now = originalNow;
     await session.close();
   }
+});
+
+test("refuses localhost name resolution for the CDP endpoint", async () => {
+  const h = makeHarness();
+  await assert.rejects(createSession(h, { endpoint: "http://localhost:9222" }), /must bind to loopback/);
+  assert.equal(h.calls.fetch.length, 0);
+  assert.equal(h.calls.connect.length, 0);
+});
+
+test("permission broker denial blocks navigation before page.goto", async () => {
+  const h = makeHarness();
+  h.authorizeBrowserRead = async request => {
+    h.calls.authorization.push(request);
+    return request.operation !== "navigate";
+  };
+  const session = await createSession(h);
+  await assert.rejects(session.navigate(origin), /permission broker denied browser.read operation: navigate/);
+  assert.equal(h.calls.navigations.length, 0);
+  await session.close();
 });

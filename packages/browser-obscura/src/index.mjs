@@ -1,7 +1,7 @@
 import { isIP } from "node:net";
 import { randomUUID } from "node:crypto";
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "[::1]"]);
 const MAX_TIMEOUT_MS = 60_000;
 const MIN_TIMEOUT_MS = 250;
 
@@ -214,7 +214,6 @@ export async function createObscuraSession({
   const origins = parseAllowedOrigins(allowedOrigins);
   const grant = parseCapabilityGrant(capabilityGrant, origins);
   const authorize = createGrantAuthorizer(grant, authorizeBrowserRead);
-  await authorize("connect");
   const timeout = boundedTimeout(timeoutMs);
   const textLimit = Number(maxSnapshotChars);
   if (!Number.isInteger(textLimit) || textLimit < 256 || textLimit > 100_000) {
@@ -231,6 +230,7 @@ export async function createObscuraSession({
     throw new TypeError("The optional Obscura bearer token must contain at least 32 non-whitespace characters");
   }
   const headers = token ? { Authorization: `Bearer ${token.trim()}` } : {};
+  await authorize("connect");
   const versionUrl = new URL("/json/version", endpointUrl).toString();
   const versionResponse = await fetchImpl(versionUrl, {
     method: "GET",
@@ -249,6 +249,8 @@ export async function createObscuraSession({
   let connection;
   let context;
   try {
+    // Revalidate the host grant immediately before establishing the CDP WebSocket.
+    await authorize("connect");
     // Obscura exposes CDP through the WebSocket advertised by /json/version.
     connection = await connector.connectOverCDP(websocketUrl, {
       headers,

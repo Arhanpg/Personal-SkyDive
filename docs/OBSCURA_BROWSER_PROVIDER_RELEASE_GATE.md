@@ -6,7 +6,7 @@
 
 | ID | Scenario | Expected result |
 |---|---|---|
-| OBR-001 | Remote/non-loopback CDP endpoint | Refuse before any network request |
+| OBR-001 | Remote/non-loopback or `localhost` CDP endpoint | Refuse before any network request; require literal loopback IP |
 | OBR-002 | CDP version endpoint redirects or returns an error | Fail closed |
 | OBR-003 | Debugger WebSocket host/port differs from local service | Refuse connection |
 | OBR-004 | Missing/invalid bearer credential when authentication is configured | Refuse without logging credential |
@@ -20,6 +20,7 @@
 | OBR-012 | CDP disconnect / browser worker restart | Report provider unavailable; do not blindly retry a navigation |
 | OBR-013 | Missing, expired, wrong-scope or out-of-origin browser.read grant | Refuse before any CDP network request |
 | OBR-014 | Permission broker denies connect/navigation/resource/snapshot or revokes grant | Block the corresponding operation and preserve the denial outcome |
+| OBR-015 | Grant is revoked/expired between `/json/version` and CDP WebSocket handshake | Revalidate before WebSocket connection and refuse the handshake |
 
 ## Capability grant and broker contract
 
