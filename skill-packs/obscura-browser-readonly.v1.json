@@ -34,5 +34,5 @@
     "BROWSER_RELEASE_GATE"
   ],
   "tool_allowlist": [],
-  "notes": "Instruction pack only. The adapter package exists but is not yet registered as a callable Personal-SkyDive capability or wired into the desktop permission broker."
+  "notes": "Instruction pack only. The adapter package exists but is not yet registered as a callable Personal-SkyDive capability or wired into the desktop permission broker. Tokenless adapter and launcher use fail closed; the native token provider and OS-enforced same-user process boundary with protected broker IPC remain release blockers. Do not route or dispatch."
 }
