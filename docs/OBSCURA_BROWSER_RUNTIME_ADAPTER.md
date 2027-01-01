@@ -81,7 +81,7 @@ Before production activation, also require:
 | Read-only adapter package and fake tests | Committed on feature branch |
 | Windows OS vault integration | Implemented for the managed PowerShell launcher using Windows Credential Manager; at-rest protection only, same-user isolation not achieved |
 | OS-enforced process isolation and protected broker IPC | Not implemented; required before release |
-| Native Tauri credential broker and Personal-SkyDive permission broker wiring | Not implemented; current implementation is launcher-level only |
+| Native Tauri credential vault primitive | Partial: Windows-only Rust module uses the Credential Manager backend, passes a borrowed token only to a native launch closure, zeroizes the local buffer and revokes on launch failure/handle drop; not yet wired to Obscura process lifecycle |
 | Session event/audit evidence wiring | Not implemented |
 | Obscura binary installation/build | Not performed |
 | Live browser integration tests | Not run |
@@ -104,4 +104,4 @@ The separate `build-pinned.ps1`, `start-local.ps1` and `start-local.sh` files ar
 
 ## Capability registration contract
 
-The read-only provider now has a machine-readable CapabilityManifest at `capability-manifests/obscura-browser-readonly.v1.json`, plus strict request/result JSON Schemas under `packages/browser-obscura/schemas/v1/`. Its readiness remains **PLANNED** and health **UNKNOWN**: the launcher-level Windows vault helper is not a native Tauri broker, and OS-enforced process isolation, permission-broker wiring, audit/evidence event path and live runtime checks are still missing. A skill or adapter package must not be interpreted as a healthy callable capability.
+The read-only provider now has a machine-readable CapabilityManifest at `capability-manifests/obscura-browser-readonly.v1.json`, plus strict request/result JSON Schemas under `packages/browser-obscura/schemas/v1/`. Its readiness remains **PLANNED** and health **UNKNOWN**: a native Windows credential-vault primitive has been added but is not yet wired to the managed Obscura process lifecycle. OS-enforced process isolation, protected broker IPC, permission-broker wiring, audit/evidence event path and session-level cancellation/teardown remain incomplete. A skill or adapter package must not be interpreted as a healthy callable capability.

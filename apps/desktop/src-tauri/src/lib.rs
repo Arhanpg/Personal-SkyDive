@@ -1,5 +1,8 @@
 mod diagnostics;
 
+#[cfg(target_os = "windows")]
+pub mod obscura_credentials;
+
 use tauri::{
     Manager, WindowEvent,
     menu::{Menu, MenuItem},
