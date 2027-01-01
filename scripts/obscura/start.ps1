@@ -45,6 +45,12 @@ if ($Manifest.revision -ne "d7f03a4f6effda4907c6ea2464120dc30bff32c5") {
   throw "Unexpected Obscura source revision in install manifest."
 }
 
+$CdpToken = [Environment]::GetEnvironmentVariable("OBSCURA_CDP_TOKEN", "Process")
+if ([string]::IsNullOrWhiteSpace($CdpToken) -or $CdpToken.Length -lt 32 -or $CdpToken -match "\\s") {
+  throw "A host-provided OBSCURA_CDP_TOKEN of at least 32 non-whitespace characters is required. Tokenless CDP startup is disabled."
+}
+$CdpHeaders = @{ Authorization = "Bearer $CdpToken" }
+
 $Probe = $null
 try {
   $Probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Parse("127.0.0.1"), $Port)
@@ -85,7 +91,7 @@ while ([DateTime]::UtcNow -lt $Deadline) {
     break
   }
   try {
-    $VersionInfo = Invoke-RestMethod -Method Get -Uri "$BaseUri/json/version" -TimeoutSec 2
+    $VersionInfo = Invoke-RestMethod -Method Get -Uri "$BaseUri/json/version" -Headers $CdpHeaders -TimeoutSec 2
     $WebSocket = [Uri]$VersionInfo.webSocketDebuggerUrl
     if ($WebSocket.Scheme -ne "ws" -or $WebSocket.Host -ne "127.0.0.1" -or $WebSocket.Port -ne $Port) {
       throw "CDP discovery returned a WebSocket endpoint outside 127.0.0.1:$Port."
