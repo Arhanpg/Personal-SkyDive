@@ -129,9 +129,16 @@ try {
 
   $CdpHeaders = @{ Authorization = "Bearer $CdpToken" }
 
-  # Start-Process joins ArgumentList entries into one command line. Use a single
-  # formatted string so paths containing spaces remain one quoted argument.
-  $Arguments = 'serve --host 127.0.0.1 --port {0} --workers 1 --storage-dir "{1}"' -f $Port, $SessionData
+  # Start-Process joins ArgumentList entries into one command line. Quote the
+  # storage path explicitly without nested quote literals (PowerShell parser-safe).
+  $StorageArgument = ([string][char]34) + $SessionData + ([string][char]34)
+  $Arguments = @(
+    "serve",
+    "--host", "127.0.0.1",
+    "--port", "$Port",
+    "--workers", "1",
+    "--storage-dir", $StorageArgument
+  )
   $ChildEnvironment = @{
     OBSCURA_CDP_TOKEN = $CdpToken
     OBSCURA_ALLOW_PRIVATE_NETWORK = $null
