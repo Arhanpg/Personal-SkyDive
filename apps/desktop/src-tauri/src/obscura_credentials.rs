@@ -22,6 +22,7 @@ const TOKEN_HEX_LENGTH: usize = 64;
 #[derive(Debug)]
 pub enum CredentialBrokerError {
     Store(String),
+    Random(String),
     Launch(io::Error),
     LaunchAndCleanup { launch: io::Error, cleanup: String },
 }
@@ -30,6 +31,7 @@ impl fmt::Display for CredentialBrokerError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Store(message) => write!(formatter, "Obscura credential store failed: {message}"),
+            Self::Random(message) => write!(formatter, "Obscura token generation failed: {message}"),
             Self::Launch(error) => {
                 write!(formatter, "Obscura child process could not start: {error}")
             }
@@ -68,7 +70,7 @@ impl SessionCredential {
         let entry = Entry::new(KEYRING_SERVICE, &session_id)
             .map_err(|error| CredentialBrokerError::Store(error.to_string()))?;
 
-        let mut token = create_token();
+        let mut token = create_token()?;
         if let Err(error) = entry.set_secret(&token) {
             token.zeroize();
             let _ = entry.delete_credential();
@@ -130,18 +132,20 @@ impl Drop for SessionCredential {
     }
 }
 
-fn create_token() -> [u8; TOKEN_HEX_LENGTH] {
-    let first = Uuid::new_v4();
-    let second = Uuid::new_v4();
+fn create_token() -> Result<[u8; TOKEN_HEX_LENGTH], CredentialBrokerError> {
+    let mut random = [0_u8; 32];
+    getrandom::fill(&mut random)
+        .map_err(|error| CredentialBrokerError::Random(error.to_string()))?;
+
     let mut token = [0_u8; TOKEN_HEX_LENGTH];
-    encode_uuid_hex(first.as_bytes(), &mut token[..32]);
-    encode_uuid_hex(second.as_bytes(), &mut token[32..]);
-    token
+    encode_hex(&random, &mut token);
+    random.zeroize();
+    Ok(token)
 }
 
-fn encode_uuid_hex(source: &[u8; 16], destination: &mut [u8]) {
+fn encode_hex(source: &[u8], destination: &mut [u8]) {
     const HEX: &[u8; 16] = b"0123456789abcdef";
-    debug_assert_eq!(destination.len(), 32);
+    debug_assert_eq!(destination.len(), source.len() * 2);
 
     for (index, byte) in source.iter().copied().enumerate() {
         destination[index * 2] = HEX[(byte >> 4) as usize];
