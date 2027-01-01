@@ -232,10 +232,10 @@ export async function createObscuraSession({
     throw new TypeError("A host-provided Obscura CDP bearer-token provider is required; tokenless connections are disabled");
   }
   const token = await getBearerToken();
-  if (typeof token !== "string" || token.trim().length < 32 || /\s/.test(token.trim())) {
+  if (typeof token !== "string" || token.length < 32 || /\s/.test(token)) {
     throw new TypeError("The host-provided Obscura bearer token must contain at least 32 non-whitespace characters");
   }
-  const headers = { Authorization: `Bearer ${token.trim()}` };
+  const headers = { Authorization: `Bearer ${token}` };
   await authorize("connect");
   const versionUrl = new URL("/json/version", endpointUrl).toString();
   const versionResponse = await fetchImpl(versionUrl, {
