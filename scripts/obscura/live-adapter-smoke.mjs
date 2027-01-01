@@ -46,6 +46,38 @@ const connector = {
     const result = await playrightConnector.connectOverCDP(url, options);
     console.log("LIVE_WEBSOCKET_CONNECT_COMPLETE");
 
+    const probe = await result.browser.newBrowserCDPSession();
+    let probeContextId;
+    let probeTargetId;
+    try {
+      console.log("LIVE_TARGET_GET_CONTEXTS_START");
+      const existingContexts = await probe.send("Target.getBrowserContexts");
+      console.log("LIVE_TARGET_GET_CONTEXTS_COMPLETE", existingContexts.browserContextIds?.length ?? 0);
+
+      console.log("LIVE_TARGET_CREATE_CONTEXT_START");
+      const createdContext = await probe.send("Target.createBrowserContext", { disposeOnDetach: true });
+      probeContextId = createdContext.browserContextId;
+      console.log("LIVE_TARGET_CREATE_CONTEXT_COMPLETE", probeContextId);
+
+      console.log("LIVE_TARGET_CREATE_TARGET_START");
+      const createdTarget = await probe.send("Target.createTarget", {
+        url: "about:blank",
+        browserContextId: probeContextId
+      });
+      probeTargetId = createdTarget.targetId;
+      console.log("LIVE_TARGET_CREATE_TARGET_COMPLETE", probeTargetId);
+    } finally {
+      if (probeTargetId) {
+        await probe.send("Target.closeTarget", { targetId: probeTargetId });
+        console.log("LIVE_TARGET_CLOSE_TARGET_COMPLETE");
+      }
+      if (probeContextId) {
+        await probe.send("Target.disposeBrowserContext", { browserContextId: probeContextId });
+        console.log("LIVE_TARGET_DISPOSE_CONTEXT_COMPLETE");
+      }
+      await probe.detach();
+    }
+
     const instrumentContext = context => {
       context.on("page", page => {
         console.log("LIVE_CONTEXT_PAGE_EVENT", page.url());
