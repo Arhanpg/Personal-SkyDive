@@ -197,7 +197,10 @@ fn encode_hex(source: &[u8], destination: &mut [u8]) {
 mod tests {
     use super::{CredentialBrokerError, KEYRING_SERVICE, SessionCredential};
     use keyring::v1::Entry;
-    use std::{io, panic::{catch_unwind, AssertUnwindSafe}};
+    use std::{
+        io,
+        panic::{AssertUnwindSafe, catch_unwind},
+    };
     use zeroize::Zeroize;
 
     #[test]
