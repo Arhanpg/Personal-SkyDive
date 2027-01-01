@@ -56,6 +56,10 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /Get-Process -Id/);
   assert.match(source, /ManagedProcessId/);
   assert.doesNotMatch(source, /\$ProcessId\s*=/);
+  assert.match(source, /processStartTimeUtc/);
+  assert.match(source, /RecordedProcessStartUtc/);
+  assert.match(source, /ActualProcessStartUtc/);
+  assert.match(source, /potentially reused PID/);
   assert.match(source, /ActualExecutable/);
   assert.match(source, /ExpectedExecutable/);
   assert.match(source, /OrdinalIgnoreCase/);
@@ -91,6 +95,7 @@ test("Windows start retrieves the CDP token from Credential Manager and scopes i
   assert.match(source, /CdpCredentialTarget/);
   assert.match(source, /try \{\s*New-Item[\s\S]*New-ObscuraCdpCredentialToken/);
   assert.match(source, /credentialTarget = \$CdpCredentialTarget/);
+  assert.match(source, /processStartTimeUtc = \$Process\.StartTime/);
   assert.match(source, /Remove-ObscuraCdpCredentialToken[\s\S]*CdpCredentialTarget/);
   assert.doesNotMatch(source, /Get-OrCreateObscuraCdpToken/);
   assert.match(source, /Authorization = "Bearer \$CdpToken"/);
