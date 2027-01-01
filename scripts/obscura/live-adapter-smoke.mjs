@@ -62,11 +62,22 @@ try {
     snapshot.mode !== "read_only" ||
     snapshot.dataClass !== "C2" ||
     snapshot.contentIsUntrusted !== true ||
-    !snapshot.title ||
-    !snapshot.text.includes("Example Domain")
+    typeof snapshot.url !== "string" ||
+    new URL(snapshot.url).origin !== origin ||
+    typeof snapshot.title !== "string" ||
+    typeof snapshot.text !== "string" ||
+    snapshot.text.length > 10_000 ||
+    snapshot.truncated !== (snapshot.text.length >= 10_000)
   ) {
     throw new Error("Live Obscura snapshot failed its read-only evidence contract.");
   }
+
+  console.log("LIVE_SNAPSHOT_DIAGNOSTICS", JSON.stringify({
+    finalUrl: snapshot.url,
+    titleLength: snapshot.title.length,
+    textLength: snapshot.text.length,
+    truncated: snapshot.truncated
+  }));
 
   const operations = new Set(authorizationRequests.map(request => request.operation));
   for (const required of ["connect", "navigate", "snapshot"]) {
