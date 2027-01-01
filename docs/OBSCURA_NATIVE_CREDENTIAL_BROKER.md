@@ -14,6 +14,8 @@ Source: `apps/desktop/src-tauri/src/obscura_credentials.rs`
 - Returns a handle containing only the session identifier. Explicit revoke deletes the entry; Drop performs best-effort cleanup as a final guard.
 - Windows-only unit tests cover the token length/format, vault round-trip, failed-launch cleanup, explicit revoke and Drop cleanup.
 
+The Rust dependency lockfile has been regenerated and committed with the Windows keyring backend, OS RNG and zeroization dependencies. It is now the authoritative locked dependency graph for this PR.
+
 ## Deliberate limits
 
 This is a native vault primitive, not a complete browser broker:
