@@ -122,13 +122,9 @@ try {
   $CdpHeaders = @{ Authorization = "Bearer $CdpToken" }
 
   # Bind explicitly to loopback. Do not pass private-network, file-access, stealth, proxy or identity flags.
-  $Arguments = @(
-    "serve",
-    "--host", "127.0.0.1",
-    "--port", "$Port",
-    "--workers", "1",
-    "--storage-dir", ('"' + $SessionData + '"')
-  )
+  # Start-Process joins ArgumentList entries into one command line. Use a single
+  # formatted string so paths containing spaces remain one quoted argument.
+  $Arguments = 'serve --host 127.0.0.1 --port {0} --workers 1 --storage-dir "{1}"' -f $Port, $SessionData
   $ChildEnvironment = @{
     OBSCURA_CDP_TOKEN = $CdpToken
     OBSCURA_ALLOW_PRIVATE_NETWORK = $null

@@ -53,7 +53,8 @@ test("Windows start confines token and restrictive flags to the child environmen
   assert.match(source, /--host", "127\.0\.0\.1"/);
   assert.match(source, /OBSCURA_ALLOW_PRIVATE_NETWORK = \$null/);
   assert.match(source, /OBSCURA_CDP_ALLOWED_ORIGINS = \$null/);
-  assert.match(source, /Start-Process[\s\S]*-Environment \$ChildEnvironment/);
+  assert.match(source, /Start-Process[\s\S]*-ArgumentList \$Arguments[\s\S]*-Environment \$ChildEnvironment/);
+  assert.match(source, /\$Arguments = 'serve --host 127\.0\.0\.1 --port \{0\} --workers 1 --storage-dir "\{1\}"' -f \$Port, \$SessionData/);
   assert.match(source, /DirectorySeparatorChar/);
   assert.match(source, /AltDirectorySeparatorChar/);
   assert.match(source, /OldSessionMatch = \[regex\]::Match/);
