@@ -147,6 +147,7 @@ try {
     schemaVersion = "1.0.0"
     provider = "obscura"
     processId = $Process.Id
+    processStartTimeUtc = $Process.StartTime.ToUniversalTime().ToString("o")
     executable = $Executable
     port = $Port
     host = "127.0.0.1"
