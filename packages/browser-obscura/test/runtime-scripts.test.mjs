@@ -74,3 +74,12 @@ test("canonical package and runtime documentation use the same Windows commands"
     assert.ok(adapterDoc.includes(command));
   }
 });
+
+test("Windows start requires a host-provided CDP token and authenticates readiness discovery", async () => {
+  const source = await read("../../../scripts/obscura/start.ps1");
+  assert.match(source, /OBSCURA_CDP_TOKEN/);
+  assert.match(source, /CdpToken\.Length -lt 32/);
+  assert.match(source, /Authorization = "Bearer \$CdpToken"/);
+  assert.match(source, /Invoke-RestMethod[\s\S]*-Headers \$CdpHeaders/);
+  assert.doesNotMatch(source, /Write-Host[^\n]*CdpToken/i);
+});
