@@ -54,6 +54,8 @@ test("Windows start confines token and restrictive flags to the child environmen
 test("Windows stop validates executable identity and confines cleanup", async () => {
   const source = await read("../../../scripts/obscura/stop.ps1");
   assert.match(source, /Get-Process -Id/);
+  assert.match(source, /ManagedProcessId/);
+  assert.doesNotMatch(source, /\$ProcessId\s*=/);
   assert.match(source, /ActualExecutable/);
   assert.match(source, /ExpectedExecutable/);
   assert.match(source, /OrdinalIgnoreCase/);
@@ -87,6 +89,7 @@ test("Windows start retrieves the CDP token from Credential Manager and scopes i
   assert.match(source, /credential-store\.ps1/);
   assert.match(source, /New-ObscuraCdpCredentialToken/);
   assert.match(source, /CdpCredentialTarget/);
+  assert.match(source, /try \{\s*New-Item[\s\S]*New-ObscuraCdpCredentialToken/);
   assert.match(source, /credentialTarget = \$CdpCredentialTarget/);
   assert.match(source, /Remove-ObscuraCdpCredentialToken[\s\S]*CdpCredentialTarget/);
   assert.doesNotMatch(source, /Get-OrCreateObscuraCdpToken/);
