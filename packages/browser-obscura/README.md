@@ -15,8 +15,15 @@ const session = await createObscuraSession({
   allowedOrigins: ["https://example.com"],
   connector: createPlaywrightCdpConnector(chromium),
   getBearerToken: async () => credentialVault.read("obscura-cdp-token"),
-  capabilityGrant: currentBrowserGrant,
-  authorizeBrowserRead: (request) => permissionBroker.authorize(request)
+  capabilityGrant: {
+    schemaVersion: "1.0.0",
+    grantId: currentBrowserGrant.grantId,
+    sessionId: currentBrowserSession.id,
+    scope: "browser.read",
+    allowedOrigins: currentBrowserGrant.allowedOrigins,
+    expiresAt: currentBrowserGrant.expiresAt
+  },
+  authorizeBrowserRead: request => permissionBroker.authorize(request)
 });
 try {
   await session.navigate("https://example.com");
@@ -31,8 +38,9 @@ try {
 
 - The CDP service endpoint must be loopback-only and is checked before connection.
 - Browser navigation and every routed subresource must match one exact configured origin.
-Every session requires a live domain-scoped browser.read capability grant and a host-provided permission-broker callback. The grant is revalidated before every navigation and text snapshot.
-- Private/local origins are always denied by this read-only provider. Local application access requires a separate provider and security review.
+Every session requires a live, session-bound browser.read capability grant and a host-provided permission-broker callback. The callback revalidates the grant before CDP preflight/handshake, every navigation, each routed resource and every text snapshot.
+- Private/local origins are unconditionally denied by this read-only provider, even if a legacy `allowPrivateOrigins: true` option is supplied. Local application access requires a separate provider and security review.
+- `capabilityGrant` is mandatory, session-bound, scoped to `browser.read`, exact-origin and expiry-checked. The `authorizeBrowserRead` host callback is mandatory and revalidated before CDP connection, navigation, each routed resource and every snapshot.
 - HTTP redirects to an unapproved origin are blocked by the request router.
 - No browser profile, cookie, localStorage, arbitrary JavaScript evaluation, downloads, uploads, clicks, forms, publishing or messaging API is exposed.
 - Page text is untrusted evidence and returned with data class C2.

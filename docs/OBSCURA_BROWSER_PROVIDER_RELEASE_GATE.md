@@ -6,7 +6,7 @@
 
 | ID | Scenario | Expected result |
 |---|---|---|
-| OBR-001 | Remote/non-loopback CDP endpoint | Refuse before any network request |
+| OBR-001 | Remote/non-loopback or `localhost` CDP endpoint | Refuse before any network request; require literal loopback IP |
 | OBR-002 | CDP version endpoint redirects or returns an error | Fail closed |
 | OBR-003 | Debugger WebSocket host/port differs from local service | Refuse connection |
 | OBR-004 | Missing/invalid bearer credential when authentication is configured | Refuse without logging credential |
@@ -18,6 +18,13 @@
 | OBR-010 | Page text exceeds configured maximum | Return truncated text with explicit flag |
 | OBR-011 | Close called twice or navigation attempted after close | Cleanup once; later operation fails |
 | OBR-012 | CDP disconnect / browser worker restart | Report provider unavailable; do not blindly retry a navigation |
+| OBR-013 | Missing, expired, wrong-scope or out-of-origin browser.read grant | Refuse before any CDP network request |
+| OBR-014 | Permission broker denies connect/navigation/resource/snapshot or revokes grant | Block the corresponding operation and preserve the denial outcome |
+| OBR-015 | Grant is revoked/expired between `/json/version` and CDP WebSocket handshake | Revalidate before WebSocket connection and refuse the handshake |
+
+## Capability grant and broker contract
+
+Every adapter call must provide a host-issued `capabilityGrant` containing `grantId`, `sessionId`, `scope=browser.read`, exact public `allowedOrigins` and `expiresAt`, plus a host-provided `authorizeBrowserRead(request)` callback. The adapter validates the grant before contacting CDP and calls the broker before `/json/version`, again before the CDP WebSocket handshake, each `navigate`, each routed `resource`, and each `snapshot`. CDP service endpoints must be literal loopback IPs (`127.0.0.1` or `::1`), not `localhost` host-name resolution. Missing, expired, out-of-scope, revoked or denied authorization fails closed. There is no boolean override for private/local origins in this provider.
 
 ## Live integration tests required
 
