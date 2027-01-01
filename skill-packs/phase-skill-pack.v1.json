@@ -83,6 +83,41 @@
       "requirement": "RECOMMENDED",
       "precedence": 80,
       "reason": "Apply when the phase changes the related boundary or deliverable."
+    },
+    {
+      "skill_id": "ecc.windows-desktop-e2e",
+      "version_range": "0.1.0",
+      "requirement": "OPTIONAL",
+      "precedence": 60,
+      "reason": "Optional pinned ECC guidance. Consult the centrally owned source and adapt to this repository's stack and harness before use; this reference grants no tools or permissions."
+    },
+    {
+      "skill_id": "ecc.browser-qa",
+      "version_range": "0.1.0",
+      "requirement": "OPTIONAL",
+      "precedence": 60,
+      "reason": "Optional pinned ECC guidance. Consult the centrally owned source and adapt to this repository's stack and harness before use; this reference grants no tools or permissions."
+    },
+    {
+      "skill_id": "ecc.react-testing",
+      "version_range": "0.1.0",
+      "requirement": "OPTIONAL",
+      "precedence": 60,
+      "reason": "Optional pinned ECC guidance. Consult the centrally owned source and adapt to this repository's stack and harness before use; this reference grants no tools or permissions."
+    },
+    {
+      "skill_id": "ecc.rust-testing",
+      "version_range": "0.1.0",
+      "requirement": "OPTIONAL",
+      "precedence": 60,
+      "reason": "Optional pinned ECC guidance. Consult the centrally owned source and adapt to this repository's stack and harness before use; this reference grants no tools or permissions."
+    },
+    {
+      "skill_id": "ecc.agent-security-hardening",
+      "version_range": "0.1.0",
+      "requirement": "OPTIONAL",
+      "precedence": 60,
+      "reason": "Optional pinned ECC guidance. Consult the centrally owned source and adapt to this repository's stack and harness before use; this reference grants no tools or permissions."
     }
   ],
   "conflict_policy": "BLOCK_AND_ESCALATE",
