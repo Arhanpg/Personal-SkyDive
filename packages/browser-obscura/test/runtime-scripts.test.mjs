@@ -77,8 +77,6 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /ActualProcessStartUtc/);
   assert.match(source, /Get-CimInstance -ClassName Win32_Process/);
   assert.match(source, /ProcessIdentity\.CommandLine\.IndexOf\(\$SessionPath/);
-  assert.match(source, /Get-CimInstance -ClassName Win32_Process/);
-  assert.match(source, /ProcessIdentity\.CommandLine\.IndexOf\(\$SessionPath/);
   assert.match(source, /StartTimeDifferenceTicks -gt \[TimeSpan\]::FromSeconds\(2\)\.Ticks/);
   assert.match(source, /potentially reused PID/);
   assert.match(source, /\$Process\.Kill\(\)/);
