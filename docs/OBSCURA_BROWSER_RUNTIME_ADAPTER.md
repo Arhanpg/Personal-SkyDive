@@ -81,7 +81,7 @@ Before production activation, also require:
 | Read-only adapter package and fake tests | Committed on feature branch |
 | Windows OS vault integration | Implemented for the managed PowerShell launcher using Windows Credential Manager; at-rest protection only, same-user isolation not achieved |
 | OS-enforced process isolation and protected broker IPC | Not implemented; required before release |
-| Native Tauri credential broker and Personal-SkyDive permission broker wiring | Not implemented; current implementation is launcher-level only |
+| Native Tauri credential vault primitive | Partial: Windows-only Rust module uses the Credential Manager backend, passes a borrowed token only to a native launch closure, zeroizes the local buffer and revokes on launch failure/handle drop; not yet wired to Obscura process lifecycle |
 | Session event/audit evidence wiring | Not implemented |
 | Obscura binary installation/build | Not performed |
 | Live browser integration tests | Not run |
