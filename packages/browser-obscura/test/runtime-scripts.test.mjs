@@ -20,7 +20,7 @@ test("Windows setup builds exact pinned Obscura source with locked dependencies"
   assert.match(source, /obscura\.staged\.exe/);
   assert.match(source, /StagedHash/);
   assert.match(source, /Move-Item -LiteralPath \$StagedBinary -Destination \$InstalledBinary -Force/);
-  assert.match(source, /binaryInstallAtomic = \$true/);
+  assert.match(source, /binaryInstallStaged = \$true/);
 });
 
 
