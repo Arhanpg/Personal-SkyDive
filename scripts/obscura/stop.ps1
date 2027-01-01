@@ -28,12 +28,9 @@ $ManagedProcessId = [int]$State.processId
 if ($ManagedProcessId -le 0) {
   throw "Recorded Obscura process ID is invalid."
 }
-if ($ManagedProcessId -le 0) {
-  throw "Recorded Obscura process ID is invalid."
-}
+
 $ExpectedExecutable = [System.IO.Path]::GetFullPath([string]$State.executable)
 $Process = Get-Process -Id $ManagedProcessId -ErrorAction SilentlyContinue
-
 if ($Process) {
   $ActualExecutable = $null
   try {
