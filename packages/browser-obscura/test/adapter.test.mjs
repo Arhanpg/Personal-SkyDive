@@ -85,7 +85,7 @@ test("checks the CDP version endpoint and connects with loopback WebSocket", asy
   assert.equal(h.calls.fetch[0].url, "http://127.0.0.1:9222/json/version");
   assert.equal(h.calls.fetch[0].options.headers.Authorization, `Bearer ${"x".repeat(40)}`);
   assert.equal(h.calls.connect[0].url, "ws://127.0.0.1:9222/devtools/browser/fixture");
-  assert.equal(h.calls.authorization.filter(x => x.operation === "connect").length, 2);
+  assert.equal(h.calls.authorization.filter(x => x.operation === "connect").length, 3);
   assert.equal(h.calls.connect[0].options.headers.Authorization, `Bearer ${"x".repeat(40)}`);
   assert.equal(h.calls.fetch[0].options.credentials, "omit");
   assert.equal(h.calls.fetch[0].options.cache, "no-store");
@@ -254,4 +254,21 @@ test("permission broker denial blocks navigation before page.goto", async () => 
   await assert.rejects(session.navigate(origin), /permission broker denied browser.read operation: navigate/);
   assert.equal(h.calls.navigations.length, 0);
   await session.close();
+});
+
+test("permission revocation after CDP version preflight blocks the WebSocket handshake", async () => {
+  const h = makeHarness();
+  let connectChecks = 0;
+  h.authorizeBrowserRead = async request => {
+    h.calls.authorization.push(request);
+    if (request.operation === "connect") {
+      connectChecks++;
+      return connectChecks < 3;
+    }
+    return true;
+  };
+  await assert.rejects(createSession(h), /permission broker denied browser.read operation: connect/);
+  assert.equal(h.calls.fetch.length, 1);
+  assert.equal(h.calls.connect.length, 0);
+  assert.equal(connectChecks, 3);
 });

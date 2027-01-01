@@ -224,6 +224,7 @@ export async function createObscuraSession({
   }
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl must be a function");
 
+  await authorize("connect");
   const token = typeof getBearerToken === "function" ? await getBearerToken() : undefined;
   if (token !== undefined && token !== null &&
       (typeof token !== "string" || token.trim().length < 32 || /\s/.test(token.trim()))) {
