@@ -59,7 +59,11 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /processStartTimeUtc/);
   assert.match(source, /RecordedProcessStartUtc/);
   assert.match(source, /ActualProcessStartUtc/);
+  assert.match(source, /ActualProcessStartUtc\.Ticks -ne \$RecordedProcessStartUtc\.Ticks/);
   assert.match(source, /potentially reused PID/);
+  assert.match(source, /\$Process\.Kill\(\)/);
+  assert.match(source, /\$Process\.WaitForExit\(15000\)/);
+  assert.doesNotMatch(source, /Stop-Process -Id \$ManagedProcessId/);
   assert.match(source, /ActualExecutable/);
   assert.match(source, /ExpectedExecutable/);
   assert.match(source, /OrdinalIgnoreCase/);
