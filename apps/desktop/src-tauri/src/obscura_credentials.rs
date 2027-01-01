@@ -31,7 +31,9 @@ impl fmt::Display for CredentialBrokerError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Store(message) => write!(formatter, "Obscura credential store failed: {message}"),
-            Self::Random(message) => write!(formatter, "Obscura token generation failed: {message}"),
+            Self::Random(message) => {
+                write!(formatter, "Obscura token generation failed: {message}")
+            }
             Self::Launch(error) => {
                 write!(formatter, "Obscura child process could not start: {error}")
             }
