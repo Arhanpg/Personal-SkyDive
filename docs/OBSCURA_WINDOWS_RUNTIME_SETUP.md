@@ -5,6 +5,7 @@ The optional Obscura provider is built from a pinned upstream commit and started
 ## Requirements
 
 - Windows 10/11 x64.
+- PowerShell 7.4+ (`pwsh`).
 - Git.
 - Current stable Rust (rustup and Cargo).
 - Microsoft C++ Build Tools or a compatible C compiler toolchain.
@@ -34,8 +35,8 @@ Stop terminates only the process recorded by the managed runtime state and verif
 
 Override the port or install root by calling the PowerShell scripts directly:
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/start.ps1 -Port 9230
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/stop.ps1 -Port 9230
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/start.ps1 -Port 9230
+    pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/obscura/stop.ps1 -Port 9230
 
 ## Runtime boundary
 
