@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { randomUUID } from "node:crypto";
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const MAX_TIMEOUT_MS = 60_000;
@@ -52,7 +53,7 @@ function isPrivateHost(value) {
   return false;
 }
 
-function parseAllowedOrigins(values, allowPrivateOrigins) {
+function parseAllowedOrigins(values) {
   if (!Array.isArray(values) || values.length === 0 || values.length > 50) {
     throw new TypeError("allowedOrigins must contain between 1 and 50 explicit origins");
   }
@@ -68,8 +69,8 @@ function parseAllowedOrigins(values, allowPrivateOrigins) {
         url.pathname !== "/" || url.search || url.hash || value.includes("*")) {
       throw new TypeError(`Allowed origin must be an exact HTTP(S) origin: ${String(value)}`);
     }
-    if (!allowPrivateOrigins && isPrivateHost(url.hostname)) {
-      throw new Error("Private/local origin requires a separate host-issued network grant: " + url.origin);
+    if (isPrivateHost(url.hostname)) {
+      throw new Error("Private/local origins are not supported by the read-only browser provider: " + url.origin);
     }
     origins.add(url.origin);
   }
@@ -77,7 +78,7 @@ function parseAllowedOrigins(values, allowPrivateOrigins) {
   return origins;
 }
 
-function parseHttpTarget(value, allowedOrigins, allowPrivateOrigins) {
+function parseHttpTarget(value, allowedOrigins) {
   let url;
   try {
     url = new URL(value);
@@ -87,8 +88,8 @@ function parseHttpTarget(value, allowedOrigins, allowPrivateOrigins) {
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
     throw new Error("Only credential-free HTTP(S) navigation targets are allowed");
   }
-  if (!allowPrivateOrigins && isPrivateHost(url.hostname)) {
-    throw new Error("Private/local navigation requires a separate host-issued network grant");
+  if (isPrivateHost(url.hostname)) {
+    throw new Error("Private/local navigation is not supported by the read-only browser provider");
   }
   if (!allowedOrigins.has(url.origin)) {
     throw new Error(`Navigation origin is not in the configured allowlist: ${url.origin}`);
@@ -117,6 +118,72 @@ function validateDebuggerWebSocket(value, endpoint) {
   return socket.toString();
 }
 
+function parseCapabilityGrant(grant, requestedOrigins) {
+  if (!grant || typeof grant !== "object" || Array.isArray(grant)) {
+    throw new TypeError("A host-issued capabilityGrant is required");
+  }
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (typeof grant.grantId !== "string" || !uuidPattern.test(grant.grantId)) {
+    throw new TypeError("capabilityGrant.grantId must be a UUID");
+  }
+  if (typeof grant.sessionId !== "string" || !uuidPattern.test(grant.sessionId)) {
+    throw new TypeError("capabilityGrant.sessionId must be a UUID");
+  }
+  if (grant.scope !== "browser.read") {
+    throw new Error("Obscura read-only sessions require the browser.read capability scope");
+  }
+  if (typeof grant.expiresAt !== "string" || !Number.isFinite(Date.parse(grant.expiresAt))) {
+    throw new TypeError("capabilityGrant.expiresAt must be a valid date-time");
+  }
+  const expiresAtMs = Date.parse(grant.expiresAt);
+  if (expiresAtMs <= Date.now()) {
+    throw new Error("Obscura browser.read capability grant has expired");
+  }
+  const grantedOrigins = parseAllowedOrigins(grant.allowedOrigins);
+  for (const origin of requestedOrigins) {
+    if (!grantedOrigins.has(origin)) {
+      throw new Error("Configured browser origin is outside the host-issued capability grant: " + origin);
+    }
+  }
+  return Object.freeze({
+    grantId: grant.grantId,
+    sessionId: grant.sessionId,
+    scope: grant.scope,
+    expiresAtMs,
+    allowedOrigins: grantedOrigins
+  });
+}
+
+function createGrantAuthorizer(grant, callback) {
+  if (typeof callback !== "function") {
+    throw new TypeError("A host-provided authorizeBrowserRead permission-broker callback is required");
+  }
+  return async function authorize(operation, origin = null, targetUrl = null) {
+    if (Date.now() >= grant.expiresAtMs) {
+      throw new Error("Obscura browser.read capability grant has expired");
+    }
+    if (origin !== null && !grant.allowedOrigins.has(origin)) {
+      throw new Error("Requested origin is outside the host-issued browser.read capability grant");
+    }
+    const request = Object.freeze({
+      schemaVersion: "1.0.0",
+      requestId: randomUUID(),
+      sessionId: grant.sessionId,
+      grantId: grant.grantId,
+      scope: grant.scope,
+      operation,
+      origin,
+      targetUrl,
+      mode: "read_only",
+      requestedAt: new Date().toISOString()
+    });
+    const decision = await callback(request);
+    if (decision !== true && decision?.allowed !== true) {
+      throw new Error("Host permission broker denied browser.read operation: " + operation);
+    }
+  };
+}
+
 function makeAbortSignal(timeoutMs) {
   if (typeof AbortSignal?.timeout !== "function") {
     throw new Error("This Node.js runtime must support AbortSignal.timeout()");
@@ -140,11 +207,14 @@ export async function createObscuraSession({
   getBearerToken,
   timeoutMs = 5_000,
   maxSnapshotChars = 20_000,
-  allowPrivateOrigins = false
+  capabilityGrant,
+  authorizeBrowserRead
 } = {}) {
   const endpointUrl = parseEndpoint(endpoint);
-  if (typeof allowPrivateOrigins !== "boolean") throw new TypeError("allowPrivateOrigins must be a boolean");
-  const origins = parseAllowedOrigins(allowedOrigins, allowPrivateOrigins);
+  const origins = parseAllowedOrigins(allowedOrigins);
+  const grant = parseCapabilityGrant(capabilityGrant, origins);
+  const authorize = createGrantAuthorizer(grant, authorizeBrowserRead);
+  await authorize("connect");
   const timeout = boundedTimeout(timeoutMs);
   const textLimit = Number(maxSnapshotChars);
   if (!Number.isInteger(textLimit) || textLimit < 256 || textLimit > 100_000) {
@@ -201,8 +271,14 @@ export async function createObscuraSession({
         return;
       }
       if (!["http:", "https:"].includes(requestUrl.protocol) ||
-          (!allowPrivateOrigins && isPrivateHost(requestUrl.hostname)) ||
+          isPrivateHost(requestUrl.hostname) ||
           !origins.has(requestUrl.origin)) {
+        await route.abort("blockedbyclient");
+        return;
+      }
+      try {
+        await authorize("resource", requestUrl.origin, requestUrl.toString());
+      } catch {
         await route.abort("blockedbyclient");
         return;
       }
@@ -222,7 +298,8 @@ export async function createObscuraSession({
       allowedOrigins: Object.freeze([...origins]),
       async navigate(target) {
         await ensureOpen();
-        const url = parseHttpTarget(target, origins, allowPrivateOrigins);
+        const url = parseHttpTarget(target, origins);
+        await authorize("navigate", url.origin, url.toString());
         const response = await page.goto(url.toString(), {
           waitUntil: "domcontentloaded",
           timeout
@@ -240,9 +317,10 @@ export async function createObscuraSession({
       async snapshot() {
         await ensureOpen();
         const url = new URL(page.url());
-        if (!origins.has(url.origin)) {
-          throw new Error("Current page is outside the configured origin allowlist");
+        if (!origins.has(url.origin) || isPrivateHost(url.hostname)) {
+          throw new Error("Current page is outside the configured public-origin allowlist");
         }
+        await authorize("snapshot", url.origin, url.toString());
         const title = await page.title();
         const bodyText = await page.locator("body").innerText({ timeout });
         const text = String(bodyText ?? "");
