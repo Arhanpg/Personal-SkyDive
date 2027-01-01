@@ -23,17 +23,16 @@ const TOKEN_HEX_LENGTH: usize = 64;
 pub enum CredentialBrokerError {
     Store(String),
     Launch(io::Error),
-    LaunchAndCleanup {
-        launch: io::Error,
-        cleanup: String,
-    },
+    LaunchAndCleanup { launch: io::Error, cleanup: String },
 }
 
 impl fmt::Display for CredentialBrokerError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Store(message) => write!(formatter, "Obscura credential store failed: {message}"),
-            Self::Launch(error) => write!(formatter, "Obscura child process could not start: {error}"),
+            Self::Launch(error) => {
+                write!(formatter, "Obscura child process could not start: {error}")
+            }
             Self::LaunchAndCleanup { launch, cleanup } => write!(
                 formatter,
                 "Obscura child process could not start ({launch}); session credential cleanup also failed ({cleanup})"
@@ -162,7 +161,11 @@ mod tests {
         let mut token_seen_by_native_launch = String::new();
         let (session, ()) = SessionCredential::launch_with_token(|token, session_id| {
             assert_eq!(token.len(), 64);
-            assert!(token.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()));
+            assert!(
+                token
+                    .bytes()
+                    .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+            );
             assert_eq!(session_id.len(), 32);
             token_seen_by_native_launch = token.to_owned();
             Ok(())
