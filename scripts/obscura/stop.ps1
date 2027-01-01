@@ -28,6 +28,14 @@ $ManagedProcessId = [int]$State.processId
 if ($ManagedProcessId -le 0) {
   throw "Recorded Obscura process ID is invalid."
 }
+if ([string]::IsNullOrWhiteSpace([string]$State.processStartTimeUtc)) {
+  throw "Recorded Obscura process start time is missing. Refusing to risk terminating a reused PID."
+}
+try {
+  $RecordedProcessStartUtc = [DateTimeOffset]::Parse([string]$State.processStartTimeUtc).UtcDateTime
+} catch {
+  throw "Recorded Obscura process start time is invalid. Refusing to terminate a process."
+}
 
 $ExpectedExecutable = [System.IO.Path]::GetFullPath([string]$State.executable)
 $Process = Get-Process -Id $ManagedProcessId -ErrorAction SilentlyContinue
@@ -42,6 +50,10 @@ if ($Process) {
 
   if (-not [String]::Equals($ActualExecutable, $ExpectedExecutable, [StringComparison]::OrdinalIgnoreCase)) {
     throw "PID $ManagedProcessId no longer refers to the recorded Obscura executable. Refusing to terminate it."
+  }
+  $ActualProcessStartUtc = $Process.StartTime.ToUniversalTime()
+  if ([Math]::Abs(($ActualProcessStartUtc - $RecordedProcessStartUtc).TotalSeconds) -gt 1) {
+    throw "PID $ManagedProcessId has a different process start time. Refusing to terminate a potentially reused PID."
   }
 
   Stop-Process -Id $ManagedProcessId
