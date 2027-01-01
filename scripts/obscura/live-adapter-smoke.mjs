@@ -46,7 +46,16 @@ const connector = {
     const result = await playrightConnector.connectOverCDP(url, options);
     console.log("LIVE_WEBSOCKET_CONNECT_COMPLETE");
 
-    const instrumentContext = context => new Proxy(context, {
+    const instrumentContext = context => {
+      context.on("page", page => {
+        console.log("LIVE_CONTEXT_PAGE_EVENT", page.url());
+        page.on("close", () => console.log("LIVE_CONTEXT_PAGE_CLOSE"));
+        page.on("pageerror", error => console.log("LIVE_CONTEXT_PAGE_ERROR", error.message));
+      });
+      context.on("requestfailed", request => {
+        console.log("LIVE_CONTEXT_REQUEST_FAILED", request.url(), request.failure()?.errorText ?? "unknown");
+      });
+      return new Proxy(context, {
       get(target, property) {
         if (property === "route") {
           return async (...args) => {
@@ -66,7 +75,8 @@ const connector = {
         }
         return Reflect.get(target, property, target);
       }
-    });
+      });
+    };
     const browser = new Proxy(result.browser, {
       get(target, property) {
         if (property === "newContext") {
