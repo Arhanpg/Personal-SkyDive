@@ -104,7 +104,7 @@ jobs:
 
       - name: Run pinned Obscura live read-only adapter integration
         shell: pwsh
-        run: pwsh -NoProfile -File scripts/obscura/live-smoke.ps1
+        run: pwsh -NoProfile -File scripts/obscura/live-smoke.ps1 -BuildProfile debug -EnableRender:$false
 
       - name: Verify Obscura adapter and managed runtime scripts
         run: pnpm browser:obscura:verify

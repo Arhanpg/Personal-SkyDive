@@ -20,7 +20,7 @@ From the Personal-SkyDive repository root, run:
 
     pnpm browser:obscura:setup
 
-This fetches the pinned source into the Local AppData PersonalSkyDive/Obscura/source directory, verifies the exact Git commit, refuses an existing checkout with tracked or untracked changes, and builds obscura-cli with Cargo's --locked mode. It copies the build to a staged executable, checks its SHA-256 and version output, and only then replaces the managed runtime binary. The executable SHA-256, source revision, build features, locked-dependency flag, clean-source flag and version output are recorded in install-manifest.json. A failed staged check leaves the prior installed executable unchanged.
+This fetches the pinned source into the Local AppData PersonalSkyDive/Obscura/source directory, verifies the exact Git commit, refuses an existing checkout with tracked or untracked changes, and builds obscura-cli with Cargo's --locked mode. The default build profile is `release` with the optional `render` feature enabled. The live CI smoke test uses the opt-in `-BuildProfile debug -EnableRender:$false` profile because the tested browser-read surface only navigates and captures bounded visible text; screenshots and raster rendering are not part of that test. Both profiles use the same pinned commit and lockfile. Use `-EnableRender:$true` when the renderer is required. It copies the build to a staged executable, checks its SHA-256 and version output, and only then replaces the managed runtime binary. The executable SHA-256, source revision, build profile, build features, locked-dependency flag, clean-source flag and version output are recorded in install-manifest.json. A failed staged check leaves the prior installed executable unchanged.
 
 The first build compiles Rust dependencies and V8. If the compiler toolchain is missing, the script stops with an error instead of downloading or installing build tools automatically.
 
@@ -49,7 +49,7 @@ Override the port or install root by calling the PowerShell scripts directly:
 
 ## Verification
 
-The setup and legacy build scripts check the exact pinned Git revision, reject dirty source checkouts (including untracked files), use Cargo --locked and stage/verify the executable before replacement. The start script verifies the installed binary hash and loopback WebSocket discovery. The legacy build-pinned.ps1 path applies the same dirty-source and locked-dependency checks. Run the package tests and the live release gate separately:
+The setup and legacy build scripts check the exact pinned Git revision, reject dirty source checkouts (including untracked files), use Cargo --locked and stage/verify the executable before replacement. The normal setup command defaults to the release profile with rendering enabled; the Windows live smoke workflow uses a debug, text-only profile (renderer disabled) because it validates only the browser.read navigation/snapshot path. The start script verifies the installed binary hash and loopback WebSocket discovery. The legacy build-pinned.ps1 path applies the same dirty-source and locked-dependency checks. Run the package tests and the live release gate separately:
 
     pnpm browser:obscura:test
     pnpm browser:obscura:verify
