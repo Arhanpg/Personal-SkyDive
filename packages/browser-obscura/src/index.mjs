@@ -119,6 +119,9 @@ function validateDebuggerWebSocket(value, endpoint) {
 }
 
 function parseCapabilityGrant(grant, requestedOrigins) {
+  if (grant.schemaVersion !== "1.0.0") {
+    throw new Error("capabilityGrant.schemaVersion must be 1.0.0");
+  }
   if (!grant || typeof grant !== "object" || Array.isArray(grant)) {
     throw new TypeError("A host-issued capabilityGrant is required");
   }

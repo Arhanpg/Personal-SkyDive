@@ -8,7 +8,7 @@ const grantId = "11111111-1111-4111-8111-111111111111";
 const sessionId = "22222222-2222-4222-8222-222222222222";
 
 function makeGrant(allowedOrigins = [origin], overrides = {}) {
-  return { grantId, sessionId, scope: "browser.read", allowedOrigins, expiresAt: new Date(Date.now() + 60_000).toISOString(), ...overrides };
+  return { schemaVersion: "1.0.0", grantId, sessionId, scope: "browser.read", allowedOrigins, expiresAt: new Date(Date.now() + 60_000).toISOString(), ...overrides };
 }
 
 function makeHarness({ text = "Safe page text", title = "Fixture" } = {}) {
@@ -271,4 +271,14 @@ test("permission revocation after CDP version preflight blocks the WebSocket han
   assert.equal(h.calls.fetch.length, 1);
   assert.equal(h.calls.connect.length, 0);
   assert.equal(connectChecks, 3);
+});
+
+test("grant with an unsupported schema version is rejected before CDP access", async () => {
+  const h = makeHarness();
+  await assert.rejects(
+    createSession(h, { capabilityGrant: makeGrant([origin], { schemaVersion: "2.0.0" }) }),
+    /schemaVersion must be 1.0.0/
+  );
+  assert.equal(h.calls.fetch.length, 0);
+  assert.equal(h.calls.connect.length, 0);
 });

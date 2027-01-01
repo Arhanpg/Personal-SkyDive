@@ -16,6 +16,7 @@ const session = await createObscuraSession({
   connector: createPlaywrightCdpConnector(chromium),
   getBearerToken: async () => credentialVault.read("obscura-cdp-token"),
   capabilityGrant: {
+    schemaVersion: "1.0.0",
     grantId: currentBrowserGrant.grantId,
     sessionId: currentBrowserSession.id,
     scope: "browser.read",
