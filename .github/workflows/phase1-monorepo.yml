@@ -132,7 +132,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
       - name: Install pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@1.101.0
+        uses: dtolnay/rust-toolchain@1.120.0
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Run Rust contract tests
