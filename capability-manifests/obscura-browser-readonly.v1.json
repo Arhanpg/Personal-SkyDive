@@ -4,7 +4,7 @@
   "capability_id": "browser.obscura.readonly",
   "capability_version": "0.1.0",
   "display_name": "Obscura read-only browser observation",
-  "description": "Experimental local browser observation through the pinned Obscura CDP provider, exposing only exact-origin navigation and bounded visible-text snapshots after a Personal-SkyDive permission grant.",
+  "description": "Planned local browser observation through the pinned Obscura CDP provider. Only exact-origin navigation and bounded visible-text snapshots are exposed after a Personal-SkyDive permission grant. Activation additionally requires a host-provided bearer-token source and an OS-enforced same-user process boundary with protected broker IPC.",
   "owner_repository": "Arhanpg/Personal-SkyDive",
   "readiness": "PLANNED",
   "transports": [
@@ -39,6 +39,6 @@
     "checked_at": "2026-12-31T00:00:00Z",
     "endpoint": null,
     "version": null,
-    "detail": "No live health probe has been run; the adapter is not registered in the desktop/native host, permission broker or audit store."
+    "detail": "No live health probe has been run. The adapter and launcher fail closed without a host-provided bearer token, but the native credential provider, OS-enforced same-user process boundary, permission-broker wiring, desktop host integration, audit store and Stop/cancel path are not complete. Readiness remains PLANNED and health UNKNOWN."
   }
 }
