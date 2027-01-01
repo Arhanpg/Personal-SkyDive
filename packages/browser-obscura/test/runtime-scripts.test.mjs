@@ -54,7 +54,7 @@ test("Windows start confines token and restrictive flags to the child environmen
   assert.match(source, /OBSCURA_ALLOW_PRIVATE_NETWORK = \$null/);
   assert.match(source, /OBSCURA_CDP_ALLOWED_ORIGINS = \$null/);
   assert.match(source, /Start-Process[\s\S]*-ArgumentList \$Arguments[\s\S]*-Environment \$ChildEnvironment/);
-  assert.match(source, /\$Arguments = 'serve --host 127\.0\.0\.1 --port \{0\} --workers 1 --storage-dir "\{1\}"' -f \$Port, \$SessionData/);
+  assert.match(source, /\$StorageArgument = \(\[string\]\[char\]34\) \+ \$SessionData \+ \(\[string\]\[char\]34\)/);
   assert.match(source, /DirectorySeparatorChar/);
   assert.match(source, /AltDirectorySeparatorChar/);
   assert.match(source, /OldSessionMatch = \[regex\]::Match/);
@@ -62,6 +62,7 @@ test("Windows start confines token and restrictive flags to the child environmen
   assert.match(source, /ExpectedOldCredentialTarget/);
   assert.match(source, /Stale Obscura state credential target does not match its session directory/);
   assert.match(source, /webSocketDebuggerUrl/);
+  assert.equal((source.match(/Write-Host "Obscura is ready/g) || []).length, 1, "startup script must not contain duplicated trailing content");
   assert.doesNotMatch(source, /\$env:OBSCURA_CDP_TOKEN\s*=|SetEnvironmentVariable\("OBSCURA_CDP_TOKEN"/);
   assert.doesNotMatch(source, /--allow-private-network|--allow-file-access|--stealth|--proxy|--identity/);
 });
@@ -74,7 +75,9 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /processStartTimeUtc/);
   assert.match(source, /RecordedProcessStartUtc/);
   assert.match(source, /ActualProcessStartUtc/);
-  assert.match(source, /ActualProcessStartUtc\.Ticks -ne \$RecordedProcessStartUtc\.Ticks/);
+  assert.match(source, /Get-CimInstance -ClassName Win32_Process/);
+  assert.match(source, /ProcessIdentity\.CommandLine\.IndexOf\(\$SessionPath/);
+  assert.match(source, /StartTimeDifferenceTicks -gt \[TimeSpan\]::FromSeconds\(2\)\.Ticks/);
   assert.match(source, /potentially reused PID/);
   assert.match(source, /\$Process\.Kill\(\)/);
   assert.match(source, /\$Process\.WaitForExit\(15000\)/);
@@ -122,7 +125,7 @@ test("Windows start retrieves the CDP token from Credential Manager and scopes i
   assert.match(source, /CdpCredentialTarget/);
   assert.match(source, /try \{\s*New-Item[\s\S]*New-ObscuraCdpCredentialToken/);
   assert.match(source, /credentialTarget = \$CdpCredentialTarget/);
-  assert.match(source, /processStartTimeUtc = \$Process\.StartTime/);
+  assert.match(source, /processStartTimeUtc = \$Process\.StartTime\.ToUniversalTime\(\)\.ToString\("o"\)/);
   assert.match(source, /Remove-ObscuraCdpCredentialToken[\s\S]*CdpCredentialTarget/);
   assert.doesNotMatch(source, /Get-OrCreateObscuraCdpToken/);
   assert.match(source, /Authorization = "Bearer \$CdpToken"/);
@@ -168,6 +171,9 @@ test("live smoke test exercises the pinned Obscura runtime through the read-only
   const lock = await read("../../../pnpm-lock.yaml");
   assert.match(smoke, /createObscuraSession/);
   assert.match(smoke, /createPlaywrightCdpConnector\(chromium\)/);
+  assert.match(smoke, /LIVE_WEBSOCKET_CONNECT_START/);
+  assert.match(smoke, /LIVE_SESSION_CREATE_TIMEOUT after 30 seconds/);
+  assert.match(smoke, /LIVE_CDP_VERSION_RESPONSE/);
   assert.match(smoke, /capabilityGrant/);
   assert.match(smoke, /authorizeBrowserRead/);
   assert.match(smoke, /session\.navigate/);
