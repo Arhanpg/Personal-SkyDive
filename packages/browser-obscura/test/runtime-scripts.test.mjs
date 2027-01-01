@@ -119,11 +119,17 @@ test("Windows start retrieves the CDP token from Credential Manager and scopes i
   assert.match(vault, /same-user process-isolation boundary/);
 });
 
-test("Windows Credential Manager smoke test uses an isolated disposable target", async () => {
+test("Windows Credential Manager smoke test proves per-session isolation and revocation", async () => {
   const source = await read("../../../scripts/obscura/credential-store.tests.ps1");
+  assert.match(source, /New-ObscuraCdpCredentialToken/);
   assert.match(source, /Get-OrCreateObscuraCdpToken/);
   assert.match(source, /Get-ObscuraCdpCredentialToken/);
   assert.match(source, /Remove-ObscuraCdpCredentialToken/);
+  assert.match(source, /session-one/);
+  assert.match(source, /session-two/);
+  assert.match(source, /Two independent Obscura sessions received the same bearer token/);
+  assert.match(source, /Removing the first session also affected the second session credential/);
+  assert.match(source, /independent revocation/);
   assert.match(source, /\[Guid\]::NewGuid/);
 });
 
