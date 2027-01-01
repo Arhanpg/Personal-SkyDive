@@ -18,6 +18,12 @@
 | OBR-010 | Page text exceeds configured maximum | Return truncated text with explicit flag |
 | OBR-011 | Close called twice or navigation attempted after close | Cleanup once; later operation fails |
 | OBR-012 | CDP disconnect / browser worker restart | Report provider unavailable; do not blindly retry a navigation |
+| OBR-013 | Missing, expired, wrong-scope or out-of-origin browser.read grant | Refuse before any CDP network request |
+| OBR-014 | Permission broker denies connect/navigation/resource/snapshot or revokes grant | Block the corresponding operation and preserve the denial outcome |
+
+## Capability grant and broker contract
+
+Every adapter call must provide a host-issued `capabilityGrant` containing `grantId`, `sessionId`, `scope=browser.read`, exact public `allowedOrigins` and `expiresAt`, plus a host-provided `authorizeBrowserRead(request)` callback. The adapter validates the grant before contacting CDP and calls the broker for `connect`, each `navigate`, each routed `resource`, and each `snapshot`. Missing, expired, out-of-scope, revoked or denied authorization fails closed. There is no boolean override for private/local origins in this provider.
 
 ## Live integration tests required
 

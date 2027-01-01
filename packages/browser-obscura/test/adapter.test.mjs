@@ -115,7 +115,7 @@ test("private and local origins are always denied, including with a legacy boole
 
 test("navigation is restricted to the explicit origin allowlist", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createSession(h);
   await assert.rejects(session.navigate("https://other.example/path"), /not in the configured allowlist/);
   assert.equal(h.calls.navigations.length, 0);
   const result = await session.navigate(`${origin}/docs`);
@@ -126,7 +126,7 @@ test("navigation is restricted to the explicit origin allowlist", async () => {
 
 test("request routing blocks unapproved origins and non-HTTP schemes", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createSession(h);
   const callRoute = async (url) => {
     let result = "";
     await h.calls.routeHandler({
@@ -156,7 +156,7 @@ test("snapshots return bounded visible text and mark page content untrusted", as
 
 test("close is idempotent and disconnects the CDP client", async () => {
   const h = makeHarness();
-  const session = await createObscuraSession({ endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl });
+  const session = await createSession(h);
   await session.close();
   await session.close();
   assert.equal(h.calls.contextClosed, 1);
