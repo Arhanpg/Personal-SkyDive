@@ -53,9 +53,32 @@ function makeHarness({ text = "Safe page text", title = "Fixture" } = {}) {
 function createSession(h, options = {}) {
   return createObscuraSession({
     endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl,
+    getBearerToken: async () => "x".repeat(40),
     capabilityGrant: makeGrant(), authorizeBrowserRead: h.authorizeBrowserRead, ...options
   });
 }
+
+test("requires a host-provided CDP bearer-token provider before any network request", async () => {
+  const h = makeHarness();
+  await assert.rejects(
+    createObscuraSession({
+      endpoint, allowedOrigins: [origin], connector: h.connector, fetchImpl: h.fetchImpl,
+      capabilityGrant: makeGrant(), authorizeBrowserRead: h.authorizeBrowserRead
+    }),
+    /host-provided Obscura CDP bearer-token provider is required/
+  );
+  assert.equal(h.calls.fetch.length, 0);
+  assert.equal(h.calls.connect.length, 0);
+});
+
+test("rejects a missing, short or malformed token before the CDP version request", async () => {
+  const h = makeHarness();
+  await assert.rejects(createSession(h, { getBearerToken: async () => "short" }), /at least 32 non-whitespace characters/);
+  await assert.rejects(createSession(h, { getBearerToken: async () => "x".repeat(31) }), /at least 32 non-whitespace characters/);
+  await assert.rejects(createSession(h, { getBearerToken: async () => "x".repeat(32) + " " }), /at least 32 non-whitespace characters/);
+  assert.equal(h.calls.fetch.length, 0);
+  assert.equal(h.calls.connect.length, 0);
+});
 
 test("refuses a non-loopback CDP endpoint before making a network request", async () => {
   const h = makeHarness();

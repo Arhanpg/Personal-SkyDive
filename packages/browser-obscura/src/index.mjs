@@ -228,12 +228,14 @@ export async function createObscuraSession({
   if (typeof fetchImpl !== "function") throw new TypeError("fetchImpl must be a function");
 
   await authorize("connect");
-  const token = typeof getBearerToken === "function" ? await getBearerToken() : undefined;
-  if (token !== undefined && token !== null &&
-      (typeof token !== "string" || token.trim().length < 32 || /\s/.test(token.trim()))) {
-    throw new TypeError("The optional Obscura bearer token must contain at least 32 non-whitespace characters");
+  if (typeof getBearerToken !== "function") {
+    throw new TypeError("A host-provided Obscura CDP bearer-token provider is required; tokenless connections are disabled");
   }
-  const headers = token ? { Authorization: `Bearer ${token.trim()}` } : {};
+  const token = await getBearerToken();
+  if (typeof token !== "string" || token.length < 32 || /\s/.test(token)) {
+    throw new TypeError("The host-provided Obscura bearer token must contain at least 32 non-whitespace characters");
+  }
+  const headers = { Authorization: `Bearer ${token}` };
   await authorize("connect");
   const versionUrl = new URL("/json/version", endpointUrl).toString();
   const versionResponse = await fetchImpl(versionUrl, {

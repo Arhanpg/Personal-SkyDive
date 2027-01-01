@@ -3,7 +3,7 @@
   "skill_id": "browser.obscura-readonly",
   "skill_version": "0.1.0",
   "display_name": "Obscura read-only browser control",
-  "description": "Instructions for using the optional loopback-only Obscura CDP adapter through Personal-SkyDive's existing policy and evidence broker.",
+  "description": "Instructions for using the optional loopback-only Obscura CDP adapter through Personal-SkyDive's host-provided token source, OS-enforced process boundary, policy broker and evidence path.",
   "owner_repository": "Arhanpg/Personal-SkyDive",
   "kind": "INSTRUCTION_ONLY",
   "lifecycle_status": "DRAFT",
@@ -83,7 +83,9 @@
     "toolchain_constraints": [
       "Node.js >= 26.13",
       "Obscura server must be separately installed and running",
-      "Reviewed Playwright-compatible CDP connector required"
+      "Reviewed Playwright-compatible CDP connector required",
+      "Host must supply getBearerToken; tokenless adapter use fails closed",
+      "A restricted service identity or AppContainer/OS-enforced boundary with ACL-protected broker IPC is required before activation"
     ]
   },
   "validation": {

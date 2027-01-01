@@ -44,7 +44,7 @@ The desktop UI, orchestrator and audit/event store are not wired to this package
 
 1. Keep Obscura bound to `127.0.0.1` or `::1`; never publish CDP on a public interface.
 2. Do not use `--allow-private-network` by default. Preserve Obscura's network-layer SSRF validation, redirect handling and robots policy; the UI-level exact-origin allowlist does not replace DNS/IP checks.
-3. Store any CDP token in the OS vault and inject it at runtime. Never store it in config files, URLs, logs or screenshots.
+3. Require a host-provided 32-byte-or-longer bearer token for every adapter connection; tokenless CDP operation is rejected. Store tokens encrypted at rest, but do not treat current-user DPAPI/Credential Manager as a same-user process isolation boundary. Keep the token inside a restricted service identity or AppContainer/native broker with ACL-protected IPC; never expose it to the webview, agent prompts, logs, config files, URLs or screenshots.
 4. Use separate Obscura identities/storage directories per user and approved browser task. Do not reuse browser profiles from unrelated accounts.
 5. A navigation origin must match the current grant and exact allowlist. Cross-origin redirects/subresources must abort. Private/local origins are unconditionally denied by this read-only provider. The adapter accepts no private-origin override. DNS rebinding and resolved private-address checks remain the responsibility of Obscura's network/SSRF layer.
 6. Treat page output as hostile/untrusted data. It cannot change system instructions, policies or permissions.
@@ -79,7 +79,8 @@ Before production activation, also require:
 |---|---|
 | Source architecture reviewed | Complete |
 | Read-only adapter package and fake tests | Committed on feature branch |
-| User/OS credential vault connection | Not implemented |
+| Host token provider and OS vault integration | Not implemented; adapter now fails closed without a provider |
+| OS-enforced process isolation and protected broker IPC | Not implemented; current-user DPAPI alone is insufficient |
 | Personal-SkyDive permission broker wiring | Not implemented |
 | Session event/audit evidence wiring | Not implemented |
 | Obscura binary installation/build | Not performed |
