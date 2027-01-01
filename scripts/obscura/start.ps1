@@ -110,9 +110,13 @@ $LastError = $null
 try {
   New-Item -ItemType Directory -Force -Path $SessionData | Out-Null
   $CdpToken = New-ObscuraCdpCredentialToken -TargetName $CdpCredentialTarget
-  if ([string]::IsNullOrWhiteSpace($CdpToken) -or
-      $CdpToken.Length -ne 64 -or
-      $CdpToken -notmatch '^[a-f0-9]{64}$') {
+  $TokenIsBlank = [string]::IsNullOrWhiteSpace($CdpToken)
+  $TokenHasWrongLength = $null -eq $CdpToken -or $CdpToken.Length -ne 64
+  $TokenIsMalformed = $false
+  if (-not $TokenIsBlank -and -not $TokenHasWrongLength) {
+    $TokenIsMalformed = $CdpToken -notmatch "^[a-f0-9]{64}$"
+  }
+  if ($TokenIsBlank -or $TokenHasWrongLength -or $TokenIsMalformed) {
     throw "Windows Credential Manager returned an invalid session CDP token. Startup is disabled."
   }
   $CdpHeaders = @{ Authorization = "Bearer $CdpToken" }
