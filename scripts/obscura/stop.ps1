@@ -73,9 +73,15 @@ if ($Process) {
 
 $SessionPath = [System.IO.Path]::GetFullPath([string]$State.sessionDataPath)
 $DataRootFull = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd([char[]]@("\", "/")) + [System.IO.Path]::DirectorySeparatorChar
-$IsInsideDataRoot = $SessionPath.StartsWith($DataRootFull, [StringComparison]::OrdinalIgnoreCase)
-if (-not $IsInsideDataRoot -or (Split-Path -Leaf $SessionPath) -notlike "session-*") {
-  throw "Recorded session data path is outside the managed session-data directory. Refusing cleanup: $SessionPath"
+$SessionName = Split-Path -Leaf $SessionPath
+if (-not $SessionPath.StartsWith($DataRootFull, [StringComparison]::OrdinalIgnoreCase) -or
+    $SessionName -notmatch '^session-([0-9a-f]{32})$') {
+  throw "Recorded session data path is outside a valid managed session-data directory. Refusing cleanup: $SessionPath"
+}
+
+$ExpectedCredentialTarget = "PersonalSkyDive/Obscura/CDP/$($Matches[1])"
+if ($CredentialTarget -cne $ExpectedCredentialTarget) {
+  throw "Recorded credential target does not match the recorded session directory. Refusing cleanup."
 }
 
 if (Test-Path -LiteralPath $SessionPath) {
