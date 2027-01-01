@@ -155,6 +155,7 @@ mod tests {
     use super::{CredentialBrokerError, KEYRING_SERVICE, SessionCredential};
     use keyring::v1::Entry;
     use std::io;
+    use zeroize::Zeroize;
 
     #[test]
     fn launches_with_a_256_bit_hex_token_stored_in_the_native_keyring() {
@@ -175,7 +176,7 @@ mod tests {
             .expect("the 256-bit session token should be stored");
         assert_eq!(stored, token_seen_by_native_launch.as_bytes());
 
-        token_seen_by_native_launch.clear();
+        token_seen_by_native_launch.zeroize();
         session
             .revoke()
             .expect("explicit Stop should revoke the session credential");
