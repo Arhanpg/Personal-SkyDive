@@ -8,6 +8,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($PSVersionTable.PSVersion -lt [version]"7.4.0") {
+  throw "Obscura startup requires PowerShell 7.4+ so the CDP token can be passed only to the child process environment."
+}
 $InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
 $Executable = Join-Path $InstallRoot "bin\obscura.exe"
 $ManifestPath = Join-Path $InstallRoot "install-manifest.json"
@@ -45,9 +48,10 @@ if ($Manifest.revision -ne "d7f03a4f6effda4907c6ea2464120dc30bff32c5") {
   throw "Unexpected Obscura source revision in install manifest."
 }
 
-$CdpToken = [Environment]::GetEnvironmentVariable("OBSCURA_CDP_TOKEN", "Process")
+ . (Join-Path $PSScriptRoot "credential-store.ps1")
+$CdpToken = Get-OrCreateObscuraCdpToken
 if ([string]::IsNullOrWhiteSpace($CdpToken) -or $CdpToken.Length -lt 32 -or $CdpToken -match "\s") {
-  throw "A host-provided OBSCURA_CDP_TOKEN of at least 32 non-whitespace characters is required. Tokenless CDP startup is disabled."
+  throw "Windows Credential Manager returned an invalid Obscura CDP token. Startup is disabled."
 }
 $CdpHeaders = @{ Authorization = "Bearer $CdpToken" }
 
@@ -70,16 +74,16 @@ $StderrLog = Join-Path $RuntimeRoot "obscura-$Port-$SessionId.stderr.log"
 
 # Bind explicitly to loopback. Do not pass private-network, file-access, stealth, proxy or identity flags.
 $Arguments = @("serve", "--host", "127.0.0.1", "--port", "$Port", "--workers", "1", "--storage-dir", ('"' + $SessionData + '"'))
-$PreviousPrivateNetwork = [Environment]::GetEnvironmentVariable("OBSCURA_ALLOW_PRIVATE_NETWORK", "Process")
-$PreviousAllowedOrigins = [Environment]::GetEnvironmentVariable("OBSCURA_CDP_ALLOWED_ORIGINS", "Process")
-Remove-Item Env:OBSCURA_ALLOW_PRIVATE_NETWORK -ErrorAction SilentlyContinue
-Remove-Item Env:OBSCURA_CDP_ALLOWED_ORIGINS -ErrorAction SilentlyContinue
-try {
-  $Process = Start-Process -FilePath $Executable -ArgumentList $Arguments -PassThru -WindowStyle Hidden -RedirectStandardOutput $StdoutLog -RedirectStandardError $StderrLog
-} finally {
-  if ($null -ne $PreviousPrivateNetwork) { $env:OBSCURA_ALLOW_PRIVATE_NETWORK = $PreviousPrivateNetwork }
-  if ($null -ne $PreviousAllowedOrigins) { $env:OBSCURA_CDP_ALLOWED_ORIGINS = $PreviousAllowedOrigins }
+$ChildEnvironment = @{
+  OBSCURA_CDP_TOKEN = $CdpToken
+  OBSCURA_ALLOW_PRIVATE_NETWORK = $null
+  OBSCURA_CDP_ALLOWED_ORIGINS = $null
 }
+$Process = Start-Process -FilePath $Executable -ArgumentList $Arguments -PassThru -WindowStyle Hidden -RedirectStandardOutput $StdoutLog -RedirectStandardError $StderrLog -Environment $ChildEnvironment
+# Keep the token out of the parent process environment and release local references
+# as soon as the child process has inherited its private environment block.
+$ChildEnvironment.Clear()
+$CdpToken = $null
 $Deadline = [DateTime]::UtcNow.AddSeconds($ReadyTimeoutSeconds)
 $VersionInfo = $null
 $LastError = $null
@@ -102,6 +106,8 @@ while ([DateTime]::UtcNow -lt $Deadline) {
     Start-Sleep -Milliseconds 400
   }
 }
+# The token is no longer needed after the authenticated readiness probe.
+$CdpHeaders = $null
 if (-not $VersionInfo) {
   Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
   Start-Sleep -Milliseconds 500
