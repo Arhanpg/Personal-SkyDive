@@ -53,6 +53,7 @@ jobs:
   windows-native:
     name: Windows native build, Rust tests and frontend validation
     runs-on: windows-latest
+    timeout-minutes: 120
     steps:
       - name: Check out exact PR head
         uses: actions/checkout@v6
@@ -86,7 +87,7 @@ jobs:
       - name: Parse Obscura PowerShell setup scripts
         shell: pwsh
         run: |
-          $files = @("scripts/obscura/setup.ps1", "scripts/obscura/credential-store.ps1", "scripts/obscura/credential-store.tests.ps1", "scripts/obscura/start.ps1", "scripts/obscura/stop.ps1")
+          $files = @("scripts/obscura/setup.ps1", "scripts/obscura/credential-store.ps1", "scripts/obscura/credential-store.tests.ps1", "scripts/obscura/live-smoke.ps1", "scripts/obscura/start.ps1", "scripts/obscura/stop.ps1")
           foreach ($file in $files) {
             $tokens = $null
             $errors = $null
@@ -100,6 +101,10 @@ jobs:
       - name: Exercise Windows Credential Manager token lifecycle
         shell: pwsh
         run: pwsh -NoProfile -File scripts/obscura/credential-store.tests.ps1
+
+      - name: Run pinned Obscura live read-only adapter integration
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/obscura/live-smoke.ps1
 
       - name: Verify Obscura adapter and managed runtime scripts
         run: pnpm browser:obscura:verify
