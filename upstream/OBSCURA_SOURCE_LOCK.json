@@ -17,7 +17,8 @@
     "Do not execute unreviewed upstream hooks or MCP tools.",
     "The upstream service exposes more browser operations; Personal-SkyDive intentionally exposes only the read-only adapter.",
     "Both Windows build paths reject tracked or untracked modifications in an existing source checkout and use Cargo --locked.",
-    "The canonical setup path stages the built executable, verifies its SHA-256 and version output, then replaces the installed binary. A failed staged validation leaves the prior binary unchanged."
+    "The canonical setup path stages the built executable, verifies its SHA-256 and version output, then replaces the installed binary. A failed staged validation leaves the prior binary unchanged.",
+    "Loopback-only CDP prevents remote network exposure but is not a security boundary between processes running as the same Windows user. Without OBSCURA_CDP_TOKEN, a local process can bypass the adapter's permission broker."
   ],
   "reproducibility": {
     "pinned_source_commit": true,
@@ -28,5 +29,14 @@
     "verify_staged_binary_version": true,
     "replace_installed_binary_only_after_staged_validation": true,
     "legacy_build_path_hardened": true
+  },
+  "runtime_authentication": {
+    "launcher_default": "TOKENLESS_LOOPBACK_ONLY",
+    "env_token_supported_by_upstream": "OBSCURA_CDP_TOKEN",
+    "token_provisioning_integrated": false,
+    "adapter_os_vault_integration": false,
+    "same_user_direct_cdp_bypass_risk": true,
+    "capability_readiness": "BLOCKED_PENDING_HOST_CREDENTIAL_VAULT_AND_UNAUTHENTICATED_CLIENT_TESTS",
+    "never_expose_cdp_off_loopback": true
   }
 }
