@@ -42,7 +42,7 @@ Override the port or install root by calling the PowerShell scripts directly:
 - CDP is host-loopback only. Do not forward it to a network interface, tunnel, public URL or remote machine.
 - Obscura private-network SSRF and robots controls remain enabled.
 - Browser contexts use ephemeral storage and are removed on stop.
-- Any credential is supplied from the host OS vault; this setup flow does not create, print or persist a CDP token because the service binds to loopback.
+- This setup flow does not create or persist a CDP token. The launcher is currently tokenless unless `OBSCURA_CDP_TOKEN` is explicitly provisioned in its process environment. Loopback is not a same-user isolation boundary: another local process under the same Windows user can connect directly to CDP and bypass adapter-only broker checks. This remains a release blocker; do not mark the provider `AVAILABLE` until token provisioning/retrieval is wired to the host credential vault and unauthorized local clients are rejected.
 - The read-only adapter still requires an active Personal-SkyDive browser.read domain grant and a host permission-broker callback.
 - The desktop UI, central session orchestrator and evidence/audit store are not yet wired to this provider.
 
