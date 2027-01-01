@@ -4,7 +4,7 @@
   "capability_id": "browser.obscura.readonly",
   "capability_version": "0.1.0",
   "display_name": "Obscura read-only browser observation",
-  "description": "Planned local browser observation through the pinned Obscura CDP provider. Only exact-origin navigation and bounded visible-text snapshots are exposed after a Personal-SkyDive permission grant. The managed Windows launcher uses Credential Manager for at-rest token storage, but production activation still requires a native Tauri credential broker and OS-enforced same-user process isolation with protected broker IPC.",
+  "description": "Planned local browser observation through the pinned Obscura CDP provider. Only exact-origin navigation and bounded visible-text snapshots are exposed after a Personal-SkyDive permission grant. The managed Windows launcher uses a fresh per-session Credential Manager token and revokes it on Stop or startup failure, but production activation still requires a native Tauri credential broker and OS-enforced same-user process isolation with protected broker IPC.",
   "owner_repository": "Arhanpg/Personal-SkyDive",
   "readiness": "PLANNED",
   "transports": [
