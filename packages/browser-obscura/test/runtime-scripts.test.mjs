@@ -75,11 +75,33 @@ test("canonical package and runtime documentation use the same Windows commands"
   }
 });
 
-test("Windows start requires a host-provided CDP token and authenticates readiness discovery", async () => {
+test("Windows start retrieves the CDP token from Credential Manager and scopes it to the child process", async () => {
   const source = await read("../../../scripts/obscura/start.ps1");
-  assert.match(source, /OBSCURA_CDP_TOKEN/);
-  assert.match(source, /CdpToken\.Length -lt 32/);
+  const vault = await read("../../../scripts/obscura/credential-store.ps1");
+  assert.match(source, /PSVersionTable\.PSVersion -lt \[version\]"7\.4\.0"/);
+  assert.match(source, /credential-store\.ps1/);
+  assert.match(source, /Get-OrCreateObscuraCdpToken/);
   assert.match(source, /Authorization = "Bearer \$CdpToken"/);
+  assert.match(source, /Start-Process[\s\S]*-Environment \$ChildEnvironment/);
+  assert.match(source, /OBSCURA_CDP_TOKEN = \$CdpToken/);
+  assert.match(source, /OBSCURA_ALLOW_PRIVATE_NETWORK = \$null/);
+  assert.match(source, /OBSCURA_CDP_ALLOWED_ORIGINS = \$null/);
+  assert.match(source, /\$ChildEnvironment\.Clear\(\)/);
   assert.match(source, /Invoke-RestMethod[\s\S]*-Headers \$CdpHeaders/);
+  assert.doesNotMatch(source, /GetEnvironmentVariable\("OBSCURA_CDP_TOKEN"/);
   assert.doesNotMatch(source, /Write-Host[^\n]*CdpToken/i);
+  assert.match(vault, /CredReadW/);
+  assert.match(vault, /CredWriteW/);
+  assert.match(vault, /CredDeleteW/);
+  assert.match(vault, /RandomNumberGenerator/);
+  assert.match(vault, /PersistLocalMachine/);
+  assert.match(vault, /same-user process-isolation boundary/);
+});
+
+test("Windows Credential Manager smoke test uses an isolated disposable target", async () => {
+  const source = await read("../../../scripts/obscura/credential-store.tests.ps1");
+  assert.match(source, /Get-OrCreateObscuraCdpToken/);
+  assert.match(source, /Get-ObscuraCdpCredentialToken/);
+  assert.match(source, /Remove-ObscuraCdpCredentialToken/);
+  assert.match(source, /\[Guid\]::NewGuid/);
 });
