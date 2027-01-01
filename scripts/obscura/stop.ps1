@@ -52,17 +52,22 @@ if ($Process) {
     throw "PID $ManagedProcessId no longer refers to the recorded Obscura executable. Refusing to terminate it."
   }
   $ActualProcessStartUtc = $Process.StartTime.ToUniversalTime()
-  if ([Math]::Abs(($ActualProcessStartUtc - $RecordedProcessStartUtc).TotalSeconds) -gt 1) {
+  if ($ActualProcessStartUtc.Ticks -ne $RecordedProcessStartUtc.Ticks) {
     throw "PID $ManagedProcessId has a different process start time. Refusing to terminate a potentially reused PID."
   }
 
-  Stop-Process -Id $ManagedProcessId
+  # Kill through the already-open Process handle. Stop-Process -Id would
+  # re-resolve the numeric PID and reintroduce a PID-reuse race after validation.
   try {
-    Wait-Process -Id $ManagedProcessId -Timeout 15 -ErrorAction Stop
+    $Process.Kill()
+    if (-not $Process.WaitForExit(15000)) {
+      throw "Managed Obscura process did not exit after termination was requested."
+    }
   }
   catch {
-    Stop-Process -Id $ManagedProcessId -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 500
+    if (-not $Process.HasExited) {
+      throw "Could not terminate the verified Obscura process (PID $ManagedProcessId): $($_.Exception.Message)"
+    }
   }
 }
 
