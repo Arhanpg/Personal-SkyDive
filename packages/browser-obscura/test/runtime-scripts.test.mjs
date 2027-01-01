@@ -20,7 +20,10 @@ test("Windows setup builds exact pinned Obscura source with locked dependencies"
   assert.match(source, /\[string\]\$BuildProfile = "release"/);
   assert.match(source, /\$CargoArguments = @\("build", "--locked"\)/);
   assert.match(source, /if \(\$BuildProfile -eq "release"\)[\s\S]*\$CargoArguments \+= "--release"/);
-  assert.match(source, /\$CargoArguments \+= @\("-p", "obscura-cli", "--bins", "--features", "render"\)/);
+  assert.match(source, /\$CargoArguments \+= @\("-p", "obscura-cli", "--bins"\)/);
+  assert.match(source, /if \(\$EnableRender\)[\s\S]*\$CargoArguments \+= @\("--features", "render"\)/);
+  assert.match(source, /\[bool\]\$EnableRender = \$true/);
+  assert.match(source, /buildFeatures = if \(\$EnableRender\)/);
   assert.match(source, /target\\\$BuildProfile\\obscura\.exe/);
   assert.match(source, /buildProfile = \$BuildProfile/);
   assert.match(source, /obscura\.staged\.exe/);
@@ -170,7 +173,9 @@ test("live smoke test exercises the pinned Obscura runtime through the read-only
   assert.match(runner, /ValidateSet\("release", "debug"\)/);
   assert.match(runner, /\[string\]\$BuildProfile = "release"/);
   assert.match(runner, /-BuildProfile \$BuildProfile/);
-  assert.match(workflow, /live-smoke\.ps1 -BuildProfile debug/);
+  assert.match(runner, /\[bool\]\$EnableRender = \$true/);
+  assert.match(runner, /-EnableRender:\$EnableRender/);
+  assert.match(workflow, /live-smoke\.ps1 -BuildProfile debug -EnableRender:\$false/);
   assert.match(runner, /credentialTarget/);
   assert.match(runner, /Get-ObscuraCdpCredentialToken/);
   assert.match(runner, /Stop did not revoke the per-session Obscura credential/);
