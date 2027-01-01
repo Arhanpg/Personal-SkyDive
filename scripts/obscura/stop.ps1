@@ -37,6 +37,20 @@ try {
   throw "Recorded Obscura process start time is invalid. Refusing to terminate a process."
 }
 
+$SessionPath = [System.IO.Path]::GetFullPath([string]$State.sessionDataPath)
+$DataRootFull = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd([char[]]@("\", "/")) + [System.IO.Path]::DirectorySeparatorChar
+$SessionName = Split-Path -Leaf $SessionPath
+if (-not $SessionPath.StartsWith($DataRootFull, [StringComparison]::OrdinalIgnoreCase) -or
+    $SessionName -notmatch '^session-([0-9a-f]{32})$') {
+  throw "Recorded session data path is outside a valid managed session-data directory. Refusing cleanup: $SessionPath"
+}
+
+$ExpectedCredentialTarget = "PersonalSkyDive/Obscura/CDP/$($Matches[1])"
+if ($CredentialTarget -cne $ExpectedCredentialTarget) {
+  throw "Recorded credential target does not match the recorded session directory. Refusing cleanup."
+}
+
+
 $ExpectedExecutable = [System.IO.Path]::GetFullPath([string]$State.executable)
 $Process = Get-Process -Id $ManagedProcessId -ErrorAction SilentlyContinue
 if ($Process) {
@@ -81,18 +95,6 @@ if ($Process) {
   }
 }
 
-$SessionPath = [System.IO.Path]::GetFullPath([string]$State.sessionDataPath)
-$DataRootFull = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd([char[]]@("\", "/")) + [System.IO.Path]::DirectorySeparatorChar
-$SessionName = Split-Path -Leaf $SessionPath
-if (-not $SessionPath.StartsWith($DataRootFull, [StringComparison]::OrdinalIgnoreCase) -or
-    $SessionName -notmatch '^session-([0-9a-f]{32})$') {
-  throw "Recorded session data path is outside a valid managed session-data directory. Refusing cleanup: $SessionPath"
-}
-
-$ExpectedCredentialTarget = "PersonalSkyDive/Obscura/CDP/$($Matches[1])"
-if ($CredentialTarget -cne $ExpectedCredentialTarget) {
-  throw "Recorded credential target does not match the recorded session directory. Refusing cleanup."
-}
 
 if (Test-Path -LiteralPath $SessionPath) {
   Remove-Item -LiteralPath $SessionPath -Recurse -Force
