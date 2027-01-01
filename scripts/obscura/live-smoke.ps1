@@ -2,7 +2,9 @@
 param(
   [string]$InstallRoot = (Join-Path $env:RUNNER_TEMP "PersonalSkyDive\ObscuraLiveSmoke"),
   [ValidateRange(1024, 65535)]
-  [int]$Port = 9235
+  [int]$Port = 9235,
+  [ValidateSet("release", "debug")]
+  [string]$BuildProfile = "release"
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,7 +29,7 @@ $http = $null
 
 try {
   Write-Host "Building the pinned Obscura revision for the live CDP smoke test."
-  & $SetupScript -InstallRoot $InstallRoot
+  & $SetupScript -InstallRoot $InstallRoot -BuildProfile $BuildProfile
 
   & $StartScript -InstallRoot $InstallRoot -Port $Port
   $started = $true
