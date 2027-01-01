@@ -19,7 +19,7 @@ if (-not (Test-Path -LiteralPath $StatePath -PathType Leaf)) {
 
 $State = Get-Content -Raw -LiteralPath $StatePath | ConvertFrom-Json
 $CredentialTarget = [string]$State.credentialTarget
-if (-not [string]::IsNullOrWhiteSpace($CredentialTarget) -and
+if ([string]::IsNullOrWhiteSpace($CredentialTarget) -or
     $CredentialTarget -notmatch '^PersonalSkyDive/Obscura/CDP/[0-9a-f]{32}$') {
   throw "Recorded Obscura credential target is invalid. Refusing credential cleanup."
 }
@@ -40,66 +40,7 @@ try {
 $SessionPath = [System.IO.Path]::GetFullPath([string]$State.sessionDataPath)
 $DataRootFull = [System.IO.Path]::GetFullPath($DataRoot).TrimEnd([char[]]@("\", "/")) + [System.IO.Path]::DirectorySeparatorChar
 $SessionName = Split-Path -Leaf $SessionPath
-$SessionMatch = [regex]::Match($SessionName, '^session-(?<id>[0-9a-f]{32})
-if ($CredentialTarget -cne $ExpectedCredentialTarget) {
-  throw "Recorded credential target does not match the recorded session directory. Refusing cleanup."
-}
-
-
-$ExpectedExecutable = [System.IO.Path]::GetFullPath([string]$State.executable)
-$Process = Get-Process -Id $ManagedProcessId -ErrorAction SilentlyContinue
-if ($Process) {
-  $ActualExecutable = $null
-  try {
-    $ActualExecutable = [System.IO.Path]::GetFullPath($Process.MainModule.FileName)
-  }
-  catch {
-    throw "Could not verify PID $ManagedProcessId executable path. Refusing to terminate it."
-  }
-
-  if (-not [String]::Equals($ActualExecutable, $ExpectedExecutable, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "PID $ManagedProcessId no longer refers to the recorded Obscura executable. Refusing to terminate it."
-  }
-  $ActualProcessStartUtc = $Process.StartTime.ToUniversalTime()
-  if ($ActualProcessStartUtc.Ticks -ne $RecordedProcessStartUtc.Ticks) {
-    throw "PID $ManagedProcessId has a different process start time. Refusing to terminate a potentially reused PID."
-  }
-
-  # Kill through the already-open Process handle. Stop-Process -Id would
-  # re-resolve the numeric PID and reintroduce a PID-reuse race after validation.
-  $TerminationFailure = $null
-  try {
-    $Process.Kill()
-    if (-not $Process.WaitForExit(15000)) {
-      throw "Managed Obscura process did not exit after termination was requested."
-    }
-  }
-  catch {
-    if (-not $Process.HasExited) {
-      $TerminationFailure = $_.Exception.Message
-    }
-  }
-
-  if ($TerminationFailure) {
-    try {
-      Remove-ObscuraCdpCredentialToken -TargetName $CredentialTarget
-    } catch {
-      $TerminationFailure = "$TerminationFailure; credential revocation also failed: $($_.Exception.Message)"
-    }
-    throw "Could not terminate the verified Obscura process (PID $ManagedProcessId): $TerminationFailure. Session data and runtime state were preserved for a safe retry; credential revocation was attempted."
-  }
-}
-
-
-if (Test-Path -LiteralPath $SessionPath) {
-  Remove-Item -LiteralPath $SessionPath -Recurse -Force
-}
-if (-not [string]::IsNullOrWhiteSpace($CredentialTarget)) {
-  Remove-ObscuraCdpCredentialToken -TargetName $CredentialTarget
-}
-Remove-Item -LiteralPath $StatePath -Force
-Write-Host "Stopped managed Obscura process (PID $ManagedProcessId), revoked its session credential and removed temporary storage."
-)
+$SessionMatch = [regex]::Match($SessionName, '^session-(?<id>[0-9a-f]{32})$')
 if (-not $SessionPath.StartsWith($DataRootFull, [StringComparison]::OrdinalIgnoreCase) -or
     -not $SessionMatch.Success) {
   throw "Recorded session data path is outside a valid managed session-data directory. Refusing cleanup: $SessionPath"
@@ -110,21 +51,20 @@ if ($CredentialTarget -cne $ExpectedCredentialTarget) {
   throw "Recorded credential target does not match the recorded session directory. Refusing cleanup."
 }
 
-
 $ExpectedExecutable = [System.IO.Path]::GetFullPath([string]$State.executable)
 $Process = Get-Process -Id $ManagedProcessId -ErrorAction SilentlyContinue
 if ($Process) {
   $ActualExecutable = $null
   try {
     $ActualExecutable = [System.IO.Path]::GetFullPath($Process.MainModule.FileName)
-  }
-  catch {
+  } catch {
     throw "Could not verify PID $ManagedProcessId executable path. Refusing to terminate it."
   }
 
   if (-not [String]::Equals($ActualExecutable, $ExpectedExecutable, [StringComparison]::OrdinalIgnoreCase)) {
     throw "PID $ManagedProcessId no longer refers to the recorded Obscura executable. Refusing to terminate it."
   }
+
   $ActualProcessStartUtc = $Process.StartTime.ToUniversalTime()
   if ($ActualProcessStartUtc.Ticks -ne $RecordedProcessStartUtc.Ticks) {
     throw "PID $ManagedProcessId has a different process start time. Refusing to terminate a potentially reused PID."
@@ -138,8 +78,8 @@ if ($Process) {
     if (-not $Process.WaitForExit(15000)) {
       throw "Managed Obscura process did not exit after termination was requested."
     }
-  }
-  catch {
+  } catch {
+    $Process.Refresh()
     if (-not $Process.HasExited) {
       $TerminationFailure = $_.Exception.Message
     }
@@ -155,12 +95,10 @@ if ($Process) {
   }
 }
 
-
 if (Test-Path -LiteralPath $SessionPath) {
   Remove-Item -LiteralPath $SessionPath -Recurse -Force
 }
-if (-not [string]::IsNullOrWhiteSpace($CredentialTarget)) {
-  Remove-ObscuraCdpCredentialToken -TargetName $CredentialTarget
-}
+Remove-ObscuraCdpCredentialToken -TargetName $CredentialTarget
 Remove-Item -LiteralPath $StatePath -Force
+
 Write-Host "Stopped managed Obscura process (PID $ManagedProcessId), revoked its session credential and removed temporary storage."
