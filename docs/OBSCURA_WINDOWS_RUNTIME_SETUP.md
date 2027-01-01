@@ -28,7 +28,7 @@ The first build compiles Rust dependencies and V8. If the compiler toolchain is 
     pnpm browser:obscura:start
     pnpm browser:obscura:stop
 
-Start runs one worker, binds only to 127.0.0.1:9222, uses a fresh per-session storage directory and waits for /json/version to return a loopback CDP WebSocket URL. It does not pass private-network, file-access, stealth, proxy or identity options. The port must be free before startup.
+Start runs one worker, binds only to 127.0.0.1:9222, uses a fresh per-session storage directory and waits for authenticated /json/version to return a loopback CDP WebSocket URL. It requires a host-provided OBSCURA_CDP_TOKEN of at least 32 non-whitespace characters and sends the Bearer header for readiness discovery. It does not generate, persist, echo or log the token, and it does not pass private-network, file-access, stealth, proxy or identity options. The port must be free before startup.
 
 Stop terminates only the process recorded by the managed runtime state and verifies its executable path before terminating it. It removes only that process's temporary session-data/session-* directory; it does not remove the pinned source checkout, built executable, logs or install manifest.
 
@@ -42,7 +42,7 @@ Override the port or install root by calling the PowerShell scripts directly:
 - CDP is host-loopback only. Do not forward it to a network interface, tunnel, public URL or remote machine.
 - Obscura private-network SSRF and robots controls remain enabled.
 - Browser contexts use ephemeral storage and are removed on stop.
-- This setup flow does not create or persist a CDP token. The launcher is currently tokenless unless `OBSCURA_CDP_TOKEN` is explicitly provisioned in its process environment. Loopback is not a same-user isolation boundary: another local process under the same Windows user can connect directly to CDP and bypass adapter-only broker checks. This remains a release blocker; do not mark the provider `AVAILABLE` until token provisioning/retrieval is wired to the host credential vault and unauthorized local clients are rejected.
+- This setup flow does not create, retrieve or persist a CDP token. The launcher now refuses to start unless the native host provides `OBSCURA_CDP_TOKEN`; do not manually place production tokens in an interactive shell. The adapter also refuses tokenless CDP connections. These checks are not a substitute for OS isolation: loopback is not a same-user boundary, and a current-user DPAPI/Credential Manager secret does not isolate against other processes running as that user. Before release, the browser service must run behind a restricted service identity or AppContainer/OS-enforced boundary with ACL-protected broker IPC, and live tests must prove that an untrusted same-user process cannot obtain or use the token.
 - The read-only adapter still requires an active Personal-SkyDive browser.read domain grant and a host permission-broker callback.
 - The desktop UI, central session orchestrator and evidence/audit store are not yet wired to this provider.
 
