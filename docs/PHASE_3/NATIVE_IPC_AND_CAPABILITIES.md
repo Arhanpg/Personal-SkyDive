@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `get_runtime_diagnostics` | `allow-get-runtime-diagnostics` | Product version, OS family, CPU architecture, permission/adaptor readiness markers | None |
 
-There are no commands for capture, window enumeration, UI Automation, filesystem, process launch, microphone, mouse/keyboard injection, clipboard, browser, network requests or credentials.
+There are no Tauri commands for capture, window enumeration, UI Automation, filesystem, process launch, microphone, mouse/keyboard injection, clipboard, browser, network requests or credentials. A separate Windows-only Rust credential-vault primitive exists in `src/obscura_credentials.rs`; it is not registered as a Tauri command, returns no token to the webview, and is not yet connected to a browser process manager.
 
 ## ACL generation
 
