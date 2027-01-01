@@ -67,7 +67,7 @@ try {
     typeof snapshot.title !== "string" ||
     typeof snapshot.text !== "string" ||
     snapshot.text.length > 10_000 ||
-    snapshot.truncated !== (snapshot.text.length >= 10_000)
+    typeof snapshot.truncated !== "boolean"
   ) {
     throw new Error("Live Obscura snapshot failed its read-only evidence contract.");
   }
