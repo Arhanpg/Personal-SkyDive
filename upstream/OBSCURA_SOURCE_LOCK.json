@@ -15,6 +15,18 @@
   "notes": [
     "Full source is fetched at build time from the exact pinned commit, not vendored as an unverified copy.",
     "Do not execute unreviewed upstream hooks or MCP tools.",
-    "The upstream service exposes more browser operations; Personal-SkyDive intentionally exposes only the read-only adapter."
-  ]
+    "The upstream service exposes more browser operations; Personal-SkyDive intentionally exposes only the read-only adapter.",
+    "Both Windows build paths reject tracked or untracked modifications in an existing source checkout and use Cargo --locked.",
+    "The canonical setup path stages the built executable, verifies its SHA-256 and version output, then replaces the installed binary. A failed staged validation leaves the prior binary unchanged."
+  ],
+  "reproducibility": {
+    "pinned_source_commit": true,
+    "refuse_dirty_source_checkout": true,
+    "dirty_check_includes_untracked_files": true,
+    "cargo_locked": true,
+    "verify_staged_binary_sha256": true,
+    "verify_staged_binary_version": true,
+    "replace_installed_binary_only_after_staged_validation": true,
+    "legacy_build_path_hardened": true
+  }
 }
