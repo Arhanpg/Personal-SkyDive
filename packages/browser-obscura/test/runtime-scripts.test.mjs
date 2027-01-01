@@ -54,7 +54,8 @@ test("Windows start confines token and restrictive flags to the child environmen
   assert.match(source, /Start-Process[\s\S]*-Environment \$ChildEnvironment/);
   assert.match(source, /DirectorySeparatorChar/);
   assert.match(source, /AltDirectorySeparatorChar/);
-  assert.match(source, /OldSessionName -notmatch '\^session-/);
+  assert.match(source, /OldSessionMatch = \[regex\]::Match/);
+  assert.match(source, /OldSessionMatch\.Groups\["id"\]\.Value/);
   assert.match(source, /ExpectedOldCredentialTarget/);
   assert.match(source, /Stale Obscura state credential target does not match its session directory/);
   assert.match(source, /webSocketDebuggerUrl/);
@@ -82,8 +83,11 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /ExpectedExecutable/);
   assert.match(source, /OrdinalIgnoreCase/);
   assert.match(source, /DataRootFull/);
-  assert.match(source, /SessionName -notmatch '\^session-/);
+  assert.match(source, /SessionMatch = \[regex\]::Match/);
+  assert.match(source, /SessionMatch\.Groups\["id"\]\.Value/);
   assert.match(source, /ExpectedCredentialTarget/);
+  assert.ok(source.indexOf("$SessionPath =") < source.indexOf("$Process = Get-Process"));
+  assert.ok(source.indexOf("$ExpectedCredentialTarget =") < source.indexOf("$Process = Get-Process"));
   assert.match(source, /credential target does not match the recorded session directory/);
   assert.match(source, /credentialTarget/);
   assert.match(source, /Remove-ObscuraCdpCredentialToken/);
