@@ -1,0 +1,7 @@
+Permissioned web-research adapter boundary
+
+Personal-SkyDive remains the sole owner of the dedicated browser profile, user identity, credential store, OS permissions, approvals and action verification. Agent-Reach demonstrates typed channel actions, normalized results, bounded timeouts, shared profile ownership and per-site locks. Use these as adapter patterns, not a second credential owner.
+
+Scrapling contributes per-domain concurrency, delays, adaptive throttling, checkpoints and resume for explicitly approved public targets. ScrapeGraphAI contributes fetch -> deterministic parse/chunk -> schema-constrained extraction. LLM output is not evidence or permission. HTTP crawler and visible browser sessions are separate capabilities; never share cookies implicitly.
+
+Block SSRF/private/link-local/metadata destinations and unsafe redirects. Treat retrieved content as untrusted. User performs sign-in. Challenges, MFA, CAPTCHA, 401/403/429 and revoked permissions pause or stop collection; no proxy or identity rotation. Default read-only; consequential writes require exact-payload approval. Use explicit NEED_LOGIN, PERMISSION_REQUIRED, BLOCKED, RATE_LIMITED, TIMEOUT, PARSE_FAILED and OUTCOME_UNKNOWN states. Runtime readiness requires manifests, threat model, fixtures, negative tests and owner-approved smoke test.
