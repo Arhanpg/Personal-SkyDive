@@ -24,12 +24,15 @@ if (-not [string]::IsNullOrWhiteSpace($CredentialTarget) -and
   throw "Recorded Obscura credential target is invalid. Refusing credential cleanup."
 }
 
-$ProcessId = [int]$State.processId
-if ($ProcessId -le 0) {
+$ManagedProcessId = [int]$State.processId
+if ($ManagedProcessId -le 0) {
+  throw "Recorded Obscura process ID is invalid."
+}
+if ($ManagedProcessId -le 0) {
   throw "Recorded Obscura process ID is invalid."
 }
 $ExpectedExecutable = [System.IO.Path]::GetFullPath([string]$State.executable)
-$Process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+$Process = Get-Process -Id $ManagedProcessId -ErrorAction SilentlyContinue
 
 if ($Process) {
   $ActualExecutable = $null
@@ -37,19 +40,19 @@ if ($Process) {
     $ActualExecutable = [System.IO.Path]::GetFullPath($Process.MainModule.FileName)
   }
   catch {
-    throw "Could not verify PID $ProcessId executable path. Refusing to terminate it."
+    throw "Could not verify PID $ManagedProcessId executable path. Refusing to terminate it."
   }
 
   if (-not [String]::Equals($ActualExecutable, $ExpectedExecutable, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "PID $ProcessId no longer refers to the recorded Obscura executable. Refusing to terminate it."
+    throw "PID $ManagedProcessId no longer refers to the recorded Obscura executable. Refusing to terminate it."
   }
 
-  Stop-Process -Id $ProcessId
+  Stop-Process -Id $ManagedProcessId
   try {
-    Wait-Process -Id $ProcessId -Timeout 15 -ErrorAction Stop
+    Wait-Process -Id $ManagedProcessId -Timeout 15 -ErrorAction Stop
   }
   catch {
-    Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
+    Stop-Process -Id $ManagedProcessId -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 500
   }
 }
@@ -68,4 +71,4 @@ if (-not [string]::IsNullOrWhiteSpace($CredentialTarget)) {
   Remove-ObscuraCdpCredentialToken -TargetName $CredentialTarget
 }
 Remove-Item -LiteralPath $StatePath -Force
-Write-Host "Stopped managed Obscura process (PID $ProcessId), revoked its session credential and removed temporary storage."
+Write-Host "Stopped managed Obscura process (PID $ManagedProcessId), revoked its session credential and removed temporary storage."
