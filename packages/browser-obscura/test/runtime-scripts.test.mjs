@@ -37,17 +37,17 @@ test("legacy pinned build refuses dirty source and uses locked dependencies", as
   assert.match(source, /Move-Item -LiteralPath \$staged -Destination \$target -Force/);
 });
 
-test("Windows start clears inherited permissive environment overrides", async () => {
+test("Windows start confines token and restrictive flags to the child environment", async () => {
   const source = await read("../../../scripts/obscura/start.ps1");
   assert.match(source, /--host", "127\.0\.0\.1"/);
-  assert.match(source, /Remove-Item Env:OBSCURA_ALLOW_PRIVATE_NETWORK/);
-  assert.match(source, /Remove-Item Env:OBSCURA_CDP_ALLOWED_ORIGINS/);
-  assert.match(source, /PreviousPrivateNetwork/);
-  assert.match(source, /PreviousAllowedOrigins/);
+  assert.match(source, /OBSCURA_ALLOW_PRIVATE_NETWORK = \$null/);
+  assert.match(source, /OBSCURA_CDP_ALLOWED_ORIGINS = \$null/);
+  assert.match(source, /Start-Process[\s\S]*-Environment \$ChildEnvironment/);
   assert.match(source, /DirectorySeparatorChar/);
   assert.match(source, /AltDirectorySeparatorChar/);
   assert.match(source, /session-\*/);
   assert.match(source, /webSocketDebuggerUrl/);
+  assert.doesNotMatch(source, /\$env:OBSCURA_CDP_TOKEN\s*=|SetEnvironmentVariable\("OBSCURA_CDP_TOKEN"/);
   assert.doesNotMatch(source, /--allow-private-network|--allow-file-access|--stealth|--proxy|--identity/);
 });
 
