@@ -77,6 +77,8 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /ActualProcessStartUtc/);
   assert.match(source, /Get-CimInstance -ClassName Win32_Process/);
   assert.match(source, /ProcessIdentity\.CommandLine\.IndexOf\(\$SessionPath/);
+  assert.match(source, /Get-CimInstance -ClassName Win32_Process/);
+  assert.match(source, /ProcessIdentity\.CommandLine\.IndexOf\(\$SessionPath/);
   assert.match(source, /StartTimeDifferenceTicks -gt \[TimeSpan\]::FromSeconds\(2\)\.Ticks/);
   assert.match(source, /potentially reused PID/);
   assert.match(source, /\$Process\.Kill\(\)/);
@@ -171,6 +173,9 @@ test("live smoke test exercises the pinned Obscura runtime through the read-only
   const lock = await read("../../../pnpm-lock.yaml");
   assert.match(smoke, /createObscuraSession/);
   assert.match(smoke, /createPlaywrightCdpConnector\(chromium\)/);
+  assert.match(smoke, /LIVE_WEBSOCKET_CONNECT_START/);
+  assert.match(smoke, /LIVE_SESSION_CREATE_TIMEOUT after 30 seconds/);
+  assert.match(smoke, /LIVE_CDP_VERSION_RESPONSE/);
   assert.match(smoke, /capabilityGrant/);
   assert.match(smoke, /authorizeBrowserRead/);
   assert.match(smoke, /session\.navigate/);
