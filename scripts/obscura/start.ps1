@@ -77,12 +77,11 @@ try {
 New-Item -ItemType Directory -Force -Path $RuntimeRoot, $DataRoot | Out-Null
 $SessionId = [Guid]::NewGuid().ToString("N")
 $SessionData = Join-Path $DataRoot "session-$SessionId"
-New-Item -ItemType Directory -Force -Path $SessionData | Out-Null
 $StdoutLog = Join-Path $RuntimeRoot "obscura-$Port-$SessionId.stdout.log"
 $StderrLog = Join-Path $RuntimeRoot "obscura-$Port-$SessionId.stderr.log"
 
 $CdpCredentialTarget = "PersonalSkyDive/Obscura/CDP/$SessionId"
-$CdpToken = New-ObscuraCdpCredentialToken -TargetName $CdpCredentialTarget
+$CdpToken = $null
 $CdpHeaders = $null
 $ChildEnvironment = $null
 $Process = $null
@@ -90,6 +89,8 @@ $VersionInfo = $null
 $LastError = $null
 
 try {
+  New-Item -ItemType Directory -Force -Path $SessionData | Out-Null
+  $CdpToken = New-ObscuraCdpCredentialToken -TargetName $CdpCredentialTarget
   if ([string]::IsNullOrWhiteSpace($CdpToken) -or $CdpToken.Length -ne 64 -or $CdpToken -notmatch '^[a-f0-9]{64}$') {
     throw "Windows Credential Manager returned an invalid session CDP token. Startup is disabled."
   }
