@@ -39,24 +39,52 @@ const authorizeBrowserRead = async request => {
   return true;
 };
 
+const playrightConnector = createPlaywrightCdpConnector(chromium);
+const connector = {
+  async connectOverCDP(url, options) {
+    console.log("LIVE_WEBSOCKET_CONNECT_START", url);
+    const result = await playrightConnector.connectOverCDP(url, options);
+    console.log("LIVE_WEBSOCKET_CONNECT_COMPLETE");
+    return result;
+  }
+};
+const fetchImpl = async (url, options) => {
+  console.log("LIVE_CDP_VERSION_REQUEST", url);
+  const response = await fetch(url, options);
+  console.log("LIVE_CDP_VERSION_RESPONSE", response.status);
+  return response;
+};
+
+console.log("LIVE_SESSION_CREATE_START");
+const sessionCreateDeadline = setTimeout(() => {
+  console.error("LIVE_SESSION_CREATE_TIMEOUT after 30 seconds");
+  process.exit(1);
+}, 30_000);
 const session = await createObscuraSession({
   endpoint,
   allowedOrigins: [origin],
-  connector: createPlaywrightCdpConnector(chromium),
+  connector,
+  fetchImpl,
   getBearerToken: async () => token,
   capabilityGrant: grant,
   authorizeBrowserRead,
   timeoutMs: 20_000,
   maxSnapshotChars: 10_000
 });
+clearTimeout(sessionCreateDeadline);
+console.log("LIVE_SESSION_CREATE_COMPLETE");
 
 try {
+  console.log("LIVE_NAVIGATION_START", origin);
   const navigation = await session.navigate(origin);
+  console.log("LIVE_NAVIGATION_COMPLETE", navigation.httpStatus);
   if (navigation.httpStatus !== 200 || new URL(navigation.finalUrl).origin !== origin) {
     throw new Error("Live navigation failed the status/origin check.");
   }
 
+  console.log("LIVE_SNAPSHOT_START");
   const snapshot = await session.snapshot();
+  console.log("LIVE_SNAPSHOT_COMPLETE");
   if (
     snapshot.provider !== "obscura" ||
     snapshot.mode !== "read_only" ||
