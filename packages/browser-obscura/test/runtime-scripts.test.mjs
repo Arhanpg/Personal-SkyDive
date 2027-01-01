@@ -59,6 +59,8 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /OrdinalIgnoreCase/);
   assert.match(source, /DataRootFull/);
   assert.match(source, /session-\*/);
+  assert.match(source, /credentialTarget/);
+  assert.match(source, /Remove-ObscuraCdpCredentialToken/);
   assert.match(source, /Remove-Item -LiteralPath \$SessionPath -Recurse -Force/);
 });
 
@@ -83,7 +85,11 @@ test("Windows start retrieves the CDP token from Credential Manager and scopes i
   const vault = await read("../../../scripts/obscura/credential-store.ps1");
   assert.match(source, /PSVersionTable\.PSVersion -lt \[version\]"7\.4\.0"/);
   assert.match(source, /credential-store\.ps1/);
-  assert.match(source, /Get-OrCreateObscuraCdpToken/);
+  assert.match(source, /New-ObscuraCdpCredentialToken/);
+  assert.match(source, /CdpCredentialTarget/);
+  assert.match(source, /credentialTarget = \$CdpCredentialTarget/);
+  assert.match(source, /Remove-ObscuraCdpCredentialToken[\s\S]*CdpCredentialTarget/);
+  assert.doesNotMatch(source, /Get-OrCreateObscuraCdpToken/);
   assert.match(source, /Authorization = "Bearer \$CdpToken"/);
   assert.match(source, /Start-Process[\s\S]*-Environment \$ChildEnvironment/);
   assert.match(source, /OBSCURA_CDP_TOKEN = \$CdpToken/);
@@ -125,6 +131,10 @@ test("live smoke test exercises the pinned Obscura runtime through the read-only
   assert.match(runner, /stop\.ps1/);
   assert.match(runner, /Unauthorized/);
   assert.match(runner, /CI_OBSCURA_CDP_TOKEN/);
+  assert.match(runner, /credentialTarget/);
+  assert.match(runner, /Get-ObscuraCdpCredentialToken/);
+  assert.match(runner, /Stop did not revoke the per-session Obscura credential/);
+  assert.doesNotMatch(runner, /Get-OrCreateObscuraCdpToken/);
   assert.equal(packageJson.devDependencies.playwright, "1.66.1");
   assert.match(lock, /      playwright:\n        specifier: 1\.66\.1\n        version: 1\.66\.1/);
 });
