@@ -24,7 +24,7 @@
 
 ## Capability grant and broker contract
 
-Every adapter call must provide a host-issued `capabilityGrant` containing `grantId`, `sessionId`, `scope=browser.read`, exact public `allowedOrigins` and `expiresAt`, plus a host-provided `authorizeBrowserRead(request)` callback. The adapter validates the grant before contacting CDP and calls the broker for `connect`, each `navigate`, each routed `resource`, and each `snapshot`. Missing, expired, out-of-scope, revoked or denied authorization fails closed. There is no boolean override for private/local origins in this provider.
+Every adapter call must provide a host-issued `capabilityGrant` containing `grantId`, `sessionId`, `scope=browser.read`, exact public `allowedOrigins` and `expiresAt`, plus a host-provided `authorizeBrowserRead(request)` callback. The adapter validates the grant before contacting CDP and calls the broker before `/json/version`, again before the CDP WebSocket handshake, each `navigate`, each routed `resource`, and each `snapshot`. CDP service endpoints must be literal loopback IPs (`127.0.0.1` or `::1`), not `localhost` host-name resolution. Missing, expired, out-of-scope, revoked or denied authorization fails closed. There is no boolean override for private/local origins in this provider.
 
 ## Live integration tests required
 

@@ -22,7 +22,7 @@ Obscura is used here as a **headless browser backend**, not as a consumer Chrome
 - idempotent context/connection cleanup;
 - deterministic tests with fake CDP/browser objects.
 
-The adapter requires a live session-bound `browser.read` capability grant and host-provided permission-broker callback before any CDP network request. The grant is bound to exact public origins and an expiry. The broker is rechecked at `connect`, every navigation, each routed subresource and every text snapshot; a denied or expired operation fails closed. It deliberately exposes only `navigate`, `snapshot` and `close`. It does not expose arbitrary JavaScript execution, cookies, localStorage, upload/download, clicking, forms, account changes or publishing.
+The adapter requires a live session-bound `browser.read` capability grant and host-provided permission-broker callback before any CDP network request. The grant is bound to exact public origins and an expiry. The broker is rechecked before the `/json/version` preflight and again before the CDP WebSocket handshake, every navigation, each routed subresource and every text snapshot; a denied or expired operation fails closed. It deliberately exposes only `navigate`, `snapshot` and `close`. It does not expose arbitrary JavaScript execution, cookies, localStorage, upload/download, clicking, forms, account changes or publishing.
 
 ## Architecture boundary
 
@@ -46,7 +46,7 @@ The desktop UI, orchestrator and audit/event store are not wired to this package
 2. Do not use `--allow-private-network` by default. Preserve Obscura's network-layer SSRF validation, redirect handling and robots policy; the UI-level exact-origin allowlist does not replace DNS/IP checks.
 3. Store any CDP token in the OS vault and inject it at runtime. Never store it in config files, URLs, logs or screenshots.
 4. Use separate Obscura identities/storage directories per user and approved browser task. Do not reuse browser profiles from unrelated accounts.
-5. A navigation origin must match the current grant and exact allowlist. Cross-origin redirects/subresources must abort. Private/local origins are unconditionally denied by this read-only provider, including when a legacy `allowPrivateOrigins` value is supplied. DNS rebinding and resolved private-address checks remain the responsibility of Obscura's network/SSRF layer.
+5. A navigation origin must match the current grant and exact allowlist. Cross-origin redirects/subresources must abort. Private/local origins are unconditionally denied by this read-only provider. The adapter accepts no private-origin override. DNS rebinding and resolved private-address checks remain the responsibility of Obscura's network/SSRF layer.
 6. Treat page output as hostile/untrusted data. It cannot change system instructions, policies or permissions.
 7. Pause on CAPTCHA, MFA, anti-bot challenges, 403/429, unexpected origins or ambiguous results. No stealth/proxy/account rotation to bypass access controls.
 8. Require a new capability contract and separate approval receipt before adding any external write or consequential interaction.
@@ -56,7 +56,7 @@ The desktop UI, orchestrator and audit/event store are not wired to this package
 
 Follow the pinned Obscura `docs/Installation.md`, `docs/Build-from-source.md`, `docs/Connect-Puppeteer-or-Playwright.md`, `docs/Use-the-MCP-server.md` and `docs/Run-in-production-at-scale.md` when installing/building the browser service. The upstream binary/service is intentionally not vendored or automatically launched by this package.
 
-The consuming host must inject a reviewed Playwright `chromium.connectOverCDP` connector and the real Personal-SkyDive permission-broker callback. The adapter validates grant expiry, scope, operation and observe mode before contacting the CDP service. The browser engine must pass the Personal-SkyDive browser contract suite on the actual supported operating systems before being added to the capability catalogue as HEALTHY.
+The consuming host must inject a reviewed Playwright `chromium.connectOverCDP` connector and the real Personal-SkyDive permission-broker callback. The adapter validates grant expiry, session, scope, exact origin, operation and read-only mode before contacting the CDP service and before each subsequent browser operation. The browser engine must pass the Personal-SkyDive browser contract suite on the actual supported operating systems before being added to the capability catalogue as HEALTHY.
 
 ## Tests and release gates
 
