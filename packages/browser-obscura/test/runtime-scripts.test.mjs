@@ -105,3 +105,23 @@ test("Windows Credential Manager smoke test uses an isolated disposable target",
   assert.match(source, /Remove-ObscuraCdpCredentialToken/);
   assert.match(source, /\[Guid\]::NewGuid/);
 });
+
+test("live smoke test exercises the pinned Obscura runtime through the read-only adapter", async () => {
+  const smoke = await read("../../../scripts/obscura/live-adapter-smoke.mjs");
+  const runner = await read("../../../scripts/obscura/live-smoke.ps1");
+  const packageJson = JSON.parse(await read("../../../package.json"));
+  const lock = await read("../../../pnpm-lock.yaml");
+  assert.match(smoke, /createObscuraSession/);
+  assert.match(smoke, /createPlaywrightCdpConnector\(chromium\)/);
+  assert.match(smoke, /capabilityGrant/);
+  assert.match(smoke, /authorizeBrowserRead/);
+  assert.match(smoke, /session\.navigate/);
+  assert.match(smoke, /session\.snapshot/);
+  assert.match(runner, /setup\.ps1/);
+  assert.match(runner, /start\.ps1/);
+  assert.match(runner, /stop\.ps1/);
+  assert.match(runner, /Unauthorized/);
+  assert.match(runner, /CI_OBSCURA_CDP_TOKEN/);
+  assert.equal(packageJson.devDependencies.playwright, "1.66.1");
+  assert.match(lock, /      playwright:\n        specifier: 1\.66\.1\n        version: 1\.66\.1/);
+});
