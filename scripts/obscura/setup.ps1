@@ -17,6 +17,17 @@ function Require-Command([string]$Name) {
   }
 }
 
+function Assert-CleanGitCheckout([string]$Path) {
+  $Status = @(& git -C $Path status --porcelain --untracked-files=all)
+  if ($LASTEXITCODE -ne 0) {
+    throw "Unable to inspect source checkout status at $Path."
+  }
+  if ($Status.Count -gt 0) {
+    $Preview = ($Status | Select-Object -First 8) -join [Environment]::NewLine
+    throw "Obscura source checkout is dirty. Refusing to build from modified files. Commit/stash changes or use a fresh source directory. Status: $Preview"
+  }
+}
+
 Require-Command "git"
 Require-Command "cargo"
 Require-Command "rustc"
@@ -33,6 +44,7 @@ if (Test-Path (Join-Path $SourceRoot ".git")) {
   if ($LASTEXITCODE -ne 0 -or $ExistingOrigin -ne $PinnedRepository) {
     throw "Existing Obscura source checkout has an unexpected origin: $ExistingOrigin"
   }
+  Assert-CleanGitCheckout $SourceRoot
   Invoke-CheckedGit @("fetch", "--depth=1", "origin", $PinnedCommit) $SourceRoot
 } elseif (Test-Path $SourceRoot) {
   throw "Source path already exists but is not a Git checkout: $SourceRoot"
@@ -45,6 +57,11 @@ if (Test-Path (Join-Path $SourceRoot ".git")) {
   Invoke-CheckedGit @("fetch", "--depth=1", "origin", $PinnedCommit) $SourceRoot
 }
 Invoke-CheckedGit @("checkout", "--quiet", "--detach", "FETCH_HEAD") $SourceRoot
+$ActualCommit = (& git -C $SourceRoot rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $ActualCommit -ne $PinnedCommit) {
+  throw "Obscura source revision mismatch. Expected $PinnedCommit; received $ActualCommit"
+}
+Assert-CleanGitCheckout $SourceRoot
 $ActualCommit = (& git -C $SourceRoot rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or $ActualCommit -ne $PinnedCommit) {
   throw "Obscura source revision mismatch. Expected $PinnedCommit; received $ActualCommit"
@@ -65,11 +82,18 @@ if (-not (Test-Path $BuiltBinary -PathType Leaf)) {
   throw "Obscura executable not found at $BuiltBinary. Re-run setup to rebuild the pinned executable."
 }
 $InstalledBinary = Join-Path $BinaryRoot "obscura.exe"
-Copy-Item -LiteralPath $BuiltBinary -Destination $InstalledBinary -Force
-$Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $InstalledBinary).Hash.ToLowerInvariant()
-$VersionOutput = (& $InstalledBinary --version 2>&1 | Out-String).Trim()
+$StagedBinary = Join-Path $BinaryRoot "obscura.staged.exe"
+Copy-Item -LiteralPath $BuiltBinary -Destination $StagedBinary -Force
+$StagedHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $StagedBinary).Hash.ToLowerInvariant()
+$VersionOutput = (& $StagedBinary --version 2>&1 | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or -not $VersionOutput) {
-  throw "The installed Obscura executable did not return a version successfully."
+  Remove-Item -LiteralPath $StagedBinary -Force -ErrorAction SilentlyContinue
+  throw "The staged Obscura executable did not return a version successfully. The existing installed binary was left unchanged."
+}
+Move-Item -LiteralPath $StagedBinary -Destination $InstalledBinary -Force
+$Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $InstalledBinary).Hash.ToLowerInvariant()
+if ($Hash -ne $StagedHash) {
+  throw "Installed Obscura binary hash differs from the staged build. Re-run setup."
 }
 $Manifest = [ordered]@{
   schemaVersion = "1.0.0"
@@ -78,6 +102,9 @@ $Manifest = [ordered]@{
   revision = $PinnedCommit
   license = "Apache-2.0"
   buildFeatures = @("render")
+  cargoLocked = $true
+  sourceCheckoutClean = $true
+  binaryInstallAtomic = $true
   executable = $InstalledBinary
   sha256 = $Hash
   versionOutput = $VersionOutput
