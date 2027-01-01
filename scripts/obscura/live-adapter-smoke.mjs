@@ -45,7 +45,42 @@ const connector = {
     console.log("LIVE_WEBSOCKET_CONNECT_START", url);
     const result = await playrightConnector.connectOverCDP(url, options);
     console.log("LIVE_WEBSOCKET_CONNECT_COMPLETE");
-    return result;
+
+    const instrumentContext = context => new Proxy(context, {
+      get(target, property) {
+        if (property === "route") {
+          return async (...args) => {
+            console.log("LIVE_CONTEXT_ROUTE_START");
+            const value = await target.route(...args);
+            console.log("LIVE_CONTEXT_ROUTE_COMPLETE");
+            return value;
+          };
+        }
+        if (property === "newPage") {
+          return async (...args) => {
+            console.log("LIVE_CONTEXT_NEWPAGE_START");
+            const value = await target.newPage(...args);
+            console.log("LIVE_CONTEXT_NEWPAGE_COMPLETE");
+            return value;
+          };
+        }
+        return Reflect.get(target, property, target);
+      }
+    });
+    const browser = new Proxy(result.browser, {
+      get(target, property) {
+        if (property === "newContext") {
+          return async (...args) => {
+            console.log("LIVE_BROWSER_NEWCONTEXT_START");
+            const context = await target.newContext(...args);
+            console.log("LIVE_BROWSER_NEWCONTEXT_COMPLETE");
+            return instrumentContext(context);
+          };
+        }
+        return Reflect.get(target, property, target);
+      }
+    });
+    return { ...result, browser };
   }
 };
 const fetchImpl = async (url, options) => {
