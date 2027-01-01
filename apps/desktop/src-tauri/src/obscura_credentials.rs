@@ -134,8 +134,10 @@ impl Drop for SessionCredential {
 
 fn create_token() -> Result<[u8; TOKEN_HEX_LENGTH], CredentialBrokerError> {
     let mut random = [0_u8; 32];
-    getrandom::fill(&mut random)
-        .map_err(|error| CredentialBrokerError::Random(error.to_string()))?;
+    if let Err(error) = getrandom::fill(&mut random) {
+        random.zeroize();
+        return Err(CredentialBrokerError::Random(error.to_string()));
+    }
 
     let mut token = [0_u8; TOKEN_HEX_LENGTH];
     encode_hex(&random, &mut token);
@@ -181,7 +183,7 @@ mod tests {
         let stored = entry
             .get_secret()
             .expect("the 256-bit session token should be stored");
-        assert_eq!(stored, token_seen_by_native_launch.as_bytes());
+        assert_eq!(stored.as_slice(), token_seen_by_native_launch.as_bytes());
 
         token_seen_by_native_launch.zeroize();
         session
