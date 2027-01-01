@@ -139,9 +139,8 @@ function New-ObscuraCdpCredentialToken {
   }
   finally {
     if ($blobPointer -ne [IntPtr]::Zero) {
-      [Runtime.InteropServices.Marshal]::ZeroFreeGlobalAllocUnicode($blobPointer)
-      # ZeroFreeGlobalAllocUnicode is for Unicode allocations; clear the exact
-      # ASCII byte range before releasing the unmanaged buffer.
+      $zeroes = [byte[]]::new($blob.Length)
+      [Runtime.InteropServices.Marshal]::Copy($zeroes, 0, $blobPointer, $zeroes.Length)
       [Runtime.InteropServices.Marshal]::FreeHGlobal($blobPointer)
     }
     [Array]::Clear($blob, 0, $blob.Length)
