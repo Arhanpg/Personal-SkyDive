@@ -13,6 +13,26 @@ if ($PSVersionTable.PSVersion -lt [version]"7.4.0") {
 }
 . (Join-Path $PSScriptRoot "credential-store.ps1")
 
+function Stop-ObscuraProcessHandle {
+  [CmdletBinding()]
+  param(
+    [Parameter()]
+    [System.Diagnostics.Process]$Process
+  )
+
+  if ($null -eq $Process -or $Process.HasExited) { return }
+  try {
+    $Process.Kill()
+    if (-not $Process.WaitForExit(15000)) {
+      throw "Managed Obscura process did not exit after termination was requested."
+    }
+  } catch {
+    if (-not $Process.HasExited) {
+      throw "Could not terminate the exact managed Obscura process handle: $($_.Exception.Message)"
+    }
+  }
+}
+
 $InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
 $Executable = Join-Path $InstallRoot "bin\obscura.exe"
 $ManifestPath = Join-Path $InstallRoot "install-manifest.json"
@@ -138,8 +158,7 @@ try {
   # The token is no longer needed after the authenticated readiness probe.
   $CdpHeaders = $null
   if (-not $VersionInfo) {
-    Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 500
+    Stop-ObscuraProcessHandle -Process $Process
     throw "Obscura did not become ready on loopback port $Port. $LastError"
   }
 
@@ -163,16 +182,25 @@ try {
   $State | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $TemporaryState -Encoding UTF8
   Move-Item -LiteralPath $TemporaryState -Destination $StatePath -Force
 } catch {
+  $StartupFailure = $_
   $CdpHeaders = $null
-  if ($Process -and -not $Process.HasExited) {
-    Stop-Process -Id $Process.Id -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 500
+  $CleanupFailure = $null
+  try {
+    Stop-ObscuraProcessHandle -Process $Process
+  } catch {
+    $CleanupFailure = $_.Exception.Message
+  } finally {
+    if ($null -eq $Process -or $Process.HasExited) {
+      if (Test-Path -LiteralPath $SessionData) {
+        Remove-Item -LiteralPath $SessionData -Recurse -Force
+      }
+    }
+    Remove-ObscuraCdpCredentialToken -TargetName $CdpCredentialTarget
   }
-  if (Test-Path -LiteralPath $SessionData) {
-    Remove-Item -LiteralPath $SessionData -Recurse -Force
+  if ($CleanupFailure) {
+    throw "Obscura startup failed ($($StartupFailure.Exception.Message)); process cleanup also failed ($CleanupFailure). The session credential was revoked."
   }
-  Remove-ObscuraCdpCredentialToken -TargetName $CdpCredentialTarget
-  throw
+  throw $StartupFailure
 } finally {
   $CdpToken = $null
   $CdpHeaders = $null
