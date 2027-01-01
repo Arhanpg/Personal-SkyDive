@@ -2,7 +2,8 @@
 param(
   [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA "PersonalSkyDive\Obscura"),
   [ValidateSet("release", "debug")]
-  [string]$BuildProfile = "release"
+  [string]$BuildProfile = "release",
+  [bool]$EnableRender = $true
 )
 
 $ErrorActionPreference = "Stop"
@@ -75,7 +76,10 @@ $CargoArguments = @("build", "--locked")
 if ($BuildProfile -eq "release") {
   $CargoArguments += "--release"
 }
-$CargoArguments += @("-p", "obscura-cli", "--bins", "--features", "render")
+$CargoArguments += @("-p", "obscura-cli", "--bins")
+if ($EnableRender) {
+  $CargoArguments += @("--features", "render")
+}
 Push-Location $SourceRoot
 try {
   & cargo @CargoArguments
@@ -110,6 +114,7 @@ $Manifest = [ordered]@{
   license = "Apache-2.0"
   buildFeatures = @("render")
   buildProfile = $BuildProfile
+  buildFeatures = if ($EnableRender) { @("render") } else { @() }
   cargoLocked = $true
   sourceCheckoutClean = $true
   binaryInstallStaged = $true
