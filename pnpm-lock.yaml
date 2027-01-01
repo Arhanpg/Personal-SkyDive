@@ -14,6 +14,9 @@ importers:
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
 
   apps/desktop:
     dependencies:
