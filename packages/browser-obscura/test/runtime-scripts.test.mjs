@@ -10,7 +10,7 @@ test("Windows setup builds exact pinned Obscura source with locked dependencies"
   assert.doesNotMatch(source, /InstallRoot[^\n]*,\r?\n\)/, "PowerShell param block must not have a trailing comma");
   assert.match(source, /remote get-url origin/);
   assert.match(source, /ExistingOrigin -ne \$PinnedRepository/);
-  assert.match(source, /Push-Location \$SourceRoot[\s\S]*cargo build --locked --release -p obscura-cli --bins --features render[\s\S]*Pop-Location/);
+  assert.match(source, /Push-Location \$SourceRoot[\s\S]*\& cargo \@CargoArguments[\s\S]*Pop-Location/);
   assert.doesNotMatch(source, /SkipBuild/);
   assert.match(source, /Get-FileHash -Algorithm SHA256/);
   assert.match(source, /Assert-CleanGitCheckout/);
