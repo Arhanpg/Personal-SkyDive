@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param(
-  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA "PersonalSkyDive\Obscura")
+  [string]$InstallRoot = (Join-Path $env:LOCALAPPDATA "PersonalSkyDive\Obscura"),
+  [ValidateSet("release", "debug")]
+  [string]$BuildProfile = "release"
 )
 
 $ErrorActionPreference = "Stop"
@@ -67,17 +69,22 @@ if ($LASTEXITCODE -ne 0 -or $ActualCommit -ne $PinnedCommit) {
   throw "Obscura source revision mismatch. Expected $PinnedCommit; received $ActualCommit"
 }
 
-Write-Host "Building pinned Obscura revision $PinnedCommit with the render feature."
+Write-Host "Building pinned Obscura revision $PinnedCommit with the render feature ($BuildProfile profile)."
 Write-Host "This requires a working Windows C/C++ build toolchain and several GB of free disk space."
+$CargoArguments = @("build", "--locked")
+if ($BuildProfile -eq "release") {
+  $CargoArguments += "--release"
+}
+$CargoArguments += @("-p", "obscura-cli", "--bins", "--features", "render")
 Push-Location $SourceRoot
 try {
-  & cargo build --locked --release -p obscura-cli --bins --features render
+  & cargo @CargoArguments
   if ($LASTEXITCODE -ne 0) { throw "Obscura build failed with exit code $LASTEXITCODE" }
 } finally {
   Pop-Location
 }
 
-$BuiltBinary = Join-Path $SourceRoot "target\release\obscura.exe"
+$BuiltBinary = Join-Path $SourceRoot "target\$BuildProfile\obscura.exe"
 if (-not (Test-Path $BuiltBinary -PathType Leaf)) {
   throw "Obscura executable not found at $BuiltBinary. Re-run setup to rebuild the pinned executable."
 }
@@ -102,6 +109,7 @@ $Manifest = [ordered]@{
   revision = $PinnedCommit
   license = "Apache-2.0"
   buildFeatures = @("render")
+  buildProfile = $BuildProfile
   cargoLocked = $true
   sourceCheckoutClean = $true
   binaryInstallStaged = $true
