@@ -58,6 +58,7 @@ if ($Process) {
 
   # Kill through the already-open Process handle. Stop-Process -Id would
   # re-resolve the numeric PID and reintroduce a PID-reuse race after validation.
+  $TerminationFailure = $null
   try {
     $Process.Kill()
     if (-not $Process.WaitForExit(15000)) {
@@ -66,8 +67,17 @@ if ($Process) {
   }
   catch {
     if (-not $Process.HasExited) {
-      throw "Could not terminate the verified Obscura process (PID $ManagedProcessId): $($_.Exception.Message)"
+      $TerminationFailure = $_.Exception.Message
     }
+  }
+
+  if ($TerminationFailure) {
+    try {
+      Remove-ObscuraCdpCredentialToken -TargetName $CredentialTarget
+    } catch {
+      $TerminationFailure = "$TerminationFailure; credential revocation also failed: $($_.Exception.Message)"
+    }
+    throw "Could not terminate the verified Obscura process (PID $ManagedProcessId): $TerminationFailure. Session data and runtime state were preserved for a safe retry; credential revocation was attempted."
   }
 }
 
