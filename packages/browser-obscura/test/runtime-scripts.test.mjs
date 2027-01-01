@@ -72,6 +72,9 @@ test("Windows stop validates executable identity and confines cleanup", async ()
   assert.match(source, /\$Process\.Kill\(\)/);
   assert.match(source, /\$Process\.WaitForExit\(15000\)/);
   assert.doesNotMatch(source, /Stop-Process -Id \$ManagedProcessId/);
+  assert.match(source, /TerminationFailure/);
+  assert.match(source, /Remove-ObscuraCdpCredentialToken[\s\S]*TerminationFailure/);
+  assert.match(source, /Session data and runtime state were preserved for a safe retry/);
   assert.match(source, /ActualExecutable/);
   assert.match(source, /ExpectedExecutable/);
   assert.match(source, /OrdinalIgnoreCase/);
