@@ -26,13 +26,14 @@
 
 ## Capability grant and broker contract
 
-**Current security limitation:** the managed launcher binds to `127.0.0.1` but does not yet have a native credential provider or an OS-enforced process boundary. The adapter and launcher now reject tokenless operation; that is a fail-closed client-side requirement, not proof that a same-user process cannot connect directly to the server. A token stored in current-user DPAPI/Credential Manager is encrypted at rest but is still accessible to processes running as that same user. Before `AVAILABLE`, use a restricted service identity or an AppContainer/OS-enforced boundary with ACL-protected broker IPC, keep the CDP token inside that boundary, and prove in live tests that an untrusted same-user process cannot obtain the token or connect.
+**Current security limitation:** the managed Windows launcher now creates a fresh 256-bit per-session CDP token in the current user's Windows Credential Manager, passes it only in the Obscura child environment, and deletes it on Stop or startup failure. This is an at-rest/lifecycle improvement; it is not a native Tauri secret broker and not an OS-enforced same-user process boundary. A same-user process may be able to read the user's generic credentials or reach the loopback CDP listener. Before `AVAILABLE`, move the token and CDP service behind a restricted service identity or AppContainer/OS-enforced boundary with ACL-protected broker IPC, then prove that an untrusted same-user process cannot obtain the token or connect.
 
 
 Every adapter call must provide a host-issued `capabilityGrant` containing `grantId`, `sessionId`, `scope=browser.read`, exact public `allowedOrigins` and `expiresAt`, plus a host-provided `authorizeBrowserRead(request)` callback. The adapter validates the grant before contacting CDP and calls the broker before `/json/version`, again before the CDP WebSocket handshake, each `navigate`, each routed `resource`, and each `snapshot`. CDP service endpoints must be literal loopback IPs (`127.0.0.1` or `::1`), not `localhost` host-name resolution. Missing, expired, out-of-scope, revoked or denied authorization fails closed. There is no boolean override for private/local origins in this provider.
 
 ## Live integration tests required
 
+0. Run `pwsh -NoProfile -File scripts/obscura/credential-store.tests.ps1` on Windows; verify create/read/idempotency/delete for a unique disposable Credential Manager target. The Windows native workflow runs this test automatically, but a passing vault smoke test is not a process-isolation result.
 1. Build the exact pinned Obscura revision and record binary SHA-256 and build features.
 2. Start Obscura on loopback with `OBSCURA_CDP_TOKEN` injected by the native host broker; verify authenticated `/json/version` and WebSocket access. Prove that direct unauthenticated local clients are rejected.
 3. Connect with the reviewed Playwright CDP connector and create an isolated context.
