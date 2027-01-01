@@ -14,7 +14,7 @@
 use keyring::v1::Entry;
 use std::{fmt, io};
 use uuid::Uuid;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 const KEYRING_SERVICE: &str = "io.personal.skydive.obscura-cdp";
 const TOKEN_HEX_LENGTH: usize = 64;
@@ -57,12 +57,46 @@ pub struct SessionCredential {
     active: bool,
 }
 
+/// Deletes the keyring entry on every early return or unwind until ownership is
+/// explicitly transferred to a successfully created SessionCredential.
+struct EntryCleanupGuard {
+    session_id: String,
+    active: bool,
+}
+
+impl EntryCleanupGuard {
+    fn remove(&mut self) -> Result<(), CredentialBrokerError> {
+        let entry = Entry::new(KEYRING_SERVICE, &self.session_id)
+            .map_err(|error| CredentialBrokerError::Store(error.to_string()))?;
+        entry
+            .delete_credential()
+            .map_err(|error| CredentialBrokerError::Store(error.to_string()))?;
+        self.active = false;
+        Ok(())
+    }
+
+    fn disarm(&mut self) {
+        self.active = false;
+    }
+}
+
+impl Drop for EntryCleanupGuard {
+    fn drop(&mut self) {
+        if self.active {
+            let _ = Entry::new(KEYRING_SERVICE, &self.session_id)
+                .and_then(|entry| entry.delete_credential());
+            self.active = false;
+        }
+    }
+}
+
 impl SessionCredential {
     /// Creates a fresh 256-bit token, stores it in the platform keyring, and
     /// invokes launch with a borrowed token and non-secret session ID.
     ///
     /// On Windows, the keyring backend is Windows Credential Manager. If
-    /// launch fails, the credential is deleted before returning the error.
+    /// launch fails or unwinds, the credential is deleted before returning or
+    /// unwinding. The in-memory token buffer is zeroized on all exits.
     /// On success, the caller owns a handle that revokes the credential on
     /// revoke() or Drop.
     pub fn launch_with_token<T>(
@@ -71,28 +105,32 @@ impl SessionCredential {
         let session_id = Uuid::new_v4().simple().to_string();
         let entry = Entry::new(KEYRING_SERVICE, &session_id)
             .map_err(|error| CredentialBrokerError::Store(error.to_string()))?;
+        let mut cleanup = EntryCleanupGuard {
+            session_id: session_id.clone(),
+            active: true,
+        };
 
-        let mut token = create_token()?;
-        if let Err(error) = entry.set_secret(&token) {
-            token.zeroize();
-            let _ = entry.delete_credential();
-            return Err(CredentialBrokerError::Store(error.to_string()));
-        }
+        let token = Zeroizing::new(create_token()?);
+        entry
+            .set_secret(&token[..])
+            .map_err(|error| CredentialBrokerError::Store(error.to_string()))?;
 
-        let token_text = std::str::from_utf8(&token)
+        let token_text = std::str::from_utf8(&token[..])
             .expect("the native Obscura token encoder only produces lowercase ASCII hex");
         let launch_result = launch(token_text, &session_id);
-        token.zeroize();
 
         match launch_result {
-            Ok(child) => Ok((
-                Self {
-                    session_id,
-                    active: true,
-                },
-                child,
-            )),
-            Err(launch_error) => match entry.delete_credential() {
+            Ok(child) => {
+                cleanup.disarm();
+                Ok((
+                    Self {
+                        session_id,
+                        active: true,
+                    },
+                    child,
+                ))
+            }
+            Err(launch_error) => match cleanup.remove() {
                 Ok(()) => Err(CredentialBrokerError::Launch(launch_error)),
                 Err(cleanup_error) => Err(CredentialBrokerError::LaunchAndCleanup {
                     launch: launch_error,
@@ -135,14 +173,12 @@ impl Drop for SessionCredential {
 }
 
 fn create_token() -> Result<[u8; TOKEN_HEX_LENGTH], CredentialBrokerError> {
-    let mut random = [0_u8; 32];
-    if let Err(error) = getrandom::fill(&mut random) {
-        random.zeroize();
-        return Err(CredentialBrokerError::Random(error.to_string()));
-    }
+    let mut random = Zeroizing::new([0_u8; 32]);
+    getrandom::fill(&mut random[..])
+        .map_err(|error| CredentialBrokerError::Random(error.to_string()))?;
 
     let mut token = [0_u8; TOKEN_HEX_LENGTH];
-    encode_hex(&random, &mut token);
+    encode_hex(&random[..], &mut token);
     random.zeroize();
     Ok(token)
 }
@@ -161,7 +197,7 @@ fn encode_hex(source: &[u8], destination: &mut [u8]) {
 mod tests {
     use super::{CredentialBrokerError, KEYRING_SERVICE, SessionCredential};
     use keyring::v1::Entry;
-    use std::io;
+    use std::{io, panic::{catch_unwind, AssertUnwindSafe}};
     use zeroize::Zeroize;
 
     #[test]
@@ -207,6 +243,24 @@ mod tests {
 
         let entry = Entry::new(KEYRING_SERVICE, &captured_session_id)
             .expect("the test can address the failed launch session");
+        assert!(entry.get_secret().is_err());
+    }
+
+    #[test]
+    fn unwinding_during_child_launch_revokes_the_credential() {
+        let mut captured_session_id = String::new();
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            let _ = SessionCredential::launch_with_token::<()>(|_, session_id| {
+                captured_session_id = session_id.to_owned();
+                panic!("intentional child launch panic");
+            });
+        }));
+
+        assert!(result.is_err());
+        assert_eq!(captured_session_id.len(), 32);
+
+        let entry = Entry::new(KEYRING_SERVICE, &captured_session_id)
+            .expect("the test can address the unwound launch session");
         assert!(entry.get_secret().is_err());
     }
 
