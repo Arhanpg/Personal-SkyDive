@@ -44,7 +44,7 @@ The desktop UI, orchestrator and audit/event store are not wired to this package
 
 1. Keep Obscura bound to `127.0.0.1` or `::1`; never publish CDP on a public interface.
 2. Do not use `--allow-private-network` by default. Preserve Obscura's network-layer SSRF validation, redirect handling and robots policy; the UI-level exact-origin allowlist does not replace DNS/IP checks.
-3. Require a host-provided 32-byte-or-longer bearer token for every adapter connection; tokenless CDP operation is rejected. Store tokens encrypted at rest, but do not treat current-user DPAPI/Credential Manager as a same-user process isolation boundary. Keep the token inside a restricted service identity or AppContainer/native broker with ACL-protected IPC; never expose it to the webview, agent prompts, logs, config files, URLs or screenshots.
+3. Require a 32-byte-or-longer bearer token for every adapter connection; tokenless CDP operation is rejected. The managed Windows launcher now retrieves or creates the token in Windows Credential Manager and passes it only in the Obscura child process environment. This protects the token at rest and avoids a shell environment variable/command-line leak, but generic credentials are accessible to processes under the same user logon and do NOT provide same-user process isolation. Keep the final production token inside a restricted service identity or AppContainer/native broker with ACL-protected IPC; never expose it to the webview, agent prompts, logs, config files, URLs or screenshots.
 4. Use separate Obscura identities/storage directories per user and approved browser task. Do not reuse browser profiles from unrelated accounts.
 5. A navigation origin must match the current grant and exact allowlist. Cross-origin redirects/subresources must abort. Private/local origins are unconditionally denied by this read-only provider. The adapter accepts no private-origin override. DNS rebinding and resolved private-address checks remain the responsibility of Obscura's network/SSRF layer.
 6. Treat page output as hostile/untrusted data. It cannot change system instructions, policies or permissions.
@@ -79,9 +79,9 @@ Before production activation, also require:
 |---|---|
 | Source architecture reviewed | Complete |
 | Read-only adapter package and fake tests | Committed on feature branch |
-| Host token provider and OS vault integration | Not implemented; adapter now fails closed without a provider |
-| OS-enforced process isolation and protected broker IPC | Not implemented; current-user DPAPI alone is insufficient |
-| Personal-SkyDive permission broker wiring | Not implemented |
+| Windows OS vault integration | Implemented for the managed PowerShell launcher using Windows Credential Manager; at-rest protection only, same-user isolation not achieved |
+| OS-enforced process isolation and protected broker IPC | Not implemented; required before release |
+| Native Tauri credential broker and Personal-SkyDive permission broker wiring | Not implemented; current implementation is launcher-level only |
 | Session event/audit evidence wiring | Not implemented |
 | Obscura binary installation/build | Not performed |
 | Live browser integration tests | Not run |
@@ -98,10 +98,10 @@ pnpm browser:obscura:start
 pnpm browser:obscura:stop
 ```
 
-They invoke `scripts/obscura/setup.ps1`, `start.ps1` and `stop.ps1`. Setup validates the upstream remote, fetches and checks out the exact revision in `upstream/OBSCURA_SOURCE_LOCK.json`, builds `obscura-cli` from that source directory with Cargo's `--locked` mode, then records the installed executable SHA-256. Start verifies the installed hash/revision, binds only to `127.0.0.1`, creates an isolated per-session storage directory, clears inherited private-network and permissive-origin overrides for the child process, and waits for the loopback CDP endpoint. Stop verifies the recorded PID and executable identity, then removes only the session-specific storage directory.
+They invoke `scripts/obscura/setup.ps1`, `start.ps1` and `stop.ps1`. Setup validates the upstream remote, fetches and checks out the exact revision in `upstream/OBSCURA_SOURCE_LOCK.json`, builds `obscura-cli` from that source directory with Cargo's `--locked` mode, then records the installed executable SHA-256. Start verifies the installed hash/revision, retrieves or creates a 256-bit token in Windows Credential Manager, passes it only to the child environment using PowerShell 7.4+'s `Start-Process -Environment`, binds only to `127.0.0.1`, creates an isolated per-session storage directory, clears inherited private-network and permissive-origin overrides for the child process, and waits for authenticated loopback CDP discovery. The token is never stored in runtime state or logs. Stop verifies the recorded PID and executable identity, then removes only the session-specific storage directory.
 
-The separate `build-pinned.ps1`, `start-local.ps1` and `start-local.sh` files are legacy manual entrypoints; prefer the package-script path because it uses the managed install root, runtime state, logs and stop behavior. These setup/start scripts have static regression coverage, but they have not yet been executed on a live Windows host in this workflow. The capability remains PLANNED/UNKNOWN until the live permission, audit/evidence and cancellation integration passes.
+The separate `build-pinned.ps1`, `start-local.ps1` and `start-local.sh` files are legacy manual entrypoints; prefer the package-script path because it uses the managed install root, runtime state, logs and stop behavior. The Windows Credential Manager helper has a disposable round-trip test included in the Windows native workflow. The setup/start scripts still require a live Windows Obscura build and CDP session test. The capability remains PLANNED/UNKNOWN until the live permission, audit/evidence and cancellation integration passes.
 
 ## Capability registration contract
 
-The read-only provider now has a machine-readable CapabilityManifest at `capability-manifests/obscura-browser-readonly.v1.json`, plus strict request/result JSON Schemas under `packages/browser-obscura/schemas/v1/`. Its readiness remains **PLANNED** and health **UNKNOWN** because the native host, permission broker, OS credential vault and audit/evidence event path are not yet wired. A skill or adapter package must not be interpreted as a healthy callable capability.
+The read-only provider now has a machine-readable CapabilityManifest at `capability-manifests/obscura-browser-readonly.v1.json`, plus strict request/result JSON Schemas under `packages/browser-obscura/schemas/v1/`. Its readiness remains **PLANNED** and health **UNKNOWN**: the launcher-level Windows vault helper is not a native Tauri broker, and OS-enforced process isolation, permission-broker wiring, audit/evidence event path and live runtime checks are still missing. A skill or adapter package must not be interpreted as a healthy callable capability.
