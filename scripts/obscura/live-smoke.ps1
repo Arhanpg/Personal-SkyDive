@@ -54,12 +54,13 @@ try {
   }
   $unauthenticated.Dispose()
 
+  $wrongToken = if ($token -ceq ("0" * 64)) { "1" * 64 } else { "0" * 64 }
   $wrongRequest = [System.Net.Http.HttpRequestMessage]::new(
     [System.Net.Http.HttpMethod]::Get,
     "$BaseUri/json/version"
   )
   $wrongRequest.Headers.Authorization =
-    [System.Net.Http.Headers.AuthenticationHeaderValue]::new("Bearer", ("0" * 64))
+    [System.Net.Http.Headers.AuthenticationHeaderValue]::new("Bearer", $wrongToken)
   $wrong = $http.SendAsync($wrongRequest).GetAwaiter().GetResult()
   if ($wrong.StatusCode -ne [System.Net.HttpStatusCode]::Unauthorized) {
     throw "CDP discovery accepted an incorrect bearer token."
