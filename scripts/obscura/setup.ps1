@@ -106,6 +106,11 @@ $Hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $InstalledBinary).Hash.ToLo
 if ($Hash -ne $StagedHash) {
   throw "Installed Obscura binary hash differs from the staged build. Re-run setup."
 }
+$BuildFeatures = @()
+if ($EnableRender) {
+  $BuildFeatures = @("render")
+}
+
 $Manifest = [ordered]@{
   schemaVersion = "1.0.0"
   provider = "obscura"
@@ -113,7 +118,7 @@ $Manifest = [ordered]@{
   revision = $PinnedCommit
   license = "Apache-2.0"
   buildProfile = $BuildProfile
-  buildFeatures = if ($EnableRender) { @("render") } else { @() }
+  buildFeatures = $BuildFeatures
   cargoLocked = $true
   sourceCheckoutClean = $true
   binaryInstallStaged = $true
