@@ -104,6 +104,10 @@ test("Windows start retrieves the CDP token from Credential Manager and scopes i
   assert.doesNotMatch(source, /Get-OrCreateObscuraCdpToken/);
   assert.match(source, /Authorization = "Bearer \$CdpToken"/);
   assert.match(source, /Start-Process[\s\S]*-Environment \$ChildEnvironment/);
+  assert.match(source, /function Stop-ObscuraProcessHandle/);
+  assert.match(source, /\$Process\.Kill\(\)/);
+  assert.match(source, /\$Process\.WaitForExit\(15000\)/);
+  assert.doesNotMatch(source, /Stop-Process -Id \$Process\.Id/);
   assert.match(source, /OBSCURA_CDP_TOKEN = \$CdpToken/);
   assert.match(source, /OBSCURA_ALLOW_PRIVATE_NETWORK = \$null/);
   assert.match(source, /OBSCURA_CDP_ALLOWED_ORIGINS = \$null/);
