@@ -23,7 +23,9 @@ test("Windows setup builds exact pinned Obscura source with locked dependencies"
   assert.match(source, /\$CargoArguments \+= @\("-p", "obscura-cli", "--bins"\)/);
   assert.match(source, /if \(\$EnableRender\)[\s\S]*\$CargoArguments \+= @\("--features", "render"\)/);
   assert.match(source, /\[bool\]\$EnableRender = \$true/);
-  assert.match(source, /buildFeatures = if \(\$EnableRender\)/);
+  assert.match(source, /\$BuildFeatures = @\(\)/);
+  assert.match(source, /if \(\$EnableRender\)[\s\S]*\$BuildFeatures = @\("render"\)/);
+  assert.match(source, /buildFeatures = \$BuildFeatures/);
   assert.match(source, /target\\\$BuildProfile\\obscura\.exe/);
   assert.match(source, /buildProfile = \$BuildProfile/);
   assert.match(source, /obscura\.staged\.exe/);
