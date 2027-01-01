@@ -46,7 +46,7 @@ if ($Manifest.revision -ne "d7f03a4f6effda4907c6ea2464120dc30bff32c5") {
 }
 
 $CdpToken = [Environment]::GetEnvironmentVariable("OBSCURA_CDP_TOKEN", "Process")
-if ([string]::IsNullOrWhiteSpace($CdpToken) -or $CdpToken.Length -lt 32 -or $CdpToken -match "\\s") {
+if ([string]::IsNullOrWhiteSpace($CdpToken) -or $CdpToken.Length -lt 32 -or $CdpToken -match "\s") {
   throw "A host-provided OBSCURA_CDP_TOKEN of at least 32 non-whitespace characters is required. Tokenless CDP startup is disabled."
 }
 $CdpHeaders = @{ Authorization = "Bearer $CdpToken" }
