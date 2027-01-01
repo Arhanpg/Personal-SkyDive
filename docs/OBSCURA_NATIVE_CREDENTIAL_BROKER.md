@@ -9,7 +9,8 @@ Source: `apps/desktop/src-tauri/src/obscura_credentials.rs`
 - Creates a fresh random session identifier and 256-bit lowercase-hex bearer token.
 - Stores the token as a binary secret in the native platform keyring; on Windows this is Windows Credential Manager.
 - Invokes a native child-launch closure with a borrowed token and a non-secret session identifier. This keeps the token out of the Tauri command payloads and webview.
-- Zeroizes the local token buffer immediately after the launch closure returns.
+- Holds the token in a `Zeroizing` buffer so normal return and panic unwinding clear it.
+- Uses a cleanup guard so a failed launch, panic or early return attempts to delete the Credential Manager entry.
 - Deletes the Credential Manager entry when child launch fails.
 - Returns a handle containing only the session identifier. Explicit revoke deletes the entry; Drop performs best-effort cleanup as a final guard.
 - Windows-only unit tests cover the token length/format, vault round-trip, failed-launch cleanup, explicit revoke and Drop cleanup.
