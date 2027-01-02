@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "pack_id": "personal-skydive.phase-skills",
-  "pack_version": "1.1.0",
+  "pack_version": "1.2.0",
   "display_name": "Personal-SkyDive Phase Skill Pack",
   "owner_repository": "Arhanpg/Personal-SkyDive",
   "activation": {
@@ -125,6 +125,13 @@
       "requirement": "OPTIONAL",
       "precedence": 50,
       "reason": "Use only for permission-aware web-research planning; Personal-SkyDive remains the owner of browser identity, sessions, approval and action execution. The central SKILL.md is instruction-only and grants no tools, credentials or runtime permission."
+    },
+    {
+      "skill_id": "security.skill-supply-chain-review",
+      "version_range": "^0.1.0",
+      "requirement": "RECOMMENDED",
+      "precedence": 80,
+      "reason": "Use when evaluating browser runtimes, WebView updates, extension/plugin dependencies or bundled desktop binaries; verify publisher, license, integrity and update chain."
     }
   ],
   "conflict_policy": "BLOCK_AND_ESCALATE",
