@@ -62,7 +62,7 @@ jobs:
           fetch-depth: 1
 
       - name: Install pnpm 12.31.0
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 12.31.0
           run_install: false
