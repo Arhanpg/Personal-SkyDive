@@ -174,6 +174,9 @@ test("live smoke test exercises the pinned Obscura runtime through the read-only
   assert.match(smoke, /LIVE_WEBSOCKET_CONNECT_START/);
   assert.match(smoke, /LIVE_SESSION_CREATE_TIMEOUT after 30 seconds/);
   assert.match(smoke, /LIVE_CDP_VERSION_RESPONSE/);
+  assert.match(smoke, /LIVE_PROBE_AUTOATTACH_START/);
+  assert.match(smoke, /LIVE_PROBE_TARGET_ATTACHED/);
+  assert.match(smoke, /LIVE_TARGET_CREATE_TARGET_COMPLETE/);
   assert.match(smoke, /capabilityGrant/);
   assert.match(smoke, /authorizeBrowserRead/);
   assert.match(smoke, /session\.navigate/);

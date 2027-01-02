@@ -45,7 +45,107 @@ const connector = {
     console.log("LIVE_WEBSOCKET_CONNECT_START", url);
     const result = await playrightConnector.connectOverCDP(url, options);
     console.log("LIVE_WEBSOCKET_CONNECT_COMPLETE");
-    return result;
+
+    const probe = await result.browser.newBrowserCDPSession();
+    let probeContextId;
+    let probeTargetId;
+    let probeAttachedSessionId;
+    const probeAttached = new Promise(resolve => {
+      const onAttached = event => {
+        if (event.targetInfo?.type !== "page") return;
+        probeAttachedSessionId = event.sessionId;
+        console.log("LIVE_PROBE_TARGET_ATTACHED", event.targetInfo.targetId, event.sessionId);
+        probe.off("Target.attachedToTarget", onAttached);
+        resolve(event);
+      };
+      probe.on("Target.attachedToTarget", onAttached);
+    });
+    try {
+      console.log("LIVE_PROBE_AUTOATTACH_START");
+      await probe.send("Target.setAutoAttach", {
+        autoAttach: true,
+        waitForDebuggerOnStart: true,
+        flatten: true
+      });
+      console.log("LIVE_PROBE_AUTOATTACH_COMPLETE");
+      console.log("LIVE_TARGET_GET_CONTEXTS_START");
+      const existingContexts = await probe.send("Target.getBrowserContexts");
+      console.log("LIVE_TARGET_GET_CONTEXTS_COMPLETE", existingContexts.browserContextIds?.length ?? 0);
+
+      console.log("LIVE_TARGET_CREATE_CONTEXT_START");
+      const createdContext = await probe.send("Target.createBrowserContext", { disposeOnDetach: true });
+      probeContextId = createdContext.browserContextId;
+      console.log("LIVE_TARGET_CREATE_CONTEXT_COMPLETE", probeContextId);
+
+      console.log("LIVE_TARGET_CREATE_TARGET_START");
+      const createdTarget = await probe.send("Target.createTarget", {
+        url: "about:blank",
+        browserContextId: probeContextId
+      });
+      probeTargetId = createdTarget.targetId;
+      console.log("LIVE_TARGET_CREATE_TARGET_COMPLETE", probeTargetId);
+      const attachDeadline = setTimeout(() => {
+        console.log("LIVE_PROBE_TARGET_ATTACHED_TIMEOUT");
+      }, 2_000);
+      await Promise.race([probeAttached, new Promise(resolve => setTimeout(resolve, 2_500))]);
+      clearTimeout(attachDeadline);
+    } finally {
+      if (probeTargetId) {
+        await probe.send("Target.closeTarget", { targetId: probeTargetId });
+        console.log("LIVE_TARGET_CLOSE_TARGET_COMPLETE");
+      }
+      if (probeContextId) {
+        await probe.send("Target.disposeBrowserContext", { browserContextId: probeContextId });
+        console.log("LIVE_TARGET_DISPOSE_CONTEXT_COMPLETE");
+      }
+      await probe.detach();
+    }
+
+    const instrumentContext = context => {
+      context.on("page", page => {
+        console.log("LIVE_CONTEXT_PAGE_EVENT", page.url());
+        page.on("close", () => console.log("LIVE_CONTEXT_PAGE_CLOSE"));
+        page.on("pageerror", error => console.log("LIVE_CONTEXT_PAGE_ERROR", error.message));
+      });
+      context.on("requestfailed", request => {
+        console.log("LIVE_CONTEXT_REQUEST_FAILED", request.url(), request.failure()?.errorText ?? "unknown");
+      });
+      return new Proxy(context, {
+      get(target, property) {
+        if (property === "route") {
+          return async (...args) => {
+            console.log("LIVE_CONTEXT_ROUTE_START");
+            const value = await target.route(...args);
+            console.log("LIVE_CONTEXT_ROUTE_COMPLETE");
+            return value;
+          };
+        }
+        if (property === "newPage") {
+          return async (...args) => {
+            console.log("LIVE_CONTEXT_NEWPAGE_START");
+            const value = await target.newPage(...args);
+            console.log("LIVE_CONTEXT_NEWPAGE_COMPLETE");
+            return value;
+          };
+        }
+        return Reflect.get(target, property, target);
+      }
+      });
+    };
+    const browser = new Proxy(result.browser, {
+      get(target, property) {
+        if (property === "newContext") {
+          return async (...args) => {
+            console.log("LIVE_BROWSER_NEWCONTEXT_START");
+            const context = await target.newContext(...args);
+            console.log("LIVE_BROWSER_NEWCONTEXT_COMPLETE");
+            return instrumentContext(context);
+          };
+        }
+        return Reflect.get(target, property, target);
+      }
+    });
+    return { ...result, browser };
   }
 };
 const fetchImpl = async (url, options) => {
