@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0.0",
+  "source_repository": "t8y2/motty",
+  "source_revision": "1644b5f93654cce3b242f66bb5debbe8ef9181a6",
+  "source_url": "https://github.com/t8y2/motty/tree/1644b5f93654cce3b242f66bb5debbe8ef9181a6",
+  "license": "Apache-2.0",
+  "imported_on": "2027-01-02",
+  "imported_file_count": 30,
+  "import_status": "SELECTIVE_READ_ONLY_ARCHITECTURE_SOURCE",
+  "selection": {
+    "source_and_build_metadata": [
+      "LICENSE",
+      "NOTICE",
+      "README.md",
+      "go.mod",
+      "go.sum"
+    ],
+    "terminal_and_mosh_design_docs": [
+      "docs/mosh.md",
+      "docs/terminal-folder-sync.md",
+      "docs/terminal-input-compatibility.md",
+      "docs/terminal-output-triggers.md",
+      "docs/terminal-selection-actions.md",
+      "docs/terminal-startup-status.md"
+    ],
+    "assistant_session_code": [
+      "internal/ai/agent/agent.go",
+      "internal/ai/agent/redact.go",
+      "internal/ai/agent/remote.go",
+      "internal/ai/agent/session.go",
+      "internal/ai/tools/forwards.go",
+      "internal/ai/tools/host_files.go",
+      "internal/ai/tools/host_status.go"
+    ],
+    "ssh_host_trust_code": [
+      "internal/knownhosts/file_other.go",
+      "internal/knownhosts/file_web.go",
+      "internal/knownhosts/knownhosts.go",
+      "internal/knownhosts/parse.go",
+      "internal/knownhosts/write.go"
+    ],
+    "monitoring_and_sessions": [
+      "internal/monitoring/gpu.go",
+      "internal/monitoring/history.go",
+      "internal/muxsession/muxsession.go"
+    ],
+    "forwarding_code": [
+      "cmd/motty-relay/forward.go",
+      "internal/portforward/forward.go",
+      "internal/portforward/httpconnect.go",
+      "internal/portforward/socks5.go"
+    ]
+  },
+  "exclusions": [
+    "All private-key and credential test fixtures",
+    "Binary runtime assets and packaged application binaries",
+    "Full GUI, updater, installer, relay and unrelated provider code",
+    "All test files and generated release artifacts"
+  ],
+  "activation": {
+    "compiled_or_linked_into_skydive": false,
+    "commands_executed": false,
+    "credentials_imported": false,
+    "ssh_hosts_imported": false,
+    "remote_actions_enabled": false
+  },
+  "verification": {
+    "paths_checked_in_destination_tree": true,
+    "full_upstream_go_test": "not run",
+    "destination_build": "not run; snapshot is not part of application source tree",
+    "source_files_are_reference_only": true
+  },
+  "policy": {
+    "local_permission_broker_remains_authoritative": true,
+    "known_hosts_checks_must_not_be_bypassed": true,
+    "ssh_sftp_forwarding_require_separate_capabilities": true,
+    "do_not_import_source_test_keys": true
+  },
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "cmd/motty-relay/forward.go",
+    "docs/mosh.md",
+    "docs/terminal-folder-sync.md",
+    "docs/terminal-input-compatibility.md",
+    "docs/terminal-output-triggers.md",
+    "docs/terminal-selection-actions.md",
+    "docs/terminal-startup-status.md",
+    "go.mod",
+    "go.sum",
+    "internal/ai/agent/agent.go",
+    "internal/ai/agent/redact.go",
+    "internal/ai/agent/remote.go",
+    "internal/ai/agent/session.go",
+    "internal/ai/tools/forwards.go",
+    "internal/ai/tools/host_files.go",
+    "internal/ai/tools/host_status.go",
+    "internal/knownhosts/file_other.go",
+    "internal/knownhosts/file_web.go",
+    "internal/knownhosts/knownhosts.go",
+    "internal/knownhosts/parse.go",
+    "internal/knownhosts/write.go",
+    "internal/monitoring/gpu.go",
+    "internal/monitoring/history.go",
+    "internal/muxsession/muxsession.go",
+    "internal/portforward/forward.go",
+    "internal/portforward/httpconnect.go",
+    "internal/portforward/socks5.go"
+  ]
+}

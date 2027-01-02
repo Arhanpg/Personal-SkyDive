@@ -509,3 +509,8 @@ The Motty archive is a Go desktop SSH client combining terminal sessions, SFTP, 
 **Non-adoption boundary:** do not copy the entire Motty application or merge its SSH trust model into SkyDive. SkyDive's local permission broker, observation freshness, approval receipts, cancellation/takeover and native action policy remain authoritative. Remote shell commands and file transfers are high-impact actions and require separate explicit capabilities, host identity verification, scoped credentials, preview and approval. Do not import credentials or SSH keys from source fixtures.
 
 **Exit gate:** threat model for remote host identity and credential custody; capability/permission matrix for SSH, SFTP and forwarding; read-only inventory prototype; cancellation and audit-log tests; platform compatibility review; license review before any source-code reuse. No runtime implementation is claimed by this research phase.
+
+
+### Phase 20 implementation-source preservation update — 2 January 2027
+
+A selective **30-file Apache-2.0 Motty source reference** is now preserved under `upstream/motty-source/`, including root license/notice/build metadata, terminal and Mosh docs, AI session/redaction modules, SSH known-host handling, monitoring, session mux and forwarding primitives. See `upstream/motty-source/IMPORT_MANIFEST.json` for exact paths and exclusions. This is a read-only research snapshot, not a SkyDive runtime integration; full Go tests and build were not run. No test keys, credentials, host configs, binaries or remote state were transferred.
