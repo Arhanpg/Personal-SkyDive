@@ -436,3 +436,10 @@ The SkillPack is a selection proposal, not proof of runtime installation or capa
 
 
 See [Phase 20: remote workspace and SSH architecture research](docs/PERSONAL_SKYDIVE_PHASED_IMPLEMENTATION_ROADMAP.md#phase-20--remote-workspace-and-ssh-session-architecture-reference) for the Motty source pin and SkyDive security boundaries.
+
+
+## Additional upstream architecture references
+
+- [Motty selective source snapshot](upstream/motty-source/README.md) — 30 original Apache-2.0 files covering terminal/Mosh design, AI session/redaction, SSH known-host verification, monitoring, session multiplexing and port forwarding.
+- [Motty import manifest](upstream/motty-source/IMPORT_MANIFEST.json) — exact source pin, imported files, exclusions and runtime safety boundary.
+- [Motty architecture audit and Phase 20](docs/MOTTY_SOURCE_AUDIT_2027-01-02.md) — adoption decision and non-adoption constraints.
