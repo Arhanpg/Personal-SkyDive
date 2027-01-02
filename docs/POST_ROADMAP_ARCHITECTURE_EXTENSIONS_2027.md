@@ -84,3 +84,20 @@ MoneyPrinterTurbo shows useful local-operation patterns around CLI/desktop packa
 - **Phase 29:** Local-operation audit evidence and adversarial tests for workspace confinement, secret redaction and prompt-injection resistance.
 
 Preserve SkyDive's permission model and browser-first boundaries owned by other specialists. No unattended posting or arbitrary shell execution is introduced.
+
+
+## Personal-SkyDive phases 30–31 — browser-engine research and dependency trust
+
+### Phase 30 — Browser runtime comparison and compatibility boundary
+
+Record a comparative evaluation of the current OS-provided WebView/browser runtime against a standalone engine such as [Ladybird](https://github.com/LadybirdBrowser/ladybird). Compare standards coverage, Windows support, media/codecs, accessibility, security patch cadence, process isolation, extension model, download/cookie/session controls, memory footprint, startup cost and update mechanism. Keep the browser engine behind a narrow runtime adapter. Do not replace the accepted Tauri/WebView architecture unless reproducible evidence and a new owner-approved ADR justify it.
+
+**Source:** Ladybird archive (BSD-2-Clause, 66,093 files, 302,429,193 uncompressed bytes; uploaded twice with identical SHA-256). It is a browser engine, not a drop-in desktop agent or small embedded component. No engine code is imported.
+
+### Phase 31 — Browser runtime supply-chain and isolation gate
+
+For the selected runtime, pin the exact runtime version and OS channel, verify publisher/integrity, record patch/update source, test renderer/network/process isolation and validate download/session paths. Keep local desktop policy as the authority for screen capture, credentials, approvals and input execution. A browser renderer or page cannot grant itself additional filesystem/network permissions. Test prompt injection in page content, malicious downloads, cross-origin redirects, cookie isolation, DNS/IP rebinding, renderer crash and upgrade rollback.
+
+**Reference:** central `security.skill-supply-chain-review`. Exit evidence includes a versioned compatibility matrix, threat-model delta, pinned runtime source and negative isolation tests.
+
+Phases 30–31 are proposals only. Do not fetch/build the full Ladybird tree, install a new browser engine, change WebView settings or modify runtime without a separately approved evaluation.
